@@ -44,6 +44,7 @@ while IFS= read -r -d '' file; do
 done < <(find . \( -name '*.rs' -o -name '*.qml' \) -type f \
     -not -path './target/*' -not -path './google-recog/*' \
     -not -path './.git/*' -not -path './node_modules/*' \
+    -not -path './frontends/qtbridge/src/qml/Shadcn/*' \
     -not -path './build*/*' -print0)
 
 for rel in "${seen_stale[@]:-}"; do

@@ -1,0 +1,60 @@
+// bakajiten addition (see VENDORING.md): default icon delegate
+// rendering custom SVG artwork. `name` carries the icon URL
+// (our Rust shaper produces tinted data: URLs), size is the
+// square edge in px; `color` is accepted for delegate-contract
+// compatibility and ignored for URL artwork (pre-tinted).
+//
+// Bare names (shadcn-internal glyphs like "check", "x",
+// "chevron-down" passed by vendored components) have no URL:
+// those fall back to a text glyph in the delegate `color`,
+// which is what internal indicators want (check on primary,
+// close X on popover, select chevron).
+import QtQuick
+
+Item {
+    id: root
+
+    property string name: ""
+    property int size: 16
+    property color color: "transparent"
+
+    readonly property bool isUrl: name.indexOf("://") >= 0 || name.indexOf(".svg") >= 0
+    readonly property string glyph: {
+        switch (name) {
+        case "check": return "✓"
+        case "x": return "×"
+        case "chevron-down": return "⌄"
+        case "chevron-up": return "⌃"
+        case "chevron-left": return "‹"
+        case "chevron-right": return "›"
+        case "minus": return "−"
+        case "plus": return "+"
+        case "arrow-down": return "↓"
+        case "arrow-right": return "→"
+        case "dot": return "•"
+        case "ellipsis": return "…"
+        default: return ""
+        }
+    }
+
+    implicitWidth: size
+    implicitHeight: size
+    visible: name !== ""
+
+    Image {
+        anchors.fill: parent
+        visible: root.isUrl
+        source: root.isUrl ? root.name : ""
+        sourceSize.width: root.size
+        sourceSize.height: root.size
+        fillMode: Image.PreserveAspectFit
+        smooth: true
+    }
+    Text {
+        anchors.centerIn: parent
+        visible: !root.isUrl && root.glyph !== ""
+        text: root.glyph
+        color: root.color
+        font.pixelSize: root.size
+    }
+}

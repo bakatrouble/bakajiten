@@ -82,8 +82,8 @@ fn main() {
     );
 }
 
-/// Collect `.qml` files under `dir` (recursive), alias = path relative
-/// to the qml root.
+/// Collect `.qml` and `qmldir` files under `dir` (recursive), alias =
+/// path relative to the qml root.
 fn collect(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
     let mut paths: Vec<PathBuf> = std::fs::read_dir(dir)
         .unwrap_or_else(|e| panic!("bakajiten-qt: read {}: {e}", dir.display()))
@@ -93,9 +93,9 @@ fn collect(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
     for path in paths {
         if path.is_dir() {
             collect(root, &path, out);
-        } else if path
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("qml"))
+        } else if path.extension().is_some_and(|ext| {
+            ext.eq_ignore_ascii_case("qml")
+        }) || path.file_name().is_some_and(|name| name == "qmldir")
         {
             let alias = path
                 .strip_prefix(root)

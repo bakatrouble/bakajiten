@@ -38,4 +38,7 @@ pub fn prepare_app(app: &mut QApp) {
     app.register::<data_backend::backend::DataBackend>();
     app.register::<kanji_backend::backend::KanjiBackend>();
     app.add_import_path("qrc:/qt/qml");
+    // Parent of the vendored Shadcn module directory (the bundle
+    // packs src/qml/** under /qt/qml/bakajiten/qml/).
+    app.add_import_path("qrc:/qt/qml/bakajiten/qml");
 }

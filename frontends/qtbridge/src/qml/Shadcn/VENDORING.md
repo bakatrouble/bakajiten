@@ -1,0 +1,46 @@
+# Vendored Shadcn QML module
+
+Upstream: https://github.com/JunchongTang/shadcn-qtquick
+Pinned commit: e21710b45f68eecc6ccc293da21aaad42f1952ca
+License: MIT (see LICENSE in this directory).
+
+All `src/qml/**/*.qml` files from upstream are copied here
+flattened (upstream CMake registers them as a flat `Shadcn`
+module; `qmldir` in this directory reproduces that registry —
+`Theme` as singleton, every other file by type name).
+`build.rs` packs `src/qml/**` recursively, so the module ships
+inside the rcc bundle at `qrc:/qt/qml/bakajiten/qml/Shadcn/`
+and resolves through the `qrc:/qt/qml` import path already
+registered at startup. No C++/CMake needed: the upstream module
+is pure QML (its only C++-adjacent pieces are the optional
+pyramid-blur shaders for `BlurChain.qml`, not vendored here —
+that component is unused).
+
+## Local patches vs upstream
+
+- `qmldir` (generated): `prefer` points at the bundle prefix
+  (`:/qt/qml/bakajiten/qml/Shadcn/`), and `build.rs` packs
+  `qmldir` files alongside `.qml` files.
+
+- `Theme.qml`: added writable `uiScale` (bakajiten interface
+  scale, 25% steps); `textXs`..`text4xl` sizes are multiplied
+  by it. Added a `link` color token (upstream has none).
+- `Icon.qml`: dropped the `LucideIcons` import; the default
+  delegate is `SvgIcon` instead of `LucideIcon`.
+- `SvgIcon.qml` (new): renders custom SVG artwork by URL with
+  the delegate contract (`name`/`size`/`color`). bakajiten
+  icons are pre-tinted data URLs from the Rust shaper, passed
+  through shadcn `Button.iconName`. Bare glyph names passed by
+  vendored components (`check`, `x`, `chevron-down`, ...) fall
+  back to a text glyph in the delegate color.
+- `HoverCard.qml`: added `openCard()`/`closeCard()` for
+  externally positioned triggers (the kanji hover controller
+  places the anchor under a stationary pointer, which its
+  HoverHandler alone never reacts to).
+
+## Gate exemption
+
+`scripts/check-file-lines.sh` excludes this directory: vendored
+upstream code is exempt from the 400-line limit (some upstream
+files exceed it). Do not hand-edit vendored files beyond the
+patches above; re-vendor by re-copying upstream and reapplying.
