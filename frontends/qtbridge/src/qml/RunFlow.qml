@@ -24,9 +24,14 @@ Column {
     property int selTo: -1
     spacing: 0
 
-    // Split runs into visual lines at embedded newlines. Each
-    // part carries `off`: its code-point offset in plainText()
-    // (newline separators count one).
+    // Split runs into visual lines at embedded newlines, then
+    // into word-sized pieces within each line: a Flow wraps
+    // between items but never inside one, so a whole gloss run
+    // wider than the pane would overflow instead of wrapping.
+    // Each piece carries `off`: its code-point offset in
+    // plainText() (newline separators count one). Pieces longer
+    // than 16 code points (spaceless CJK runs) hard-split so
+    // they wrap anywhere instead of overflowing.
     property var lines: splitLines(runs)
     function splitLines(runs) {
         var out = [[]]
@@ -40,9 +45,15 @@ Column {
                     out.push([])
                     off++
                 }
-                if (parts[j] !== "")
-                    out[out.length - 1].push({run: runs[i], text: parts[j], off: off})
-                off += Array.from(parts[j]).length
+                var words = parts[j].match(/[^ \t]+[ \t]*|[ \t]+/g) || []
+                for (var w = 0; w < words.length; w++) {
+                    var chars = Array.from(words[w])
+                    for (var c = 0; c < chars.length; c += 16) {
+                        var piece = chars.slice(c, c + 16).join("")
+                        out[out.length - 1].push({run: runs[i], text: piece, off: off})
+                        off += Array.from(piece).length
+                    }
+                }
             }
         }
         return out
