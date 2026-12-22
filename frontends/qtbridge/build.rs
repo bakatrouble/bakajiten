@@ -1,0 +1,161 @@
+//! QML resource bundle, packed with Qt's own `rcc` (bakavid pattern).
+//!
+//! Every `src/qml/**/*.qml` file is packed into `OUT_DIR/bakajiten.rcc`
+//! under the `/qt/qml/bakajiten/qml` prefix — the same qrc URLs the old
+//! `include_bytes_qml!` macro produced, so QML imports are unchanged.
+//! The Rust side embeds the bundle with `include_bytes!` and registers
+//! it at startup (`src/qml_bundle.rs`).
+//!
+//! The embedded CJK font ships only in release bundles: debug/test
+//! builds load it from the source tree instead (see `qml_bundle::font_url`),
+//! which keeps the dev binary ~20MB smaller and QML-only iterations
+//! from re-embedding it through the bin crate.
+
+#![allow(
+    clippy::expect_used,
+    reason = "build script: a missing source file or tool must fail the build loudly"
+)]
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+/// Resource prefix the bundle registers under (mirrors the qrc URLs).
+const PREFIX: &str = "/qt/qml/bakajiten/qml";
+
+fn main() {
+    let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("set by cargo"));
+    let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("set by cargo"));
+    let qml_dir = manifest.join("src").join("qml");
+    let release = std::env::var("PROFILE").as_deref() != Ok("debug");
+
+    let mut entries: Vec<(String, PathBuf)> = Vec::new();
+    collect(&qml_dir, &qml_dir, &mut entries);
+    entries.sort_by(|a, b| a.0.cmp(&b.0));
+    if release {
+        let font = qml_dir.join("fonts").join("NotoSansCJK-Regular.ttc");
+        assert!(
+            font.is_file(),
+            "bakajiten-qt: missing embedded font {font:?}"
+        );
+        entries.push(("fonts/NotoSansCJK-Regular.ttc".to_owned(), font));
+    }
+    println!("cargo::rerun-if-changed=build.rs");
+
+    // The collection `rcc` reads (written only when content changes).
+    let mut qrc = format!("<RCC>\n  <qresource prefix=\"{PREFIX}\">\n");
+    for (alias, path) in &entries {
+        assert!(path.is_file(), "bakajiten-qt: missing bundle file {path:?}");
+        println!("cargo::rerun-if-changed={}", path.display());
+        qrc.push_str(&format!(
+            "    <file alias=\"{alias}\">{}</file>\n",
+            path.display()
+        ));
+    }
+    qrc.push_str("  </qresource>\n</RCC>\n");
+    let qrc_path = out_dir.join("bakajiten.qrc");
+    if std::fs::read(&qrc_path).ok().as_deref() != Some(qrc.as_bytes()) {
+        std::fs::write(&qrc_path, &qrc).expect("bakajiten-qt: write .qrc");
+    }
+    println!("cargo::rerun-if-changed={}", qrc_path.display());
+
+    let rcc = rcc_binary();
+    let out = out_dir.join("bakajiten.rcc");
+    let status = Command::new(&rcc)
+        .arg("--binary")
+        .arg("-o")
+        .arg(&out)
+        .arg(&qrc_path)
+        .status()
+        .unwrap_or_else(|_| panic!("bakajiten-qt: could not run `{}`", rcc.display()));
+    assert!(
+        status.success(),
+        "bakajiten-qt: rcc failed for {qrc_path:?}"
+    );
+
+    let blob = std::fs::read(&out).expect("bakajiten-qt: read baked .rcc");
+    println!("cargo::rustc-env=BAKAJITEN_QML_RCC={}", out.display());
+    // Content hash: the bundle path never changes, so without it cargo
+    // would keep a stale embedded bundle when only files change.
+    println!(
+        "cargo::rustc-env=BAKAJITEN_QML_BUNDLE={:x}",
+        bundle_hash(&blob)
+    );
+}
+
+/// Collect `.qml` files under `dir` (recursive), alias = path relative
+/// to the qml root.
+fn collect(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
+    let mut paths: Vec<PathBuf> = std::fs::read_dir(dir)
+        .unwrap_or_else(|e| panic!("bakajiten-qt: read {}: {e}", dir.display()))
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .collect();
+    paths.sort();
+    for path in paths {
+        if path.is_dir() {
+            collect(root, &path, out);
+        } else if path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("qml"))
+        {
+            let alias = path
+                .strip_prefix(root)
+                .expect("qml file under qml root")
+                .to_string_lossy()
+                .replace('\\', "/");
+            out.push((alias, path));
+        }
+    }
+}
+
+/// Pick `qmake` the way qtbridge-build-utils does: `QMAKE` env wins,
+/// else `qmake6` on PATH.
+fn qmake_binary() -> String {
+    std::env::var("QMAKE").unwrap_or_else(|_| "qmake6".to_owned())
+}
+
+fn qmake_query(key: &str) -> PathBuf {
+    let qmake = qmake_binary();
+    let output = Command::new(&qmake)
+        .arg("-query")
+        .arg(key)
+        .output()
+        .unwrap_or_else(|_| panic!("bakajiten-qt: could not run `{qmake} -query {key}`"));
+    assert!(
+        output.status.success(),
+        "bakajiten-qt: `{qmake} -query {key}` failed"
+    );
+    PathBuf::from(String::from_utf8_lossy(&output.stdout).trim())
+}
+
+/// The Qt resource compiler next to the selected `qmake` (never PATH's,
+/// which may be Qt 5). Major version must be 6 (the bridge links Qt 6).
+fn rcc_binary() -> PathBuf {
+    let rcc = qmake_query("QT_HOST_LIBEXECS").join("rcc");
+    let version = Command::new(&rcc)
+        .arg("-version")
+        .output()
+        .unwrap_or_else(|_| panic!("bakajiten-qt: could not run `{}`", rcc.display()));
+    let mut version_text = String::from_utf8_lossy(&version.stdout).into_owned()
+        + &String::from_utf8_lossy(&version.stderr);
+    version_text = version_text.trim().to_owned();
+    let major = version_text
+        .split_whitespace()
+        .nth(1)
+        .and_then(|number| number.split('.').next());
+    assert!(
+        version.status.success() && major == Some("6"),
+        "bakajiten-qt: Qt rcc major version must be 6, got `{version_text}` from `{}`",
+        rcc.display()
+    );
+    rcc
+}
+
+/// FNV-1a over the bundle bytes (stable for identical bundles).
+fn bundle_hash(blob: &[u8]) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in blob {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    hash
+}

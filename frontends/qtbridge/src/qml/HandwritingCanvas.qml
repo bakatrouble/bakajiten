@@ -1,0 +1,108 @@
+// Stroke-capture canvas port (CanvasWidget): raw canvas pixels
+// in, finished + open strokes paint, uniform auto-fit grid,
+// grid toggle. Resize never rescales drawn ink: pixels convert
+// to pen space on submit only. Emits finished strokes after each
+// pen release; accepts whole text to insert.
+import QtQuick
+
+Canvas {
+    id: root
+    property bool gridEnabled: true
+    property var strokes: []       // finished strokes: [[[x,y]...]]
+    property var current: []       // open stroke points
+    signal strokeFinished(var strokes)
+    // Right-click clears (parity with the toolbar Clear button):
+    // handled one level up, which also resets the backend.
+    signal cleared()
+
+    function setStrokes(s) {
+        strokes = s
+        requestPaint()
+    }
+    function clear() {
+        strokes = []
+        current = []
+        requestPaint()
+    }
+    onPaint: {
+        var ctx = getContext("2d")
+        // Paper + grid + ink (Audacity tertiary surface roles).
+        ctx.fillStyle = "#23272B"
+        ctx.fillRect(0, 0, width, height)
+        if (gridEnabled) {
+            // Uniform lattice, refit every paint: as many 40px
+            // cells as fit (at least one each way), grown uniformly
+            // to fill, block centered. Mirrors CanvasWidget.
+            var m = 40
+            var cols = Math.max(1, Math.floor(width / m))
+            var rows = Math.max(1, Math.floor(height / m))
+            var cell = Math.max(1, Math.floor(Math.min(width / cols, height / rows)))
+            var ox = (width - cols * cell) / 2, oy = (height - rows * cell) / 2
+            ctx.strokeStyle = "#444A4F"
+            ctx.lineWidth = 1
+            ctx.beginPath()
+            for (var i = 0; i <= cols; i++) {
+                ctx.moveTo(ox + i * cell, oy)
+                ctx.lineTo(ox + i * cell, oy + rows * cell)
+            }
+            for (var j = 0; j <= rows; j++) {
+                ctx.moveTo(ox, oy + j * cell)
+                ctx.lineTo(ox + cols * cell, oy + j * cell)
+            }
+            ctx.stroke()
+        }
+        ctx.strokeStyle = "#F0F5FA"
+        ctx.lineWidth = 3
+        ctx.lineCap = "round"
+        function paintStroke(pts) {
+            if (pts.length === 0)
+                return
+            ctx.beginPath()
+            var p0 = pts[0]
+            ctx.moveTo(p0[0], p0[1])
+            for (var i = 1; i < pts.length; i++) {
+                var p = pts[i]
+                ctx.lineTo(p[0], p[1])
+            }
+            ctx.stroke()
+        }
+        for (var i = 0; i < strokes.length; i++)
+            paintStroke(strokes[i])
+        // Open stroke reads amber (activeStroke parity).
+        ctx.strokeStyle = "#FFC55E"
+        paintStroke(current)
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        // Right-drag never draws: only the press button paints.
+        property int pressButton: Qt.LeftButton
+        onPressed: mouse => {
+            pressButton = mouse.button
+            if (mouse.button === Qt.RightButton) {
+                root.clear()
+                root.cleared()
+                return
+            }
+            root.current = [[mouse.x, mouse.y]]
+            root.requestPaint()
+        }
+        onPositionChanged: mouse => {
+            if (pressed && pressButton === Qt.LeftButton) {
+                root.current = root.current.concat([[mouse.x, mouse.y]])
+                root.requestPaint()
+            }
+        }
+        onReleased: {
+            if (pressButton !== Qt.LeftButton)
+                return
+            if (root.current.length > 0) {
+                root.strokes.push(root.current)
+                root.current = []
+                root.requestPaint()
+                root.strokeFinished(root.strokes)
+            }
+        }
+    }
+}

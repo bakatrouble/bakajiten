@@ -1,0 +1,144 @@
+//! Offscreen QML probe test (bakavid `components` pattern): one
+//! `QApp` run loads the real `Main.qml` with a recorder handed in
+//! as the `probe` initial object; a phase timer in `Main.qml`
+//! drives the live scene with QtTest synthesis (item-local
+//! mouse/key events, no OS cursor, no Xvfb) and records
+//! observations back. Run it plainly — the test sets
+//! `QT_QPA_PLATFORM=offscreen` itself before creating the app:
+//!
+//! ```sh
+//! cargo test -p bakajiten-qtbridge --test qml_probe
+//! ```
+//!
+//! Skips when the packed data dir is absent (like the shape
+//! tests). Painting/pixel checks stay in the Xvfb boot smoke.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use qtbridge::QApp;
+use qtbridge::qobject;
+
+/// Recorder handed to the QML probe timer in `Main.qml`.
+#[derive(Default)]
+pub struct Probe {
+    last_phase: i32,
+    notes: HashMap<String, String>,
+}
+
+#[qobject(NoQmlElement)]
+impl Probe {
+    qproperty!("last_phase", Member = last_phase, Notify = changed);
+
+    #[qsignal]
+    fn changed(&mut self);
+
+    /// Record the current probe phase (first on every tick, so
+    /// the count survives a later throwing expression).
+    #[qslot]
+    fn mark_phase(&mut self, phase: i32) {
+        self.last_phase = phase;
+    }
+
+    /// Record one named observation from the probe script.
+    #[qslot]
+    fn note(&mut self, key: String, value: String) {
+        self.notes.insert(key, value);
+    }
+}
+
+#[test]
+fn offscreen_probe_drives_main_window() {
+    let manifest = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let repo_data = manifest.join("../../data");
+    if !repo_data.join("jmdict.bin").is_file() {
+        eprintln!("skipped: no packed data");
+        return;
+    }
+    // Isolated data dir: symlinked artifacts (startup gate stays
+    // satisfied, incl. the handwriting pack) + scratch settings.
+    let scratch = std::env::temp_dir().join(format!("bj-probe-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&scratch);
+    std::fs::create_dir_all(&scratch).expect("probe scratch dir");
+    for name in ["jmdict.bin", "jmnedict.bin", "kanji.bin", "kokugo.bin"] {
+        let link = scratch.join(name);
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(repo_data.join(name), &link).expect("symlink artifact");
+        #[cfg(not(unix))]
+        std::fs::copy(repo_data.join(name), &link).expect("copy artifact");
+    }
+    #[cfg(unix)]
+    {
+        let _ = std::os::unix::fs::symlink(repo_data.join("mlkit-ink"), scratch.join("mlkit-ink"));
+    }
+    // SAFETY: single-threaded test body (one #[test] in this
+    // binary); env is set before the first QGuiApplication.
+    unsafe {
+        std::env::set_var("QT_QPA_PLATFORM", "offscreen");
+        std::env::set_var("BAKAJITEN_DATA_DIR", &scratch);
+        std::env::set_var("BAKAJITEN_SETTINGS", scratch.join("settings.yaml"));
+    }
+
+    let recorded = Rc::new(RefCell::new(Probe::default()));
+    let mut app = QApp::new();
+    bakajiten_qtbridge::prepare_app(&mut app);
+    app.set_initial_object("probe", recorded.clone());
+    app.load_qml_from_file("qrc:/qt/qml/bakajiten/qml/Main.qml");
+    let code = app.run();
+    let _ = std::fs::remove_dir_all(&scratch);
+
+    assert_eq!(code, 0, "the Qt event loop must exit cleanly");
+    let recorded = recorded.borrow();
+    assert!(
+        recorded.last_phase >= 21,
+        "probe must run to completion (last_phase={})",
+        recorded.last_phase
+    );
+    assert!(
+        !recorded.notes.contains_key("error"),
+        "probe script error: {:?}",
+        recorded.notes.get("error")
+    );
+    let rows: i32 = recorded
+        .notes
+        .get("rows")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    assert!(
+        rows > 0,
+        "search must produce rows, notes: {:?}",
+        recorded.notes
+    );
+    assert_eq!(
+        recorded.notes.get("heading").map(String::as_str),
+        Some("手当て")
+    );
+    assert_eq!(
+        recorded.notes.get("hasArticle").map(String::as_str),
+        Some("true")
+    );
+    let selection = recorded
+        .notes
+        .get("selection")
+        .map(String::as_str)
+        .unwrap_or("");
+    assert!(
+        selection.contains("当て"),
+        "drag selection must span the heading tail, got {selection:?}"
+    );
+    assert_eq!(
+        recorded.notes.get("dialogVisible").map(String::as_str),
+        Some("true"),
+        "double-click on the heading kanji must open the dialog"
+    );
+    assert_eq!(
+        recorded.notes.get("dialogChar").map(String::as_str),
+        Some("手")
+    );
+    assert_eq!(
+        recorded.notes.get("dictVisible").map(String::as_str),
+        Some("true"),
+        "dictionaries dialog must open"
+    );
+}
