@@ -162,6 +162,13 @@ fn check_notes(notes: &HashMap<String, String>) {
         Some("true"),
         "dictionaries dialog must open"
     );
+    for key in ["dictWindow", "settingsWindow", "aboutWindow"] {
+        assert_eq!(
+            notes.get(key).map(String::as_str),
+            Some("1"),
+            "{key} must be a top-level window popup (Popup.Window=1), notes: {notes:?}"
+        );
+    }
     for key in ["dictModal", "settingsModal", "aboutModal"] {
         assert_eq!(
             notes.get(key).map(String::as_str),

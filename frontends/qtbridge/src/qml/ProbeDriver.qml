@@ -137,6 +137,9 @@ Item {
             probe.note("dictModal", String(dd && dd.modal))
             probe.note("settingsModal", String(driver.settingsDialog && driver.settingsDialog.modal))
             probe.note("aboutModal", String(driver.aboutDialog && driver.aboutDialog.modal))
+            probe.note("dictWindow", String(dd && dd.popupType))
+            probe.note("settingsWindow", String(driver.settingsDialog && driver.settingsDialog.popupType))
+            probe.note("aboutWindow", String(driver.aboutDialog && driver.aboutDialog.popupType))
             if (dd)
                 dd.visible = false
             Qt.quit()

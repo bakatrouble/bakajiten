@@ -13,6 +13,7 @@ Sh.Dialog {
     title: "Settings"
     width: 600
     modal: true
+    popupType: Popup.Window
     showCloseButton: false
     visible: false
     onVisibleChanged: {

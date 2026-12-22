@@ -15,6 +15,7 @@ Sh.Dialog {
     width: 680
     height: 440
     modal: true
+    popupType: Popup.Window
     showCloseButton: false
     visible: false
 
