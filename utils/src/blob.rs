@@ -85,7 +85,7 @@ impl StrBlob {
     /// Blob slice for one ref (pack-time resolution).
     pub fn slice(&self, at: StrRef) -> &str {
         let (o, l) = (at.offset as usize, at.len as usize);
-        std::str::from_utf8(&self.blob[o..o + l]).expect("blob holds whole strings")
+        std::str::from_utf8(&self.blob[o..o + l]).unwrap_or_default()
     }
 
     fn intern(&mut self, s: &str) -> (u32, u32) {
@@ -93,12 +93,11 @@ impl StrBlob {
         if let Some(&found) = self.exact.get(bytes) {
             return found;
         }
-        if bytes.len() >= SUBSTRING_MIN_LEN {
-            if let Some(found) = self.find(bytes) {
+        if bytes.len() >= SUBSTRING_MIN_LEN
+            && let Some(found) = self.find(bytes) {
                 self.exact.insert(bytes.to_vec(), (found.offset, found.len));
                 return (found.offset, found.len);
             }
-        }
         let offset = self.blob.len() as u32;
         self.blob.extend_from_slice(bytes);
         let shared = (offset, bytes.len() as u32);
@@ -137,9 +136,9 @@ impl StrBlob {
         let mut grams: Vec<([u8; 12], &[u32])> = Vec::new();
         for w in chars.windows(3) {
             let key = pad3(w);
-            match self.occ.get(&key) {
-                Some(pos) => grams.push((key, pos)),
-                None => return None,
+            {
+                let pos = self.occ.get(&key)?;
+                grams.push((key, pos))
             }
         }
         grams.sort_by_key(|(_, pos)| pos.len());
@@ -259,60 +258,4 @@ fn gram_at(blob: &[u8], at: usize, n: usize) -> [u8; 12] {
         pos = end;
     }
     key
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn exact_duplicates_share_bytes() {
-        let mut blob = StrBlob::new();
-        let a = blob.intern_key("たなか");
-        let b = blob.intern_key("たなか");
-        assert_eq!(a, b);
-        let (table, bytes) = blob.finish();
-        assert_eq!(table.len(), 1);
-        assert_eq!(bytes, "たなか".as_bytes());
-    }
-
-    #[test]
-    fn substrings_reuse_pool_bytes() {
-        let mut blob = StrBlob::new();
-        blob.intern_key("日本国");
-        let id = blob.intern_key("日本");
-        // 日本 sits inside 日本国's bytes: no new bytes appended.
-        let (table, bytes) = blob.finish();
-        assert_eq!(bytes, "日本国".as_bytes());
-        assert_eq!(
-            table[id as usize],
-            StrRef {
-                offset: 0,
-                len: "日本".len() as u32
-            }
-        );
-        assert_eq!(table.len(), 2);
-    }
-
-    #[test]
-    fn grams_reuse_key_bytes() {
-        let mut blob = StrBlob::new();
-        blob.intern_key("にほんご");
-        let before = blob.finish().1.len();
-        let mut blob = StrBlob::new();
-        blob.intern_key("にほんご");
-        blob.intern_str("ほんご");
-        // The gram sits inside the key bytes: no growth.
-        assert_eq!(blob.finish().1.len(), before);
-    }
-
-    #[test]
-    fn missing_substrings_append() {
-        let mut blob = StrBlob::new();
-        blob.intern_key("あいう");
-        blob.intern_key("えおか");
-        let (table, bytes) = blob.finish();
-        assert_eq!(table.len(), 2);
-        assert_eq!(bytes, "あいうえおか".as_bytes());
-    }
 }

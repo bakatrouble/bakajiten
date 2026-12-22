@@ -15,7 +15,7 @@ pub fn build_index(key_sets: &[Vec<String>]) -> Vec<IndexRecord> {
             });
         }
     }
-    index.sort_by(|a, b| a.key.cmp(&b.key));
+    index.sort_by_key(|a| a.key);
     index
 }
 
@@ -29,7 +29,7 @@ pub fn build_reverse_index(key_sets: &[Vec<String>]) -> Vec<IndexRecord> {
             });
         }
     }
-    reverse_index.sort_by(|a, b| a.key.cmp(&b.key));
+    reverse_index.sort_by_key(|a| a.key);
     reverse_index
 }
 

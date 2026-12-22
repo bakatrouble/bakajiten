@@ -10,6 +10,7 @@ use dict::gloss::file::{GLOSS_JMDICT_MAGIC, GLOSS_JMNEDICT_MAGIC, GLOSS_KOKUGO_M
 use dict::gloss::search::{normalize_jap, normalize_meaning};
 use dict::gloss::{gloss_from_bytes, save_gloss, DictIndex, EntryRecord};
 use utils::blob::StrBlob;
+use utils::kokugo_sources::kokugo_source_date;
 use utils::index::{build_gram_postings, build_index, build_reverse_index};
 use utils::parsers::jmdict::parse_reader;
 
@@ -74,26 +75,6 @@ pub(super) fn pack_jmnedict(
 /// strip. Like the XML packs, converters fail loudly on unknown
 /// entities and the file is verified with a decode roundtrip
 /// before writing.
-/// Source-date stamp written by fetch-data next to the kokugo
-/// inputs (`--kokugo-versions`): extraction/update ISO dates of
-/// the two origins. Unknown sides are null.
-#[derive(serde::Deserialize)]
-struct KokugoSources {
-    kaikki_extracted: Option<String>,
-    wnja_updated: Option<String>,
-}
-
-/// Latest known source date from a fetch-data stamp file (kaikki
-/// extract vs WordNet update). `None` when the file is absent or
-/// both sides are unknown — the caller falls back to the content
-/// hash.
-fn kokugo_source_date(path: Option<&std::path::Path>) -> Option<String> {
-    let path = path?;
-    let raw = std::fs::read_to_string(path).ok()?;
-    let stamp: KokugoSources = serde_json::from_str(&raw).ok()?;
-    dict::kanji::version::latest_date(stamp.kaikki_extracted.as_deref(), stamp.wnja_updated.as_deref())
-}
-
 pub(super) fn pack_kokugo(
     kaikki: &std::path::Path,
     wordnet: &std::path::Path,
@@ -150,26 +131,28 @@ pub(super) fn pack_kokugo(
                     readings.extend(rs.iter().cloned());
                 }
             }
-            if readings.len() == 1 {
-                e.readings.push(utils::parsers::jmdict::ReadingElement {
-                    reb: readings.into_iter().next().expect("exactly one"),
-                    nokanji: false,
-                    restricted_to: Vec::new(),
-                    info: Vec::new(),
-                    priorities: Vec::new(),
-                });
-                borrowed += 1;
-            } else if readings.is_empty() {
-                absent += 1;
-            } else {
-                ambiguous += 1;
+            match readings.len() {
+                0 => absent += 1,
+                1 => {
+                    if let Some(reb) = readings.into_iter().next() {
+                        e.readings.push(utils::parsers::jmdict::ReadingElement {
+                            reb,
+                            nokanji: false,
+                            restricted_to: Vec::new(),
+                            info: Vec::new(),
+                            priorities: Vec::new(),
+                        });
+                        borrowed += 1;
+                    }
+                }
+                _ => ambiguous += 1,
             }
         }
         let (rec, keys) = convert_kokugo(&e, &mut blob, jlpt)?;
         raw_keys.push(keys);
         records.push(rec);
         count += 1;
-        if count % 4096 == 0 {
+        if count.is_multiple_of(4096) {
             bar.set_message(format!("parse kokugo ({count} entries)"));
         }
     }
@@ -205,6 +188,10 @@ fn keb_readings(
 }
 
 /// Shared tail: sort, index, encode, decode roundtrip, save, report.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "pack tail takes the full artifact context (paths, magic, version)"
+)]
 fn finish(
     label: &str,
     xml: &std::path::Path,
@@ -264,7 +251,8 @@ fn finish(
     let mut blob_len = 0u32;
     for r in &records {
         entry_offsets.push(blob_len);
-        let frame = postcard::to_allocvec(r).expect("postcard encode cannot fail");
+        let frame = postcard::to_allocvec(r)
+            .map_err(|e| -> Box<dyn std::error::Error> { e.to_string().into() })?;
         blob_len += frame.len() as u32;
     }
     entry_offsets.push(blob_len);
@@ -321,7 +309,7 @@ where
             Ok(record) => {
                 records.push(record);
                 count += 1;
-                if count % 1024 == 0 {
+                if count.is_multiple_of(1024) {
                     bar.set_message(format!("{label} ({count} entries)"));
                 }
             }
@@ -379,41 +367,4 @@ fn source_version(xml: &std::path::Path, parsed: Option<String>) -> String {
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map(|d| d.as_secs().to_string())
         .unwrap_or_else(|| "unknown".into())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::kokugo_source_date;
-
-    fn stamp(dir: &std::path::Path, body: &str) -> std::path::PathBuf {
-        let path = dir.join(format!("kokugo-sources-{}.json", body.len()));
-        std::fs::write(&path, body).unwrap();
-        path
-    }
-
-    #[test]
-    fn kokugo_stamp_takes_latest_date() {
-        let dir = std::env::temp_dir();
-        let stamped = |kaikki: &str, wnja: &str| {
-            let p = stamp(&dir, &format!(r#"{{"kaikki_extracted":{kaikki},"wnja_updated":{wnja}}}"#));
-            kokugo_source_date(Some(&p))
-        };
-        assert_eq!(
-            stamped(r#""2026-10-20""#, r#""2026-09-01""#),
-            Some("2026-10-20".to_string())
-        );
-        assert_eq!(
-            stamped(r#""2026-09-01""#, r#""2026-10-20""#),
-            Some("2026-10-20".to_string())
-        );
-        assert_eq!(stamped("null", r#""2026-09-01""#), Some("2026-09-01".to_string()));
-        // No stamp, garbage stamp, or no known dates: hash fallback.
-        assert_eq!(kokugo_source_date(None), None);
-        assert_eq!(
-            kokugo_source_date(Some(&stamp(&dir, "not json"))),
-            None
-        );
-        assert_eq!(stamped("null", "null"), None);
-        assert_eq!(stamped(r#""garbage""#, "null"), None);
-    }
 }

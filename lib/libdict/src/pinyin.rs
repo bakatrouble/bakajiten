@@ -66,6 +66,3 @@ fn marked(base: char, tone: u8) -> char {
         .map(|(_, marks)| marks[(tone - 1) as usize])
         .unwrap_or(base)
 }
-
-#[cfg(test)]
-mod tests;

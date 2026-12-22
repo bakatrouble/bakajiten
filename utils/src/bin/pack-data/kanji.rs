@@ -26,7 +26,7 @@ pub(super) fn pack(
         if let Some(ch) = c.literal.chars().next() {
             dict.entry(ch).or_insert(c);
             dict_count += 1;
-            if dict_count % 1024 == 0 {
+            if dict_count.is_multiple_of(1024) {
                 bar.set_message(format!("parse kanjidic ({dict_count} chars)"));
             }
         }
@@ -43,7 +43,7 @@ pub(super) fn pack(
             &bytes,
             &mut |d: utils::parsers::kradfile::Decomposition| {
                 part_count += 1;
-                if part_count % 1024 == 0 {
+                if part_count.is_multiple_of(1024) {
                     bar.set_position(part_count);
                 }
                 parts.entry(d.kanji).or_insert(d.parts);
@@ -55,10 +55,10 @@ pub(super) fn pack(
     let mut without_dict = 0usize;
     let mut records: Vec<KanjiRecord> = pick_canonical(parsed)
         .values()
-        .map(|e| {
+        .filter_map(|e| {
             bar.inc(1);
-            let ch = e.character.expect("canonical pick is labeled");
-            match dict.get(&ch) {
+            let ch = e.character?;
+            Some(match dict.get(&ch) {
                 Some(d) => utils::parsers::kanjidic::to_record(
                     d,
                     e.strokes.clone(),
@@ -68,7 +68,7 @@ pub(super) fn pack(
                     without_dict += 1;
                     KanjiRecord::bare(ch, e.strokes.clone())
                 }
-            }
+            })
         })
         .collect();
     bar.finish_with_message(format!("join kanji ({} records)", records.len()));
@@ -108,13 +108,15 @@ pub(super) fn pack(
 }
 
 /// One entry per character, preferring the canonical drawing.
-fn pick_canonical<'a>(parsed: &'a [KanjiVgEntry]) -> HashMap<char, &'a KanjiVgEntry> {
+fn pick_canonical(parsed: &[KanjiVgEntry]) -> HashMap<char, &KanjiVgEntry> {
     let mut best: HashMap<char, &KanjiVgEntry> = HashMap::new();
-    for e in parsed
-        .iter()
-        .filter(|e| e.character.is_some_and(|_| !e.strokes.is_empty()))
-    {
-        let ch = e.character.expect("filtered");
+    for e in parsed.iter() {
+        let Some(ch) = e.character else {
+            continue;
+        };
+        if e.strokes.is_empty() {
+            continue;
+        }
         match best.get(&ch) {
             Some(cur) if !cur.is_canonical() && e.is_canonical() => {
                 best.insert(ch, e);

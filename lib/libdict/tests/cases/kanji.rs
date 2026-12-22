@@ -1,4 +1,4 @@
-use super::*;
+use dict::kanji::*;
 
 fn toy_file() -> KanjiFile {
     KanjiFile {

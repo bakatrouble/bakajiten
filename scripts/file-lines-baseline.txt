@@ -1,0 +1,6 @@
+# Ratchet baseline for scripts/check-file-lines.sh.
+# Currently empty: every .rs/.qml file in the repo is at or
+# under the 400-line limit (all former offenders split).
+# Add a line here only deliberately, as "<path> <max-lines>",
+# when a legacy file must temporarily exceed the limit; the
+# gate then fails if that file grows past its recorded ceiling.

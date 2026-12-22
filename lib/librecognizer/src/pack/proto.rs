@@ -99,13 +99,21 @@ impl<'a> Reader<'a> {
         ensure!(field != 0, Format, "protobuf field number 0");
         let value = match key & 7 {
             0 => Value::Varint(self.varint()?),
-            1 => Value::Fixed64(u64::from_le_bytes(self.take(8)?.try_into().unwrap())),
+            1 => Value::Fixed64(u64::from_le_bytes(
+                self.take(8)?
+                    .try_into()
+                    .map_err(|_| err!(Format, "short fixed64"))?,
+            )),
             2 => {
                 let len = usize::try_from(self.varint()?)
                     .map_err(|_| err!(Format, "length-delimited field too large"))?;
                 Value::Bytes(self.take(len)?)
             }
-            5 => Value::Fixed32(u32::from_le_bytes(self.take(4)?.try_into().unwrap())),
+            5 => Value::Fixed32(u32::from_le_bytes(
+                self.take(4)?
+                    .try_into()
+                    .map_err(|_| err!(Format, "short fixed32"))?,
+            )),
             other => bail!(Unsupported, "protobuf wire type {other}"),
         };
         Ok(Some((field, value)))

@@ -2,6 +2,11 @@
 
 use serde::{Deserialize, Serialize};
 
+mod names;
+mod table;
+
+pub use table::TABLE;
+
 /// All `&...;` entities observed in JMdict `<field>` (96 total).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[repr(u8)]
@@ -200,107 +205,6 @@ pub enum Field {
     Zool,
 }
 
-/// Entity per discriminant, in order. Single source for both
-/// directions (fold + decode).
-const TABLE: [&str; 96] = [
-    "&Buddh;",
-    "&Christn;",
-    "&MA;",
-    "&Shinto;",
-    "&agric;",
-    "&anat;",
-    "&archeol;",
-    "&archit;",
-    "&art;",
-    "&astron;",
-    "&audvid;",
-    "&aviat;",
-    "&baseb;",
-    "&biochem;",
-    "&biol;",
-    "&bot;",
-    "&boxing;",
-    "&bus;",
-    "&cards;",
-    "&chem;",
-    "&chmyth;",
-    "&civeng;",
-    "&cloth;",
-    "&comp;",
-    "&cryst;",
-    "&dent;",
-    "&ecol;",
-    "&econ;",
-    "&elec;",
-    "&electr;",
-    "&embryo;",
-    "&engr;",
-    "&ent;",
-    "&figskt;",
-    "&film;",
-    "&finc;",
-    "&fish;",
-    "&food;",
-    "&gardn;",
-    "&genet;",
-    "&geogr;",
-    "&geol;",
-    "&geom;",
-    "&go;",
-    "&golf;",
-    "&gramm;",
-    "&grmyth;",
-    "&hanaf;",
-    "&horse;",
-    "&internet;",
-    "&jpmyth;",
-    "&kabuki;",
-    "&law;",
-    "&ling;",
-    "&logic;",
-    "&mahj;",
-    "&manga;",
-    "&math;",
-    "&mech;",
-    "&med;",
-    "&met;",
-    "&mil;",
-    "&min;",
-    "&mining;",
-    "&motor;",
-    "&music;",
-    "&noh;",
-    "&ornith;",
-    "&paleo;",
-    "&pathol;",
-    "&pharm;",
-    "&phil;",
-    "&photo;",
-    "&physics;",
-    "&physiol;",
-    "&politics;",
-    "&print;",
-    "&prowres;",
-    "&psy;",
-    "&psyanal;",
-    "&psych;",
-    "&rail;",
-    "&rommyth;",
-    "&shogi;",
-    "&ski;",
-    "&sports;",
-    "&stat;",
-    "&stockm;",
-    "&sumo;",
-    "&surg;",
-    "&telec;",
-    "&tradem;",
-    "&tv;",
-    "&vet;",
-    "&vidg;",
-    "&zool;",
-];
-
 impl Field {
     /// Entity to variant, via the table.
     pub fn from_entity(tag: &str) -> Option<Self> {
@@ -420,110 +324,6 @@ impl Field {
         TABLE[self as usize]
     }
 
-    /// Human-readable description for tag tooltips (transcribed
-    /// from the variant docs above — keep in sync; the match is
-    /// exhaustive so new variants fail to compile here).
-    pub fn description(self) -> &'static str {
-        match self {
-            Self::Buddh => "Buddhism",
-            Self::Christn => "Christianity",
-            Self::MA => "martial arts",
-            Self::Shinto => "Shinto",
-            Self::Agric => "agriculture",
-            Self::Anat => "anatomy",
-            Self::Archeol => "archeology",
-            Self::Archit => "architecture",
-            Self::Art => "art, aesthetics",
-            Self::Astron => "astronomy",
-            Self::Audvid => "audiovisual",
-            Self::Aviat => "aviation",
-            Self::Baseb => "baseball",
-            Self::Biochem => "biochemistry",
-            Self::Biol => "biology",
-            Self::Bot => "botany",
-            Self::Boxing => "boxing",
-            Self::Bus => "business",
-            Self::Cards => "card games",
-            Self::Chem => "chemistry",
-            Self::Chmyth => "Chinese mythology",
-            Self::Civeng => "civil engineering",
-            Self::Cloth => "clothing",
-            Self::Comp => "computing",
-            Self::Cryst => "crystallography",
-            Self::Dent => "dentistry",
-            Self::Ecol => "ecology",
-            Self::Econ => "economics",
-            Self::Elec => "electricity, elec. eng.",
-            Self::Electr => "electronics",
-            Self::Embryo => "embryology",
-            Self::Engr => "engineering",
-            Self::Ent => "entomology",
-            Self::Figskt => "figure skating",
-            Self::Film => "film",
-            Self::Finc => "finance",
-            Self::Fish => "fishing",
-            Self::Food => "food, cooking",
-            Self::Gardn => "gardening, horticulture",
-            Self::Genet => "genetics",
-            Self::Geogr => "geography",
-            Self::Geol => "geology",
-            Self::Geom => "geometry",
-            Self::Go => "go (game)",
-            Self::Golf => "golf",
-            Self::Gramm => "grammar",
-            Self::Grmyth => "Greek mythology",
-            Self::Hanaf => "hanafuda",
-            Self::Horse => "horse racing",
-            Self::Internet => "Internet",
-            Self::Jpmyth => "Japanese mythology",
-            Self::Kabuki => "kabuki",
-            Self::Law => "law",
-            Self::Ling => "linguistics",
-            Self::Logic => "logic",
-            Self::Mahj => "mahjong",
-            Self::Manga => "manga",
-            Self::Math => "mathematics",
-            Self::Mech => "mechanical engineering",
-            Self::Med => "medicine",
-            Self::Met => "meteorology",
-            Self::Mil => "military",
-            Self::Min => "mineralogy",
-            Self::Mining => "mining",
-            Self::Motor => "motorsport",
-            Self::Music => "music",
-            Self::Noh => "noh",
-            Self::Ornith => "ornithology",
-            Self::Paleo => "paleontology",
-            Self::Pathol => "pathology",
-            Self::Pharm => "pharmacology",
-            Self::Phil => "philosophy",
-            Self::Photo => "photography",
-            Self::Physics => "physics",
-            Self::Physiol => "physiology",
-            Self::Politics => "politics",
-            Self::Print => "printing",
-            Self::Prowres => "professional wrestling",
-            Self::Psy => "psychiatry",
-            Self::Psyanal => "psychoanalysis",
-            Self::Psych => "psychology",
-            Self::Rail => "railway",
-            Self::Rommyth => "Roman mythology",
-            Self::Shogi => "shogi",
-            Self::Ski => "skiing",
-            Self::Sports => "sports",
-            Self::Stat => "statistics",
-            Self::Stockm => "stock market",
-            Self::Sumo => "sumo",
-            Self::Surg => "surgery",
-            Self::Telec => "telecommunications",
-            Self::Tradem => "trademark",
-            Self::Tv => "television",
-            Self::Vet => "veterinary terms",
-            Self::Vidg => "video games",
-            Self::Zool => "zoology",
-        }
-    }
-
     /// Fold raw entity strings into index bytes. Takes an iterator
     /// so callers never allocate a `Vec<String>` just to convert
     /// (borrow parser output or string literals directly). Returns
@@ -539,42 +339,5 @@ impl Field {
             }
         }
         (out, unknown)
-    }
-}
-
-/// Decode archived index bytes to entity strings. Out-of-range bytes
-/// (only possible in hand-crafted files — pack writes valid indices)
-/// are skipped, never panicked on (required on the unchecked
-/// zero-copy path).
-#[cfg(test)]
-mod field_tests {
-    use super::*;
-
-    #[test]
-    fn table_matches_discriminants_both_ways() {
-        assert_eq!(TABLE.len(), 96);
-        for (i, entity) in TABLE.iter().enumerate() {
-            let v = Field::from_index(i as u8).expect("dense discriminants");
-            assert_eq!(v as u8, i as u8);
-            assert_eq!(v.entity(), *entity);
-            assert_eq!(Field::from_entity(entity), Some(v));
-        }
-        assert_eq!(Field::from_index(96), None);
-    }
-
-    #[test]
-    fn fold_decode_roundtrips() {
-        let (values, unknown) = Field::from_strs(["&Buddh;", "&Christn;"]);
-        assert!(unknown.is_empty());
-        let back: Vec<Field> =
-            postcard::from_bytes(&postcard::to_allocvec(&values).expect("encode")).expect("decode");
-        assert_eq!(back, values);
-    }
-
-    #[test]
-    fn unknown_tags_report_without_storing() {
-        let (bytes, unknown) = Field::from_strs(["&Buddh;", "&future-tag;"]);
-        assert_eq!(unknown, vec!["&future-tag;"]);
-        assert_eq!(bytes.len(), 1);
     }
 }

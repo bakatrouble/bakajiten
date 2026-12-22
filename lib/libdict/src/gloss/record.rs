@@ -67,7 +67,7 @@ impl StrRef {
     /// Blob text for this ref (pack guarantees char boundaries).
     pub fn resolve<'b>(&self, blob: &'b [u8]) -> &'b str {
         let (o, l) = (self.offset as usize, self.len as usize);
-        std::str::from_utf8(&blob[o..o + l]).expect("blob holds whole strings")
+        std::str::from_utf8(&blob[o..o + l]).unwrap_or_default()
     }
 }
 

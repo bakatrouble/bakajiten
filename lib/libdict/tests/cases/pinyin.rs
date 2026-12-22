@@ -1,7 +1,7 @@
 //! Acceptance rows for numbered → marked pinyin (placement rules
 //! plus wild-data shapes from kanjidic2).
 
-use super::to_marked;
+use dict::pinyin::to_marked;
 
 #[test]
 fn placement_and_wild_shapes() {

@@ -4,4 +4,6 @@
 
 pub mod blob;
 pub mod index;
+pub mod jlpt;
+pub mod kokugo_sources;
 pub mod parsers;

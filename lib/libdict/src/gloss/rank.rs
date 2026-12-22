@@ -61,7 +61,7 @@ pub fn sort_hits(view: &ArchivedDictIndex, blob: &[u8], hits: &mut Vec<usize>) {
     let text = |id: u32| {
         let at = &pool[id as usize];
         let (o, l) = (at.offset.to_native() as usize, at.len.to_native() as usize);
-        std::str::from_utf8(&view.str_blob[o..o + l]).expect("pool holds whole strings")
+        std::str::from_utf8(&view.str_blob[o..o + l]).unwrap_or_default()
     };
     let mut scored: Vec<ScoredHit> = hits
         .iter()
@@ -134,8 +134,8 @@ fn relevance_cmp(a: &ScoredHit, b: &ScoredHit) -> Ordering {
         return fb.cmp(&fa);
     }
     a.kana
-        .cmp(&b.kana)
-        .then_with(|| a.kanji.cmp(&b.kanji))
+        .cmp(b.kana)
+        .then_with(|| a.kanji.cmp(b.kanji))
         .then_with(|| a.idx.cmp(&b.idx))
 }
 

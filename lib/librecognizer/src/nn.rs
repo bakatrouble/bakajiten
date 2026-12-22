@@ -61,7 +61,7 @@ fn load_array<'a>(st: &SafeTensors<'a>, name: &str) -> Result<Array2<f32>, NnErr
     }
     let bytes = v.data();
     let floats: Vec<f32> = bytes
-        .chunks_exact(4)
+        .as_chunks::<4>().0.iter()
         .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect();
     Array2::from_shape_vec((shape[0], shape[1]), floats)
@@ -72,7 +72,7 @@ fn load_bias<'a>(st: &SafeTensors<'a>, name: &str) -> Result<Array1<f32>, NnErro
     let v = st.tensor(name).map_err(|_| NnError::Missing(name.into()))?;
     let bytes = v.data();
     let floats: Vec<f32> = bytes
-        .chunks_exact(4)
+        .as_chunks::<4>().0.iter()
         .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect();
     Ok(Array1::from_vec(floats))
@@ -88,16 +88,17 @@ impl BiLstm {
         let st = SafeTensors::deserialize(bytes)?;
         let mut layers = Vec::with_capacity(NUM_LAYERS);
         for li in 0..NUM_LAYERS {
-            let mut dirs = Vec::with_capacity(2);
-            for d in ["forward", "backward"] {
-                dirs.push(Dir {
+            let load_dir = |d: &str| -> Result<Dir, NnError> {
+                Ok(Dir {
                     w_in: load_array(&st, &format!("l{li}.{d}.w_in"))?,
                     w_rec: load_array(&st, &format!("l{li}.{d}.w_rec"))?,
                     b: load_bias(&st, &format!("l{li}.{d}.b"))?,
-                });
-            }
-            let mut it = dirs.into_iter();
-            layers.push(Layer { fw: it.next().unwrap(), bw: it.next().unwrap() });
+                })
+            };
+            layers.push(Layer {
+                fw: load_dir("forward")?,
+                bw: load_dir("backward")?,
+            });
         }
         Ok(BiLstm {
             layers,
@@ -113,16 +114,16 @@ impl BiLstm {
         for x in xs {
             let gi = dir.w_in.slice(ndarray::s![0..hsz, ..]).dot(x)
                 + &dir.w_rec.slice(ndarray::s![0..hsz, ..]).dot(&h)
-                + &dir.b.slice(ndarray::s![0..hsz]);
+                + dir.b.slice(ndarray::s![0..hsz]);
             let gf = dir.w_in.slice(ndarray::s![hsz..2 * hsz, ..]).dot(x)
                 + &dir.w_rec.slice(ndarray::s![hsz..2 * hsz, ..]).dot(&h)
-                + &dir.b.slice(ndarray::s![hsz..2 * hsz]);
+                + dir.b.slice(ndarray::s![hsz..2 * hsz]);
             let gg = dir.w_in.slice(ndarray::s![2 * hsz..3 * hsz, ..]).dot(x)
                 + &dir.w_rec.slice(ndarray::s![2 * hsz..3 * hsz, ..]).dot(&h)
-                + &dir.b.slice(ndarray::s![2 * hsz..3 * hsz]);
+                + dir.b.slice(ndarray::s![2 * hsz..3 * hsz]);
             let go = dir.w_in.slice(ndarray::s![3 * hsz.., ..]).dot(x)
                 + &dir.w_rec.slice(ndarray::s![3 * hsz.., ..]).dot(&h)
-                + &dir.b.slice(ndarray::s![3 * hsz..]);
+                + dir.b.slice(ndarray::s![3 * hsz..]);
             let i: Array1<f32> = gi.mapv(|v| 1.0 / (1.0 + (-v).exp()));
             let f: Array1<f32> = gf.mapv(|v| 1.0 / (1.0 + (-v).exp()));
             let g: Array1<f32> = gg.mapv(|v| v.tanh());
@@ -150,19 +151,5 @@ impl BiLstm {
         x.iter()
             .map(|h| (self.logits_w.dot(h) + &self.logits_b).to_vec())
             .collect()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn rejects_missing_file_and_garbage_bytes() {
-        assert!(matches!(
-            BiLstm::load(Path::new("/tmp/opencode-no-such-model-xyz.safetensors")),
-            Err(NnError::Io(_))
-        ));
-        assert!(matches!(BiLstm::from_bytes(b"not a safetensors file"), Err(_)));
     }
 }

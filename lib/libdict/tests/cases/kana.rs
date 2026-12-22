@@ -1,8 +1,8 @@
 //! Acceptance traces for batch conversion and incremental display,
 //! row-for-row.
 
-use super::convert::{display, to_kana};
-use super::table::TABLE;
+use dict::kana::convert::{display, to_kana};
+use dict::kana::table::TABLE;
 
 #[test]
 fn table_sorted_for_binary_search() {
@@ -82,7 +82,7 @@ fn display_acceptance() {
 
 #[test]
 fn pending_tail_traces() {
-    use super::convert::has_pending_tail;
+    use dict::kana::convert::has_pending_tail;
     // Live tails (§2): single consonants and n wait for more.
     assert!(has_pending_tail("n"));
     assert!(has_pending_tail("shin"));

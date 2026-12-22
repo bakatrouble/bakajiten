@@ -159,6 +159,10 @@ impl ArchivedDictIndex {
 
 /// Serialize an artifact: header plus rkyv index plus postcard blob.
 /// Entries encode in record order; offsets derive from frame lengths.
+#[allow(
+    clippy::expect_used,
+    reason = "rkyv/postcard encoding owned records cannot fail"
+)]
 pub fn gloss_to_bytes(index: &DictIndex, entries: &[EntryRecord], magic: &[u8; 4]) -> Vec<u8> {
     assert_eq!(index.len(), entries.len(), "gloss: index/entries agree");
     assert_eq!(index.freqs.len(), entries.len(), "gloss: freqs agree");

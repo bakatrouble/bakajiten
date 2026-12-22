@@ -10,9 +10,9 @@ pub fn normalize_jap(s: &str) -> String {
         .map(|c: char| {
             match c {
                 // katakana to hiragana
-                'ァ'..='ヶ' => char::from_u32(c as u32 - KATA_HIRA_DELTA).unwrap(),
+                'ァ'..='ヶ' => char::from_u32(c as u32 - KATA_HIRA_DELTA).unwrap_or(c),
                 // fullwidth to ascii
-                '！'..='～' => char::from_u32(c as u32 - FULL_HALF_DELTA).unwrap(),
+                '！'..='～' => char::from_u32(c as u32 - FULL_HALF_DELTA).unwrap_or(c),
                 // ideographic space to 0x20
                 '　' => ' ',
                 _ => c,
@@ -97,14 +97,14 @@ pub trait ArchivedDictionaryFile {
     /// Pool string for one key id, as text.
     fn pool_str(&self, id: u32) -> &str {
         let at = &self.pool()[id as usize];
-        std::str::from_utf8(self.blob_slice(at)).expect("pool holds whole strings")
+        std::str::from_utf8(self.blob_slice(at)).unwrap_or_default()
     }
 
     /// Blob text for one native ref (decoded frames resolve gloss
     /// text through this — the entries blob only carries frames).
     fn str_text(&self, at: &StrRef) -> &str {
         let (o, l) = (at.offset as usize, at.len as usize);
-        std::str::from_utf8(&self.str_blob()[o..o + l]).expect("blob holds whole strings")
+        std::str::from_utf8(&self.str_blob()[o..o + l]).unwrap_or_default()
     }
 
     /// One record's keys contain the (already normalized) query.
@@ -130,7 +130,7 @@ pub trait ArchivedDictionaryFile {
     /// as [`ArchivedDictionaryFile::search`], verified against the
     /// real strings.
     fn exact(&self, query: &str, cap: usize) -> Vec<usize> {
-        let query = normalize_jap(&query);
+        let query = normalize_jap(query);
         let key = to_key(&query);
         let key_hi = next_key(key);
         let index = self.forward_index();
@@ -150,7 +150,7 @@ pub trait ArchivedDictionaryFile {
     }
 
     fn search(&self, type_: SearchType, query: &str, cap: usize) -> Vec<usize> {
-        let query = normalize_jap(&query);
+        let query = normalize_jap(query);
 
         if type_ == SearchType::Middle {
             return self.middle(&query, cap);

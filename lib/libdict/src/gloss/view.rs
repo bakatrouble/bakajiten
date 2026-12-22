@@ -82,8 +82,11 @@ fn split_sections<'a>(bytes: &'a [u8], magic: &[u8; 4]) -> Result<(&'a [u8], &'a
             GLOSS_VERSION
         ));
     }
-    let rkyv_len = u64::from_le_bytes(bytes[8..16].try_into().expect("header checked")) as usize;
-    let blob_len = u64::from_le_bytes(bytes[16..24].try_into().expect("header checked")) as usize;
+    let mut len_bytes = [0u8; 8];
+    len_bytes.copy_from_slice(&bytes[8..16]);
+    let rkyv_len = u64::from_le_bytes(len_bytes) as usize;
+    len_bytes.copy_from_slice(&bytes[16..24]);
+    let blob_len = u64::from_le_bytes(len_bytes) as usize;
     if bytes.len() != HEADER_LEN + rkyv_len + blob_len {
         if bytes.len() < HEADER_LEN + rkyv_len + blob_len {
             return Err("gloss: truncated".into());

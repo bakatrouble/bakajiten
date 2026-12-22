@@ -41,14 +41,13 @@ fn convert(bytes: &[u8], text: &str, lookahead: Option<u8>, out: &mut String) {
         if byte.is_ascii() {
             let mut matched = false;
             for len in (1..=4).rev() {
-                if p + len <= bytes.len() && bytes[p..p + len].is_ascii() {
-                    if let Some(kana) = lookup(&bytes[p..p + len]) {
+                if p + len <= bytes.len() && bytes[p..p + len].is_ascii()
+                    && let Some(kana) = lookup(&bytes[p..p + len]) {
                         out.push_str(kana);
                         p += len;
                         matched = true;
                         break;
                     }
-                }
             }
             if matched {
                 continue;
@@ -61,9 +60,9 @@ fn convert(bytes: &[u8], text: &str, lookahead: Option<u8>, out: &mut String) {
                 // end-of-input (`nn` → ん).
                 b'n' => {
                     out.push('ん');
-                    p += if at(p + 1) == Some(b'\'') {
-                        2
-                    } else if at(p + 1) == Some(b'n') && at(p + 2).is_none() {
+                    p += if at(p + 1) == Some(b'\'')
+                        || (at(p + 1) == Some(b'n') && at(p + 2).is_none())
+                    {
                         2
                     } else {
                         1

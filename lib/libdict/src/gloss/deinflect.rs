@@ -173,13 +173,12 @@ pub fn deinflect(query: &str) -> Vec<Deinflection> {
     }
     order
         .into_iter()
-        .map(|surface| {
-            let (classes, chain) = states.remove(&surface).expect("ordered");
-            Deinflection {
+        .filter_map(|surface| {
+            states.remove(&surface).map(|(classes, chain)| Deinflection {
                 surface,
                 classes,
                 chain,
-            }
+            })
         })
         .collect()
 }

@@ -11,8 +11,6 @@ pub mod display;
 pub mod file;
 pub mod record;
 pub mod version;
-#[cfg(test)]
-mod tests;
 
 pub use codes::{Deroo, FourCorner, Kuten, Nelson, Njecd, Oneill, ShDesc, Skip};
 pub use file::{

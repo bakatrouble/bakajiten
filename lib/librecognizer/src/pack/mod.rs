@@ -10,8 +10,8 @@
 //! unchanged — `convert`'s determinism test pins the output bytes.
 
 #[macro_use]
-mod error;
+pub mod error;
 mod proto;
-mod settings;
+pub mod settings;
 pub mod recospec;
 pub mod tflite;

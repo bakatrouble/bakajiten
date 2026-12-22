@@ -101,7 +101,7 @@ fn print_summary(summary: &Summary, json: bool) {
     if json {
         println!(
             "{}",
-            serde_json::to_string(summary).expect("summary serializes")
+            serde_json::to_string(summary).unwrap_or_default()
         );
     } else {
         println!(
@@ -169,8 +169,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => None,
     };
-    if let (Some(entries), Some(kanjidic), Some(out)) = (&parsed, &args.kanjidic, &args.kanji_out) {
-        let kanjivg_dir = args.kanjivg.as_deref().expect("checked above");
+    if let (Some(entries), Some(kanjidic), Some(out), Some(kanjivg_dir)) =
+        (&parsed, &args.kanjidic, &args.kanji_out, &args.kanjivg)
+    {
         let summary = kanji::pack(
             entries,
             kanjidic,

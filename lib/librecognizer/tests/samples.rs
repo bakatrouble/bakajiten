@@ -5,6 +5,11 @@
 //! network in this run); the Qt `main_window_flows` suite covers
 //! the same ground live.
 
+#![expect(
+    clippy::expect_used,
+    reason = "asserts on known-good model and sample fixtures"
+)]
+
 use std::path::PathBuf;
 
 use recognizer::convert::{ConvertError, convert_model};
