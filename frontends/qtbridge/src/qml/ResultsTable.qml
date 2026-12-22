@@ -169,7 +169,9 @@ Item {
     function layoutColumns() {
         // Widths come from columnWidthProvider (below); force a
         // re-measure so drags and resizes apply immediately.
-        table.forceLayout()
+        // Deferred: grips fire mid-layout (colWidths binding),
+        // where forceLayout warns and no-ops anyway.
+        Qt.callLater(function() { table.forceLayout() })
     }
 
     ColumnLayout {

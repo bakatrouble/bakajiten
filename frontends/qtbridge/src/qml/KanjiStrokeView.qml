@@ -332,7 +332,7 @@ Canvas {
             ctx.closePath()
             ctx.fill()
             var fam = Sh.Theme.fontSans
-            ctx.font = "bold " + Math.max(7, badge * 0.55) + "px " + (fam !== "" ? fam : "sans-serif")
+            ctx.font = "bold " + Math.max(7, badge * 0.55) + "px '" + (fam !== "" ? fam : "sans-serif") + "'"
             ctx.fillStyle = "#FFFFFF"
             ctx.textAlign = "center"
             ctx.textBaseline = "middle"

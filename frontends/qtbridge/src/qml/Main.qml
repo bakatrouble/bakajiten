@@ -52,8 +52,12 @@ ApplicationWindow {
         source: root.cjkFontUrl !== "" ? root.cjkFontUrl
                                        : "qrc:/qt/qml/bakajiten/qml/fonts/NotoSansCJK-Regular.ttc"
         onNameChanged: {
+            // FontLoader.name is the spaceless face name
+            // ("NotoSansCJKJP"), which Canvas 2D rejects; the
+            // font-database family has spaces. Same bundled
+            // file in debug (sidecar) and release (bundle).
             if (name)
-                Sh.Theme.fontBodyOverride = name
+                Sh.Theme.fontBodyOverride = "Noto Sans CJK JP"
         }
     }
     readonly property font uiBodyFont: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
@@ -206,7 +210,7 @@ ApplicationWindow {
         recog: recogBackend
         kanji: kanjiBackend
         onOpenRecognizer: recogPanel.toggleUnder(recogButtonGlobalPos())
-        onOpenKanji: kanjiDialog.openFor(ch)
+        onOpenKanji: ch => kanjiDialog.openFor(ch)
         onOpenSettings: settingsDialog.openDialog()
     }
 
