@@ -1,15 +1,15 @@
 # Build the bakajiten web frontend from the monorepo and publish it to
-# the repo's project page (https://bakatrouble.github.io/bakajiten-web/).
+# the repo's project page (https://bakatrouble.github.io/bakajiten/).
 # The WASM/TypeScript bindings regenerate from the root workspace. Dictionary artifacts ship inside the deploy
 # (fetched from the data release into public/data/, served
-# same-origin at /bakajiten-web/data) — no CORS proxy for
+# same-origin at /bakajiten/data) — no CORS proxy for
 # dictionaries, nothing vendored into git (only the handwriting
 # pack zips go through the CORS proxy — dl.google.com sends no
 # CORS headers — sha1-verified against the table in Backend.ts). Data releases re-trigger this workflow via
 # repository_dispatch (data-updated, sent by the data repo's pack
 # job), so the hosted artifacts track the latest data release.
 #
-# Setup (once): bakajiten-web repo → Settings → Pages → Source →
+# Setup (once): bakajiten repo → Settings → Pages → Source →
 # GitHub Actions.
 name: web-pages
 
@@ -82,7 +82,7 @@ jobs:
         working-directory: frontends/web
         run: pnpm build
         env:
-          PAGES_BASE: /bakajiten-web/
+          PAGES_BASE: /bakajiten/
           # Relative: the data dir rides the deploy subpath
           # (project page, custom domain) instead of naming it.
           VITE_DATA_BASE: data

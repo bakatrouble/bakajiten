@@ -8,7 +8,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // data-repo release (see backend/Backend.ts defaultDataBase),
 // overridable per session with ?data=<base-url>.
 export default defineConfig({
-    // Project-page deployments build with PAGES_BASE=/bakajiten-web/
+    // Project-page deployments build with PAGES_BASE=/bakajiten/
     // (see .github/workflows/web-pages.yml); dev and previews stay
     // at the root.
     base: process.env.PAGES_BASE ?? '/',
