@@ -269,7 +269,7 @@ ApplicationWindow {
         title: "About bakajiten"
         modal: true
         popupType: Popup.Window
-        standardButtons: Dialog.Ok
+        cornerRadius: 0
         Label { text: "bakajiten — Japanese dictionary (Qt Quick port)." }
     }
     Sh.Dialog {
@@ -278,7 +278,7 @@ ApplicationWindow {
         title: "About Qt"
         modal: true
         popupType: Popup.Window
-        standardButtons: Dialog.Ok
+        cornerRadius: 0
         Label { text: "Built with Qt Quick and Rust." }
     }
 

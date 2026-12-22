@@ -19,6 +19,7 @@ Sh.Dialog {
     modal: false
     closePolicy: Popup.CloseOnEscape
     showCloseButton: true
+    cornerRadius: 0
     // Surface follows bgColor (Main binds Sh.Theme.background);
     // chrome (radius/ring/shadow) mirrors Shadcn Dialog's own.
     background: Rectangle {

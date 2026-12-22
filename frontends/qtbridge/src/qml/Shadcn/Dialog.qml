@@ -70,6 +70,11 @@ C.Dialog {
     */
     property bool clipContent: true
 
+    // bakajiten patch (see VENDORING.md): per-dialog corner
+    // radius override; -1 (default) uses Theme.radiusXl.
+    property real cornerRadius: -1
+    readonly property real _cornerRadius: cornerRadius >= 0 ? cornerRadius : Theme.radiusXl
+
     /*!
         \qmlproperty list<QtObject> Dialog::footerContent
         Footer content slot, typically a single \c RowLayout of buttons. The
@@ -111,7 +116,7 @@ C.Dialog {
     // Content surface: popover base + ring-1 ring-foreground/10 + rounded-xl + shadow.
     background: Rectangle {
         color: Theme.popover
-        radius: Theme.radiusXl
+        radius: control._cornerRadius
         border.width: Theme.overlayRingWidth
         border.color: Theme.overlayRing
         layer.enabled: true
@@ -197,8 +202,8 @@ C.Dialog {
             topRightRadius: 0
             // Never negative: the inset is subtracted so the fill hugs the interior of the
             // ring, and a theme with square corners would otherwise ask for -1.
-            bottomLeftRadius: Math.max(0, Theme.radiusXl - Theme.overlayRingWidth)
-            bottomRightRadius: Math.max(0, Theme.radiusXl - Theme.overlayRingWidth)
+            bottomLeftRadius: Math.max(0, control._cornerRadius - Theme.overlayRingWidth)
+            bottomRightRadius: Math.max(0, control._cornerRadius - Theme.overlayRingWidth)
         }
         // Divider between body and footer (border-t only — no surrounding border).
         Rectangle {

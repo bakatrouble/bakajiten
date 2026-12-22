@@ -1,5 +1,6 @@
 // Settings dialog: modal Shadcn dialog, categories on the left,
-// stacked pages on the right, OK/Cancel/Apply in the footer.
+// stacked pages on the right, OK/Apply in the footer (dismissal
+// via the built-in close X / Esc, which reverts like Cancel did).
 // Reports-only: Apply stays disabled until something differs;
 // persists on OK and Apply alike; restart notice tracks the
 // scale alone.
@@ -14,7 +15,7 @@ Sh.Dialog {
     width: 600
     modal: true
     popupType: Popup.Window
-    showCloseButton: false
+    cornerRadius: 0
     visible: false
     onVisibleChanged: {
         // Live scale/theme previews revert when the dialog closes
@@ -250,13 +251,6 @@ Sh.Dialog {
             implicitHeight: 36
             enabled: backend ? backend.dirty : false
             onClicked: root.applySettings()
-        }
-        Sh.Button {
-            variant: Sh.Button.Secondary
-            text: "✕ Cancel"
-            implicitWidth: Math.max(132, contentItem.implicitWidth + leftPadding + rightPadding)
-            implicitHeight: 36
-            onClicked: root.visible = false
         }
     }
 

@@ -33,6 +33,9 @@ that component is unused).
   through shadcn `Button.iconName`. Bare glyph names passed by
   vendored components (`check`, `x`, `chevron-down`, ...) fall
   back to a text glyph in the delegate color.
+- `Dialog.qml`: added a per-dialog `cornerRadius` override
+  (-1 = `Theme.radiusXl`); bakajiten dialogs set it to 0 for
+  square corners.
 - `HoverCard.qml`: added `openCard()`/`closeCard()` for
   externally positioned triggers (the kanji hover controller
   places the anchor under a stationary pointer, which its
