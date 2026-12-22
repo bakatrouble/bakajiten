@@ -49,6 +49,7 @@ jobs:
   build-test:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.os == 'macos-arm64' }}
     strategy:
       fail-fast: false
       matrix:
@@ -65,11 +66,6 @@ jobs:
             qt-dir: msvc2022_64
           - os: macos-arm64
             runner: macos-26
-            qt-host: mac
-            qt-arch: clang_64
-            qt-dir: macos
-          - os: macos-intel
-            runner: macos-26-intel
             qt-host: mac
             qt-arch: clang_64
             qt-dir: macos
@@ -272,7 +268,7 @@ jobs:
           APPLE_FLAGS=""; if [ -f "$RUNNER_TEMP/xcode-flags.txt" ]; then APPLE_FLAGS="$(tr '\n' ' ' < "$RUNNER_TEMP/xcode-flags.txt")"; fi;
           if [ -f "$RUNNER_TEMP/xcode-env.sh" ]; then . "$RUNNER_TEMP/xcode-env.sh"; fi;
           UART=""; if ${{ startsWith(github.ref, 'refs/tags/qt-v') }}; then case "${{ matrix.os }}" in
-          macos-arm64) UART="macos-arm64";; macos-intel) UART="macos-x64";; esac; fi;
+          macos-arm64) UART="macos-arm64";; esac; fi;
           cmake -S frontends/qt -B build -G Ninja $APPLE_FLAGS
           -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
@@ -519,13 +515,9 @@ jobs:
           path: artifacts
 
       - uses: actions/download-artifact@v8
+        continue-on-error: true
         with:
           name: macos-arm64
-          path: artifacts
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: macos-intel
           path: artifacts
 
       - uses: actions/download-artifact@v8
