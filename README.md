@@ -1,7 +1,7 @@
-# bakajiten — 0.1.1
+# bakajiten
 
-Japanese dictionary lookup with handwriting recognition — a Qt
-Widgets desktop app on a Rust backend.
+Japanese dictionary lookup with handwriting recognition, built on a shared
+Rust backend with Qt, Android, and Web frontends.
 
 Type a word, draw a kanji, or search by English meaning. Results rank
 by frequency; conjugated forms deinflect to their
@@ -27,8 +27,15 @@ and double-click opens the full information dialog.
 
 ## Download
 
-Prebuilt Linux (AppImage) and Windows binaries are published with
-each release — no build needed.
+Prebuilt frontend releases are published by CI. The Qt workflow publishes
+desktop artifacts, Android publishes APKs, and Web deploys the Pages site.
+
+Frontend releases use separate tag namespaces:
+
+- `qt-v*` — Qt desktop releases
+- `android-v*` — Android releases
+
+Web deployments run from pushes to `master` and data-release dispatches.
 
 ## Building from source
 
@@ -45,18 +52,34 @@ cargo run --release -p utils --bin pack-data -- --kanjivg dataimports/kanjivg \
     --kokugo dataimports/kokugo/kokugo.jsonl --kokugo-out data/kokugo.bin
 ```
 
-Desktop app (Qt6, C++26, `uniffi-bindgen-cpp` on PATH, system yaml-cpp;
-clone with submodules so `frontends/qt` is present):
+Desktop app (Qt6, C++26, `uniffi-bindgen-cpp` on PATH, system yaml-cpp):
 
 ```sh
-git clone --recurse-submodules git@github.com:bakatrouble/bakajiten.git
+git clone git@github.com:bakatrouble/bakajiten.git
 cmake -S frontends/qt -B frontends/qt/build
 cmake --build frontends/qt/build
 cd frontends/qt && ./build/bakajiten
 ```
 
-Tests: `ctest` in a configured Qt dir (offscreen) and `cargo test`
-for Rust.
+Android (JDK 17, Android SDK/NDK, Rust, `uniffi` 0.31, and `cargo-ndk`):
+
+```sh
+cd frontends/android
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+```
+
+Web (Bun or pnpm, Node-compatible tooling, and a WASM Rust target):
+
+```sh
+cd frontends/web
+pnpm install
+pnpm build
+pnpm test
+```
+
+Tests: `ctest` in a configured Qt build directory, `cargo test` for Rust,
+the Android Gradle unit tests, and the Web Vitest suite.
 
 ## Data sources
 
@@ -74,13 +97,21 @@ follow [zkanji](https://github.com/z1dev/zkanji) by Sólyom Zoltán.
 ## Project structure
 
 ```text
-librecognizer/   handwriting recognition (thin wrapper around external/mlkit-ink)
-libdict/         dictionary storage + lookup, UniFFI boundary
-utils/           data pipeline: fetch-data (incl. kokugo import), pack-data
-frontends/qt/     Qt Widgets desktop app (bakajiten-qt submodule)
-dataimports/     bulk sources (not in git)
-data/            packed artifacts (not in git)
+lib/librecognizer/ handwriting recognition (thin wrapper around external/mlkit-ink)
+lib/libdict/       dictionary storage + lookup, UniFFI boundary
+utils/             data pipeline: fetch-data (incl. kokugo import), pack-data
+frontends/qt/      Qt Widgets desktop app
+frontends/android/ Android Compose app
+frontends/web/     Vue/Vite web app
+frontends/qtbridge/ shared Qt bridge/backend crate
+dataimports/       bulk sources (not in git)
+data/              packed artifacts (not in git)
 ```
+
+All frontends are part of this repository. Their histories are preserved under
+their respective `frontends/` paths, and the root workflows in
+`.github/workflows/` build only the frontend affected by a change (or by a
+shared backend change).
 
 ## Contributing
 
