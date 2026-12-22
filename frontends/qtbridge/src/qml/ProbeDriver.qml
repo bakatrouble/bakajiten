@@ -14,6 +14,8 @@ Item {
     property var target: null
     property var kanjiDialog: null
     property var dictsDialog: null
+    property var settingsDialog: null
+    property var aboutDialog: null
     property var hoverCard: null
 
     function findByName(item, name) {
@@ -132,6 +134,9 @@ Item {
         } else if (phase === 23) {
             const dd = driver.dictsDialog
             probe.note("dictVisible", String(dd && dd.visible))
+            probe.note("dictModal", String(dd && dd.modal))
+            probe.note("settingsModal", String(driver.settingsDialog && driver.settingsDialog.modal))
+            probe.note("aboutModal", String(driver.aboutDialog && driver.aboutDialog.modal))
             if (dd)
                 dd.visible = false
             Qt.quit()

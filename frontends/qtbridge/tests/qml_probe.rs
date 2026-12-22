@@ -162,4 +162,11 @@ fn check_notes(notes: &HashMap<String, String>) {
         Some("true"),
         "dictionaries dialog must open"
     );
+    for key in ["dictModal", "settingsModal", "aboutModal"] {
+        assert_eq!(
+            notes.get(key).map(String::as_str),
+            Some("true"),
+            "{key} must be modal, notes: {notes:?}"
+        );
+    }
 }

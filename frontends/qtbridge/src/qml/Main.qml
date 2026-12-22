@@ -36,6 +36,8 @@ ApplicationWindow {
         target: root
         kanjiDialog: kanjiDialog
         dictsDialog: dictsDialog
+        settingsDialog: settingsDialog
+        aboutDialog: aboutDialog
         hoverCard: hoverCard
     }
     // CJK face (OFL, see fonts/LICENSE-OFL.txt): embedded in
@@ -236,6 +238,7 @@ ApplicationWindow {
 
     SettingsDialog {
         id: settingsDialog
+        objectName: "settingsDialog"
         backend: settingsBackend
         onAcceptedSettings: {
             Sh.Theme.uiScale = settingsBackend.appliedScale
@@ -262,13 +265,17 @@ ApplicationWindow {
 
     Sh.Dialog {
         id: aboutDialog
+        objectName: "aboutDialog"
         title: "About bakajiten"
+        modal: true
         standardButtons: Dialog.Ok
         Label { text: "bakajiten — Japanese dictionary (Qt Quick port)." }
     }
     Sh.Dialog {
         id: aboutQtDialog
+        objectName: "aboutQtDialog"
         title: "About Qt"
+        modal: true
         standardButtons: Dialog.Ok
         Label { text: "Built with Qt Quick and Rust." }
     }
