@@ -76,7 +76,9 @@ const SOURCES: &[Source] = &[
     },
     Source {
         key: "kokugo",
-        url: "https://raw.githubusercontent.com/bond-lab/wnja/master/data/wn-ntumc-jpn.xml",
+        // WordNet 2.1 is published as a release asset; the old source
+        // path on the repository's master branch was removed.
+        url: "https://github.com/bond-lab/wnja/releases/download/v2.1/wnja-2.1.xml",
         file: "wn-ntumc-jpn.xml",
     },
 ];
@@ -293,17 +295,18 @@ fn kaikki_extracted_date() -> Result<String, Box<dyn std::error::Error>> {
 fn wnja_updated_date() -> Result<String, Box<dyn std::error::Error>> {
     use std::io::Read as _;
     let mut body = String::new();
-    ureq::get("https://api.github.com/repos/bond-lab/wnja/commits?path=data/wn-ntumc-jpn.xml&per_page=1")
+    ureq::get("https://api.github.com/repos/bond-lab/wnja/releases/latest")
         .header("User-Agent", "bakajiten-fetch-data")
         .header("Accept", "application/vnd.github+json")
         .call()?
         .body_mut()
         .as_reader()
         .read_to_string(&mut body)?;
-    // Newest commit touching the path first: its committer date.
-    date_after(&body, "\"date\": \"")
-        .or_else(|| date_after(&body, "\"date\":\""))
-        .ok_or_else(|| "no commit date in wnja commits response".into())
+    // Stamp the release publication date, matching the versioned XML
+    // asset downloaded above.
+    date_after(&body, "\"published_at\": \"")
+        .or_else(|| date_after(&body, "\"published_at\":\""))
+        .ok_or_else(|| "no release date in wnja release response".into())
 }
 
 /// Fetch one kokugo source (skips present files; `.gz` must sniff
