@@ -38,6 +38,7 @@ ApplicationWindow {
         dictsDialog: dictsDialog
         settingsDialog: settingsDialog
         aboutDialog: aboutDialog
+        aboutQtDialog: aboutQtDialog
         hoverCard: hoverCard
     }
     // CJK face (OFL, see fonts/LICENSE-OFL.txt): embedded in
@@ -270,6 +271,8 @@ ApplicationWindow {
         modal: true
         popupType: Popup.Window
         cornerRadius: 0
+        showCloseButton: true
+        anchors.centerIn: parent
         Label { text: "bakajiten — Japanese dictionary (Qt Quick port)." }
     }
     Sh.Dialog {
@@ -279,6 +282,8 @@ ApplicationWindow {
         modal: true
         popupType: Popup.Window
         cornerRadius: 0
+        showCloseButton: true
+        anchors.centerIn: parent
         Label { text: "Built with Qt Quick and Rust." }
     }
 

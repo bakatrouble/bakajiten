@@ -17,6 +17,7 @@ Item {
     property var dictsDialog: null
     property var settingsDialog: null
     property var aboutDialog: null
+    property var aboutQtDialog: null
     property var hoverCard: null
 
     function findByName(item, name) {
@@ -141,6 +142,12 @@ Item {
             probe.note("dictWindow", String(dd && dd.popupType))
             probe.note("settingsWindow", String(driver.settingsDialog && driver.settingsDialog.popupType))
             probe.note("aboutWindow", String(driver.aboutDialog && driver.aboutDialog.popupType))
+            probe.note("dictClose", String(dd && dd.showCloseButton))
+            probe.note("settingsClose", String(driver.settingsDialog && driver.settingsDialog.showCloseButton))
+            probe.note("aboutClose", String(driver.aboutDialog && driver.aboutDialog.showCloseButton))
+            probe.note("aboutQtClose", String(driver.aboutQtDialog && driver.aboutQtDialog.showCloseButton))
+            probe.note("kanjiClose", String(driver.kanjiDialog && driver.kanjiDialog.showCloseButton))
+            probe.note("kanjiWindow", String(driver.kanjiDialog && driver.kanjiDialog.popupType))
             probe.note("overlayBlur", String(Sh.Theme.overlayBlur))
             if (dd)
                 dd.visible = false

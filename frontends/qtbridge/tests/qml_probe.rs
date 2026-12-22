@@ -162,7 +162,7 @@ fn check_notes(notes: &HashMap<String, String>) {
         Some("true"),
         "dictionaries dialog must open"
     );
-    for key in ["dictWindow", "settingsWindow", "aboutWindow"] {
+    for key in ["dictWindow", "settingsWindow", "aboutWindow", "kanjiWindow"] {
         assert_eq!(
             notes.get(key).map(String::as_str),
             Some("1"),
@@ -174,6 +174,13 @@ fn check_notes(notes: &HashMap<String, String>) {
         Some("0"),
         "modal backdrop blur must stay off (unvendored shaders), notes: {notes:?}"
     );
+    for key in ["dictClose", "settingsClose", "aboutClose", "aboutQtClose", "kanjiClose"] {
+        assert_eq!(
+            notes.get(key).map(String::as_str),
+            Some("true"),
+            "{key} must be true (built-in close X on every dialog), notes: {notes:?}"
+        );
+    }
     for key in ["dictModal", "settingsModal", "aboutModal"] {
         assert_eq!(
             notes.get(key).map(String::as_str),

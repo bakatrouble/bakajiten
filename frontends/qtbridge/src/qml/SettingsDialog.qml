@@ -16,6 +16,8 @@ Sh.Dialog {
     modal: true
     popupType: Popup.Window
     cornerRadius: 0
+    showCloseButton: true
+    anchors.centerIn: parent
     visible: false
     onVisibleChanged: {
         // Live scale/theme previews revert when the dialog closes

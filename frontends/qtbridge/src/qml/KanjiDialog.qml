@@ -17,6 +17,8 @@ Sh.Dialog {
     width: 800
     height: 570
     modal: false
+    popupType: Popup.Window
+    anchors.centerIn: parent
     closePolicy: Popup.CloseOnEscape
     showCloseButton: true
     cornerRadius: 0
@@ -24,7 +26,7 @@ Sh.Dialog {
     // chrome (radius/ring/shadow) mirrors Shadcn Dialog's own.
     background: Rectangle {
         color: root.bgColor
-        radius: Sh.Theme.radiusXl
+        radius: 0
         border.width: Sh.Theme.overlayRingWidth
         border.color: Sh.Theme.overlayRing
         layer.enabled: true

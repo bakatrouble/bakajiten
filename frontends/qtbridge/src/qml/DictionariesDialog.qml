@@ -17,6 +17,8 @@ Sh.Dialog {
     modal: true
     popupType: Popup.Window
     cornerRadius: 0
+    showCloseButton: true
+    anchors.centerIn: parent
     visible: false
 
     property var backend
