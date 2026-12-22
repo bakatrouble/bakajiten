@@ -110,9 +110,8 @@ interface FuriganaBackend {
 data class KanjiStroke(val points: List<KanjiPoint>)
 
 data class Candidate(
-  val character: String,
-  val distance: Long,
-  val isKana: Boolean,
+  val text: String,
+  val score: Double,
 )
 
 data class StrokePoint(val x: Float, val y: Float)
@@ -133,10 +132,14 @@ interface KanjiBackend {
   fun containing(part: String): List<String>
 }
 
-/** Handwriting side of the backend (templates.bin bank). */
+/** Handwriting side of the backend (converted mlkit bundle). */
 interface RecognizerBackend {
-  fun recognize(strokes: List<List<StrokePoint>>, topK: Int, includeKana: Boolean): List<Candidate>
-  fun templateCount(): Long
-  /** Look-alikes of drawn strokes, excluding [exclude] itself. */
-  fun similar(strokes: List<List<StrokePoint>>, exclude: String, topK: Int): List<Candidate>
+  /**
+   * Best-first text hypotheses for pen strokes (0..255 pen
+   * coords). Empty ink decodes to no candidates. Scores are beam
+   * costs (lower ranks first); order is what matters.
+   */
+  fun recognize(strokes: List<List<StrokePoint>>, topK: Int): List<Candidate>
+  /** The engine ships no word-level language model (always false; lets callers branch on it). */
+  fun hasLanguageModel(): Boolean
 }

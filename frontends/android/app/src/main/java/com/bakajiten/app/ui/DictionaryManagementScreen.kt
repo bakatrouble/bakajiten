@@ -42,8 +42,12 @@ import com.alorma.compose.settings.ui.expressive.SettingsGroup
 import com.bakajiten.app.data.DataManager
 import com.bakajiten.app.data.FileStatus
 import com.bakajiten.app.data.ManifestFile
+import com.bakajiten.app.data.MODEL_PACKS
+import com.bakajiten.app.data.ModelStage
 import com.bakajiten.app.data.OPTIONAL_FILES
 import com.bakajiten.app.data.REQUIRED_FILES
+import com.bakajiten.app.data.SAFETENSORS_SIZE
+import com.bakajiten.app.data.modelDownloadBytes
 import com.bakajiten.app.theme.BakajitenTheme
 import kotlinx.coroutines.launch
 
@@ -65,6 +69,13 @@ fun DictionaryManagementScreen(manager: DataManager, onDone: () -> Unit, modifie
   var progress by remember { mutableStateOf(mapOf<String, Float>()) }
   var error by remember { mutableStateOf("") }
 
+  // Handwriting model fetch (same consent rule as artifacts:
+  // nothing downloads without a tap). Single download at a time;
+  // frac is cumulative pack bytes over the catalog total.
+  var modelReady by remember { mutableStateOf(manager.models().isCached()) }
+  var modelStage by remember { mutableStateOf<ModelStage?>(null) }
+  var modelFrac by remember { mutableStateOf<Float?>(null) }
+
   suspend fun updateStatuses() {
     val names = REQUIRED_FILES + OPTIONAL_FILES
     statuses = names.associateWith { manager.status(it, manifest) }
@@ -75,6 +86,7 @@ fun DictionaryManagementScreen(manager: DataManager, onDone: () -> Unit, modifie
   suspend fun refresh() {
     manifest = runCatching { manager.manifest() }.getOrElse { emptyMap() }
     updateStatuses()
+    modelReady = manager.models().isCached()
   }
 
   fun download(name: String) {
@@ -103,6 +115,39 @@ fun DictionaryManagementScreen(manager: DataManager, onDone: () -> Unit, modifie
     }
   }
 
+  fun downloadModel() {
+    error = ""
+    scope.launch {
+      modelStage = ModelStage.DOWNLOADING
+      modelFrac = 0f
+      val total = modelDownloadBytes()
+      val r = runCatching {
+        manager.models().download(
+          onPackProgress = { pack, done, _ ->
+            val before = MODEL_PACKS.takeWhile { it != pack }.sumOf { it.zipSize }
+            val frac = if (total > 0) {
+              ((before + done).toFloat() / total).coerceIn(0f, 1f)
+            } else {
+              -1f
+            }
+            // Progress lands on IO threads; hop back to Main.
+            scope.launch { modelFrac = frac }
+          },
+          onStage = { stage ->
+            scope.launch { modelStage = stage }
+          },
+        )
+      }
+      if (r.isFailure) {
+        val msg = r.exceptionOrNull()?.message ?: "download failed"
+        if (error == "") error = msg
+      }
+      modelStage = null
+      modelFrac = null
+      modelReady = manager.models().isCached()
+    }
+  }
+
   // "Download required" fans out: one coroutine per missing file,
   // each with its own progress bar.
   fun downloadAll(names: List<String>) {
@@ -123,11 +168,13 @@ fun DictionaryManagementScreen(manager: DataManager, onDone: () -> Unit, modifie
     error = ""
     scope.launch {
       val names = REQUIRED_FILES + OPTIONAL_FILES
-      val failures = names.filter { runCatching { manager.delete(it) }.isFailure }
+      val failures = names.filter { runCatching { manager.delete(it) }.isFailure }.toMutableList()
+      if (runCatching { manager.models().delete() }.isFailure) failures += "handwriting model"
       if (failures.isNotEmpty()) {
         error = "could not remove ${failures.joinToString(", ")}"
       }
       updateStatuses()
+      modelReady = manager.models().isCached()
     }
   }
 
@@ -147,6 +194,11 @@ fun DictionaryManagementScreen(manager: DataManager, onDone: () -> Unit, modifie
     onDelete = ::remove,
     onClearAll = ::clearAll,
     onDone = onDone,
+    modelReady = modelReady,
+    modelSavedBytes = manager.models().cachedBytes(),
+    modelStage = modelStage,
+    modelFrac = modelFrac,
+    onDownloadModel = ::downloadModel,
     modifier = modifier,
   )
 }
@@ -167,6 +219,14 @@ internal fun DictionaryManagementContent(
   onDelete: (String) -> Unit,
   onClearAll: () -> Unit = {},
   onDone: () -> Unit,
+  // Handwriting model row (Required section): the converted
+  // bundle loads only at catalog size; frac/stage track the
+  // consent-gated download, like the per-file progress map.
+  modelReady: Boolean = false,
+  modelSavedBytes: Long? = null,
+  modelStage: ModelStage? = null,
+  modelFrac: Float? = null,
+  onDownloadModel: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val colors = ListItemDefaults.segmentedColors(
@@ -217,6 +277,18 @@ internal fun DictionaryManagementContent(
         onDownload = onDownload,
         onDelete = { confirm = it },
       )
+      // The handwriting model is required too, but it is not a
+      // dictionary artifact: the Google packs download from
+      // dl.google.com and convert on-device (see ModelPacks), so it
+      // gets its own row with the same conventions.
+      HandwritingModelRow(
+        ready = modelReady,
+        savedBytes = modelSavedBytes,
+        stage = modelStage,
+        frac = modelFrac,
+        colors = colors,
+        onDownload = onDownloadModel,
+      )
       DictionaryGroup(
         title = "Optional",
         names = OPTIONAL_FILES,
@@ -238,7 +310,7 @@ internal fun DictionaryManagementContent(
           modifier = Modifier.padding(vertical = 8.dp),
         )
       }
-      // Without the required trio there is nothing to continue to:
+      // Without the required files there is nothing to continue to:
       // offer a single tap that fetches every missing required file.
       val missingRequired = REQUIRED_FILES.filter { statuses[it] == FileStatus.MISSING }
       // Stale files (required or opt-in) refresh with one tap.
@@ -460,6 +532,108 @@ private fun statusWord(st: FileStatus?): String = when (st) {
   null -> "Checking…"
 }
 
+private fun modelStatusWord(ready: Boolean, stage: ModelStage?): String = when {
+  stage == ModelStage.DOWNLOADING -> "Downloading handwriting model…"
+  stage == ModelStage.VERIFYING -> "Verifying…"
+  stage == ModelStage.CONVERTING -> "Converting…"
+  ready -> "Up to date"
+  else -> "Not downloaded"
+}
+
+/** Required handwriting-model row: catalog bundle state with the same conventions as file rows. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun HandwritingModelRow(
+  ready: Boolean,
+  savedBytes: Long?,
+  stage: ModelStage?,
+  frac: Float?,
+  colors: androidx.compose.material3.ListItemColors,
+  onDownload: () -> Unit,
+) {
+  Text(
+    "Handwriting",
+    style = MaterialTheme.typography.titleSmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = Modifier.padding(bottom = 8.dp),
+  )
+  SettingsGroup(
+    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    modifier = Modifier.padding(bottom = 16.dp),
+  ) {
+    SegmentedListItem(
+      selected = false,
+      onClick = {},
+      shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+      supportingContent = {
+        Column {
+          Text(modelStatusWord(ready, stage))
+          // The bundle has no version stamp: Saved/Latest are sizes.
+          versionLine("Saved", null, savedBytes)?.let {
+            Text(
+              it,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+          if (SAFETENSORS_SIZE != savedBytes) {
+            versionLine("Latest", null, SAFETENSORS_SIZE)?.let {
+              Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          }
+          if (frac != null) {
+            if (frac >= 0f) {
+              LinearProgressIndicator(
+                progress = { frac },
+                modifier = Modifier.testTag("progress-model"),
+              )
+              Text(
+                "${(frac * 100).toInt()}%",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            } else {
+              LoadingIndicator()
+            }
+          }
+        }
+      },
+      colors = colors,
+      trailingContent = {
+        val active = stage != null
+        // Wire size on the button, unpacked sizes on the Saved /
+        // Latest lines above (mirrors the file rows).
+        val wire = formatBytes(modelDownloadBytes())
+        when {
+          ready -> Button(
+            onClick = {},
+            enabled = false,
+            modifier = Modifier.testTag("uptodate-model"),
+          ) { Text("Up to date") }
+          else -> Button(
+            onClick = onDownload,
+            enabled = !active,
+            modifier = Modifier.testTag("download-model"),
+          ) {
+            val label = when (stage) {
+              ModelStage.VERIFYING -> "Verifying"
+              ModelStage.CONVERTING -> "Converting"
+              else -> if (wire != null) "Download $wire" else "Download"
+            }
+            Text(label)
+          }
+        }
+      },
+    ) {
+      Text("Handwriting model")
+    }
+  }
+}
+
 private fun versionLine(prefix: String, version: String?, bytes: Long?): String? {
   if (version == null && bytes == null) return null
   return "$prefix " + listOfNotNull(version, bytes?.let(::formatBytes)).joinToString(" · ")
@@ -482,29 +656,24 @@ private fun DictionaryManagementScreenPreview() {
       statuses = mapOf(
         "jmdict.bin" to FileStatus.CURRENT,
         "kanji.bin" to FileStatus.CURRENT,
-        "templates.bin" to FileStatus.OUTDATED,
-        "jmnedict.bin" to FileStatus.MISSING,
+        "jmnedict.bin" to FileStatus.OUTDATED,
       ),
       saved = mapOf(
         "jmdict.bin" to "2026-09-01",
         "kanji.bin" to "2026-09-01",
-        "templates.bin" to "2026-08-01",
       ),
       latest = mapOf(
         "jmdict.bin" to "2026-09-01",
         "kanji.bin" to "2026-09-01",
-        "templates.bin" to "2026-10-01",
         "jmnedict.bin" to "2026-10-01",
       ),
       savedBytes = mapOf(
         "jmdict.bin" to 28_400_000L,
         "kanji.bin" to 6_100_000L,
-        "templates.bin" to 900_000L,
       ),
       latestBytes = mapOf(
         "jmdict.bin" to 28_400_000L,
         "kanji.bin" to 6_100_000L,
-        "templates.bin" to 950_000L,
         "jmnedict.bin" to 9_800_000L,
       ),
       progress = mapOf("jmnedict.bin" to 0.4f),
@@ -513,6 +682,11 @@ private fun DictionaryManagementScreenPreview() {
       onDownloadAll = {},
       onDelete = {},
       onDone = {},
+      modelReady = false,
+      modelSavedBytes = null,
+      modelStage = ModelStage.DOWNLOADING,
+      modelFrac = 0.25f,
+      onDownloadModel = {},
     )
   }
 }

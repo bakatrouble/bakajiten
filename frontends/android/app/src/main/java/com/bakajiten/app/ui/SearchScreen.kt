@@ -74,6 +74,9 @@ fun SearchScreen(
   onHideRecognizer: () -> Unit = {},
   cachedScopes: Set<Scope> = Scope.entries.toSet(),
   onOpenDictionaries: () -> Unit = {},
+  // Effective search mode (affix toggles): rows prefer the form
+  // matching the query edge, like the desktop.
+  mode: com.bakajiten.app.data.SearchMode = com.bakajiten.app.data.SearchMode.EXACT,
   modifier: Modifier = Modifier,
 ) {
   Scaffold(
@@ -184,6 +187,7 @@ fun SearchScreen(
               panelOpen = recognizerOpen,
               meaning = settings.meaning,
               romaji = settings.romaji,
+              mode = mode,
             )
           }
         }

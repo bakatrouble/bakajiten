@@ -110,10 +110,11 @@ object CannedShaping {
     return if (at < 0) null else IntRange(at, at + query.length - 1)
   }
 
-  // Preview entries always show their default heading/reading.
-  fun preferKeb(entry: DictEntry, query: String): String = entry.heading
+  // Preview entries always show their default heading/reading
+  // (fixtures, not logic — the toy entries have single forms).
+  fun preferKeb(entry: DictEntry, query: String, mode: SearchMode): String = entry.heading
 
-  fun preferReb(entry: DictEntry, query: String): String = entry.reading
+  fun preferReb(entry: DictEntry, query: String, mode: SearchMode): String = entry.reading
 
   // Toy entries carry no xrefs; identity is exact here.
   fun queryFor(term: String): String = term

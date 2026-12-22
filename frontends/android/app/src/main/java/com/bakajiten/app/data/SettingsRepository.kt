@@ -30,7 +30,6 @@ data class AppSettings(
   /** Explicit screen density in dpi (null = system default), clamped 120–640. */
   val densityDpi: Int? = null,
   val romaji: RomajiStyle = RomajiStyle.HEPBURN,
-  val kanaCandidates: Boolean = true,
   /** Recognizer canvas height in dp (null = aspect-driven). */
   val recognizerCanvasHeightDp: Float? = null,
   val searchBarPosition: SearchBarPosition = SearchBarPosition.TOP,
@@ -58,7 +57,6 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
     theme = p[stringPreferencesKey("theme")]?.let { runCatching { Theme.valueOf(it) }.getOrNull() } ?: Theme.AUTO,
     densityDpi = p[intPreferencesKey("density_dpi")]?.coerceIn(120, 640),
     romaji = p[stringPreferencesKey("romaji")]?.let { runCatching { RomajiStyle.valueOf(it) }.getOrNull() } ?: RomajiStyle.HEPBURN,
-    kanaCandidates = p[booleanPreferencesKey("kana_candidates")] ?: true,
     recognizerCanvasHeightDp = p[floatPreferencesKey("recognizer_canvas_height")],
     searchBarPosition = p[stringPreferencesKey("search_bar")]?.let {
       runCatching { SearchBarPosition.valueOf(it) }.getOrNull()
@@ -86,7 +84,9 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
       // Retired percent key: drop it on the next write.
       p.remove(intPreferencesKey("scale"))
       p[stringPreferencesKey("romaji")] = next.romaji.name
-      p[booleanPreferencesKey("kana_candidates")] = next.kanaCandidates
+      // Retired kana-filter key (the mlkit engine has no kana
+      // flag): drop it on the next write.
+      p.remove(booleanPreferencesKey("kana_candidates"))
       // Retired width-fraction key: drop it on the next write.
       p.remove(floatPreferencesKey("recognizer_canvas"))
       val canvasHeight = next.recognizerCanvasHeightDp

@@ -1,5 +1,6 @@
 package com.bakajiten.app
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -7,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.bakajiten.app.data.DataManager
 import com.bakajiten.app.data.FileStatus
+import com.bakajiten.app.data.ModelStage
 import com.bakajiten.app.theme.BakajitenTheme
 import com.bakajiten.app.ui.DictionaryManagementContent
 import org.junit.Assert.assertEquals
@@ -33,7 +35,6 @@ class DictionaryManagementTest {
           statuses = mapOf(
             "jmdict.bin" to FileStatus.CURRENT,
             "kanji.bin" to FileStatus.CURRENT,
-            "templates.bin" to FileStatus.CURRENT,
             "jmnedict.bin" to FileStatus.CURRENT,
             "kokugo.bin" to FileStatus.MISSING,
           ),
@@ -50,6 +51,118 @@ class DictionaryManagementTest {
         )
       }
     }
+  }
+
+  @Test fun handwritingMissingOffersDownload() {
+    compose.setContent {
+      BakajitenTheme {
+        DictionaryManagementContent(
+          statuses = emptyMap(),
+          saved = emptyMap(),
+          latest = emptyMap(),
+          savedBytes = emptyMap(),
+          latestBytes = emptyMap(),
+          progress = emptyMap(),
+          error = "",
+          onDownload = {},
+          onDownloadAll = {},
+          onDelete = {},
+          onDone = {},
+          modelReady = false,
+          modelSavedBytes = null,
+          modelStage = null,
+          modelFrac = null,
+          onDownloadModel = {},
+        )
+      }
+    }
+    compose.onNodeWithText("Handwriting model").assertExists()
+    compose.onNodeWithText("Not downloaded").assertExists()
+    compose.onNodeWithTag("download-model").assertExists()
+    compose.onNodeWithTag("uptodate-model").assertDoesNotExist()
+  }
+
+  @Test fun handwritingActiveShowsStageAndProgress() {
+    compose.setContent {
+      BakajitenTheme {
+        DictionaryManagementContent(
+          statuses = emptyMap(),
+          saved = emptyMap(),
+          latest = emptyMap(),
+          savedBytes = emptyMap(),
+          latestBytes = emptyMap(),
+          progress = emptyMap(),
+          error = "",
+          onDownload = {},
+          onDownloadAll = {},
+          onDelete = {},
+          onDone = {},
+          modelReady = false,
+          modelSavedBytes = null,
+          modelStage = ModelStage.CONVERTING,
+          modelFrac = 0.5f,
+          onDownloadModel = {},
+        )
+      }
+    }
+    compose.onNodeWithText("Converting…").assertExists()
+    compose.onNodeWithTag("progress-model", useUnmergedTree = true).assertExists()
+    compose.onNodeWithText("50%").assertExists()
+    // Active download locks its own button (mirrors file rows).
+    compose.onNodeWithTag("download-model").assertIsNotEnabled()
+  }
+
+  @Test fun handwritingVerifyingLabelsStage() {
+    compose.setContent {
+      BakajitenTheme {
+        DictionaryManagementContent(
+          statuses = emptyMap(),
+          saved = emptyMap(),
+          latest = emptyMap(),
+          savedBytes = emptyMap(),
+          latestBytes = emptyMap(),
+          progress = emptyMap(),
+          error = "",
+          onDownload = {},
+          onDownloadAll = {},
+          onDelete = {},
+          onDone = {},
+          modelReady = false,
+          modelSavedBytes = null,
+          modelStage = ModelStage.VERIFYING,
+          modelFrac = 0.9f,
+          onDownloadModel = {},
+        )
+      }
+    }
+    compose.onNodeWithText("Verifying…").assertExists()
+  }
+
+  @Test fun handwritingCachedShowsUpToDate() {
+    compose.setContent {
+      BakajitenTheme {
+        DictionaryManagementContent(
+          statuses = emptyMap(),
+          saved = emptyMap(),
+          latest = emptyMap(),
+          savedBytes = emptyMap(),
+          latestBytes = emptyMap(),
+          progress = emptyMap(),
+          error = "",
+          onDownload = {},
+          onDownloadAll = {},
+          onDelete = {},
+          onDone = {},
+          modelReady = true,
+          modelSavedBytes = 16_567_648L,
+          modelStage = null,
+          modelFrac = null,
+          onDownloadModel = {},
+        )
+      }
+    }
+    compose.onNodeWithTag("uptodate-model").assertExists()
+    compose.onNodeWithTag("download-model").assertDoesNotExist()
   }
 
   @Test fun trashArmsConfirmationBeforeDeleting() {
@@ -103,7 +216,6 @@ class DictionaryManagementTest {
           statuses = mapOf(
             "jmdict.bin" to FileStatus.CURRENT,
             "kanji.bin" to FileStatus.OUTDATED,
-            "templates.bin" to FileStatus.CURRENT,
             "jmnedict.bin" to FileStatus.OUTDATED,
             "kokugo.bin" to FileStatus.MISSING,
           ),
@@ -132,7 +244,6 @@ class DictionaryManagementTest {
           statuses = mapOf(
             "jmdict.bin" to FileStatus.CURRENT,
             "kanji.bin" to FileStatus.MISSING,
-            "templates.bin" to FileStatus.MISSING,
             "jmnedict.bin" to FileStatus.CURRENT,
             "kokugo.bin" to FileStatus.MISSING,
           ),
@@ -192,6 +303,8 @@ class DictionaryManagementTest {
     java.io.File(dir, "jmdict.bin").writeText("not an artifact")
     assertNull(DataManager(dir).localVersion("jmdict.bin"))
     assertNull(DataManager(dir).localVersion("kanji.bin"))
+    // The template bank is retired: no version stamp exists for it
+    // anymore (handwriting loads from mlkit-ink, not an artifact).
     assertNull(DataManager(dir).localVersion("templates.bin"))
   }
 }

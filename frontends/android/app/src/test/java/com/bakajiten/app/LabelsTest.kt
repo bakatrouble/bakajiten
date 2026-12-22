@@ -32,8 +32,8 @@ class LabelsTest {
   @Test fun badgesPosTagsWithTips() {
     val hit = fake.searchIndices("たべる", SearchMode.EXACT, 5).first()
     val entry = fake.entryAt(hit.idx)!!
-    assertEquals("食べる", backends.preferKeb(entry, "たべる"))
-    assertEquals("たべる", backends.preferReb(entry, "たべる"))
+    assertEquals("食べる", backends.preferKeb(entry, "たべる", SearchMode.EXACT))
+    assertEquals("たべる", backends.preferReb(entry, "たべる", SearchMode.EXACT))
     assertEquals("たべる", backends.queryFor("たべる・1"))
     val shown = shown(hit.idx)
     assertTrue(shown[0].sense.badges.contains("v1"))

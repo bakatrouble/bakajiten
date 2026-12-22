@@ -43,6 +43,7 @@ import com.bakajiten.app.data.SearchHit
 import com.bakajiten.app.state.AppViewModel
 import com.bakajiten.app.state.Backends
 import com.bakajiten.app.state.Screen
+import com.bakajiten.app.state.searchModeFor
 import com.bakajiten.app.theme.BakajitenTheme
 import com.bakajiten.app.ui.components.KanaFieldState
 
@@ -112,6 +113,7 @@ fun BakajitenApp(
           onStrokes = { strokes = it },
           candidates = candidates,
           onCandidates = { candidates = it },
+          mode = searchModeFor(settings),
           modifier = modifier,
         )
         is Screen.Article -> ArticleRoute(vm, backends, screen.index)
@@ -161,6 +163,7 @@ private fun SearchWithDetail(
   onStrokes: (List<List<Offset>>) -> Unit,
   candidates: List<Candidate>,
   onCandidates: (List<Candidate>) -> Unit,
+  mode: com.bakajiten.app.data.SearchMode = com.bakajiten.app.data.SearchMode.EXACT,
   modifier: Modifier = Modifier,
 ) {
   val ui by vm.ui.collectAsState()
@@ -191,22 +194,24 @@ private fun SearchWithDetail(
       onHideRecognizer = onHideRecognizer,
       cachedScopes = cachedScopes,
       onOpenDictionaries = onOpenDictionaries,
+      mode = mode,
       recognizerPanel = {
         RecognizerPanel(
             strokes = strokes,
             onStrokes = {
               onStrokes(it)
+              // Decode errors (bad bundle, empty decode) never break
+              // the panel: they surface as no candidates.
               onCandidates(
-                backends.recognizer.recognize(
-                  it.map { s -> s.map { p -> com.bakajiten.app.data.StrokePoint(p.x * 255, p.y * 255) } },
-                  20,
-                  settings.kanaCandidates,
-                ),
+                runCatching {
+                  backends.recognizer.recognize(
+                    it.map { s -> s.map { p -> com.bakajiten.app.data.StrokePoint(p.x * 255, p.y * 255) } },
+                    20,
+                  )
+                }.getOrDefault(emptyList()),
               )
             },
             candidates = candidates,
-            kanaCandidates = settings.kanaCandidates,
-            onKana = { vm.updateSettings { s -> s.copy(kanaCandidates = it) } },
             // Picks insert at the cursor (replacing any selection),
             // advancing past the inserted text like the web field.
             onPick = {
@@ -236,6 +241,7 @@ private fun SearchWithDetail(
             onBack = { vm.back() },
             meaning = settings.meaning,
             romaji = settings.romaji,
+            mode = mode,
           )
         } else {
           Text("Select an entry")
@@ -268,6 +274,7 @@ private fun ArticleRoute(vm: AppViewModel, backends: Backends, index: Int) {
     onBack = { vm.back() },
     meaning = settings.meaning,
     romaji = settings.romaji,
+    mode = searchModeFor(settings),
   )
 }
 

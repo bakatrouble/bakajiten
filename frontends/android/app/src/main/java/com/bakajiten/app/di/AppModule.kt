@@ -32,8 +32,9 @@ private fun createBackends(manager: DataManager): Backends {
         dict = RustDictionaryBackend.fromPath(dictPath),
         kanji = manager.path(REQUIRED_FILES[1])?.let { RustKanjiBackend.fromPath(it) }
           ?: FakeKanjiBackend(),
-        recognizer = manager.bytes(REQUIRED_FILES[2])?.let { RustRecognizerBackend.fromBytes(it) }
-          ?: FakeRecognizerBackend(),
+        recognizer = runCatching {
+          manager.modelBytes()?.let { RustRecognizerBackend.fromBytes(it) }
+        }.getOrNull() ?: FakeRecognizerBackend(),
         furigana = object : com.bakajiten.app.data.FuriganaBackend {
           override fun segment(head: String, reading: String) = RustLabels.furigana(head, reading)
         },

@@ -54,9 +54,9 @@ import com.bakajiten.app.theme.BakajitenTheme
 // frontend: expressive tiles in one segmented connected list,
 // ending in the scale slider row. Single-selects drill into radio
 // dialogs; the slider previews locally and commits on release.
-// Dictionary choice lives in the search options menu, kana matching
-// in the recognizer panel; downloads/updates live on the
-// dictionary-management screen linked below.
+// Dictionary choice lives in the search options menu;
+// downloads/updates live on the dictionary-management screen
+// linked below.
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable

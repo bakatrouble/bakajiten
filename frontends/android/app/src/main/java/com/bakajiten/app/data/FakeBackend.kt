@@ -147,28 +147,20 @@ class FakeRecognizerBackend : RecognizerBackend {
   override fun recognize(
     strokes: List<List<StrokePoint>>,
     topK: Int,
-    includeKana: Boolean,
   ): List<Candidate> {
     if (strokes.isEmpty()) return emptyList()
-    val all = buildList {
-      if (includeKana) {
-        add(Candidate("し", 100, true))
-        add(Candidate("つ", 200, true))
-      }
-      add(Candidate("日", 300, false))
-      add(Candidate("目", 400, false))
-    }
-    return if (topK == 0) all else all.take(topK)
+    // Best-first text hypotheses with beam-style costs (lower is
+    // better); the engine clamps nbest to at least 1 the same way.
+    val all = listOf(
+      Candidate("し", 0.5),
+      Candidate("つ", 1.1),
+      Candidate("日", 2.3),
+      Candidate("目", 3.7),
+    )
+    return all.take(topK.coerceAtLeast(1))
   }
 
-  override fun templateCount(): Long = 4
-
-  override fun similar(strokes: List<List<StrokePoint>>, exclude: String, topK: Int): List<Candidate> {
-    if (strokes.isEmpty()) return emptyList()
-    val all = listOf(Candidate("目", 100, false), Candidate("白", 200, false))
-      .filter { it.character != exclude }
-    return if (topK == 0) all else all.take(topK)
-  }
+  override fun hasLanguageModel(): Boolean = false
 }
 
 /** Fake furigana: no ruby (article renders the plain heading). */

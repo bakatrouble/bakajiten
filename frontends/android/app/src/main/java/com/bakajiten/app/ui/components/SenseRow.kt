@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -200,6 +201,13 @@ private fun SenseText(
   val pos = MaterialTheme.colorScheme.tertiary
   val error = MaterialTheme.colorScheme.error
   val muted = MaterialTheme.colorScheme.onSurfaceVariant
+  // Field ink: fixed blue per theme (desktop link pen), so the tag
+  // stays readable on light and dark grounds alike.
+  val field = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+    Color(0xFF8AB4F8)
+  } else {
+    Color(0xFF0000FF)
+  }
   val tagSize = MaterialTheme.typography.labelSmall.fontSize
   val badgeSpans = mutableListOf<BadgeSpan>()
   val inline = buildAnnotatedString {
@@ -210,7 +218,7 @@ private fun SenseText(
         val color = when {
           badge == "kana" -> error
           row.sense.kinds.getOrNull(i) == TagKind.MISC -> muted
-          row.sense.kinds.getOrNull(i) == TagKind.FIELD -> Color(0xFF1E88E5)
+          row.sense.kinds.getOrNull(i) == TagKind.FIELD -> field
           else -> pos
         }
         val start = length

@@ -80,11 +80,11 @@ object RustShaping {
       IntRange(it.start.toInt(), (it.start + it.len - 1u).toInt())
     }
 
-  fun preferKeb(entry: DictEntry, query: String): String =
-    uniffi.dict.preferKeb(toNative(entry), query)
+  fun preferKeb(entry: DictEntry, query: String, mode: SearchMode): String =
+    uniffi.dict.preferKeb(toNative(entry), query, mode.toNative())
 
-  fun preferReb(entry: DictEntry, query: String): String =
-    uniffi.dict.preferReb(toNative(entry), query)
+  fun preferReb(entry: DictEntry, query: String, mode: SearchMode): String =
+    uniffi.dict.preferReb(toNative(entry), query, mode.toNative())
 
   fun displayReading(reading: String, romanize: Boolean, hepburn: Boolean): String {
     if (!romanize) return reading

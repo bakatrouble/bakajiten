@@ -8,6 +8,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.graphics.Color
+import com.bakajiten.app.data.Theme
 import com.bakajiten.app.domain.NumberedSense
 import com.bakajiten.app.domain.SenseDisplay
 import com.bakajiten.app.domain.TagKind
@@ -102,5 +104,40 @@ class SensesLineTest {
     }
     compose.waitForIdle()
     assertNull("gloss tap must not report a tip, got $tip", tip)
+  }
+
+  @Test fun fieldBadgeInkIsLinkBlueOnLight() {
+    assertEquals(Color(0xFF0000FF), fieldBadgeInk(Theme.LIGHT))
+  }
+
+  @Test fun fieldBadgeInkIsLightBlueOnDark() {
+    assertEquals(Color(0xFF8AB4F8), fieldBadgeInk(Theme.DARK))
+  }
+
+  // Desktop link pen, per theme: fixed blue that stays readable
+  // on light and dark grounds alike (no single hardcoded blue).
+  private fun fieldBadgeInk(theme: Theme): Color {
+    compose.setContent {
+      BakajitenTheme(theme = theme) {
+        SensesLine(
+          rows = listOf(
+            row().copy(
+              sense = row().sense.copy(
+                badges = listOf("ling"),
+                tips = listOf("linguistics"),
+                kinds = listOf(TagKind.FIELD),
+              ),
+            ),
+          ),
+          highlight = "",
+          modifier = Modifier.fillMaxWidth(),
+        )
+      }
+    }
+    compose.waitForIdle()
+    val text = layoutOf().layoutInput.text
+    val at = text.text.indexOf("ling").takeIf { it >= 0 } ?: error("badge missing")
+    return text.spanStyles.firstOrNull { at in it.start until it.end }?.item?.color
+      ?: error("no span over field badge")
   }
 }

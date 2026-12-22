@@ -7,54 +7,55 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.bakajiten.app.data.RustKana
 
-// IME field state (web `kanaField` parity): a raw romaji buffer
-// plus the display cursor. Typing converts through the buffer;
-// picks insert at the cursor, replacing any selection, and advance
-// past the inserted text. External query changes (candidate picks
-// through the ViewModel, scope switches) resync the buffer.
+// IME field state (Qt KanaInput parity): the buffer holds
+// display-domain text (converted kana plus the raw pending run at
+// the cursor). Typing converts per edit on the maximal trailing
+// ASCII [A-Za-z'-] run ending at the edit point — never the whole
+// buffer — and rendering shows the buffer verbatim (re-deriving it
+// would commit a mid-line pending mora, since batch conversion
+// always settles mid-string romaji). Backspace deletes natively and
+// the buffer re-syncs; only conversion keystrokes and backspace land
+// while the run at the cursor is pending. External query changes
+// (candidate picks through the ViewModel, scope switches) resync
+// the buffer. Conversion itself lives in Rust; the mechanics stay
+// here over injected fns (previews pass canned text and never type).
 
 class KanaFieldState(
   initialRaw: String,
   private val displayFn: (String) -> String = RustKana::display,
+  private val pendingFn: (String) -> Boolean = RustKana::hasPending,
 ) {
   var raw by mutableStateOf(initialRaw)
     private set
   var selection by mutableStateOf(TextRange(initialRaw.length))
     private set
 
-  fun display(meaning: Boolean): String = if (meaning) raw else displayFn(raw)
+  // Verbatim render: conversion already happened per edit, so
+  // re-deriving would wrongly commit a mid-line pending run.
+  fun display(@Suppress("UNUSED_PARAMETER") meaning: Boolean): String = raw
 
   fun field(meaning: Boolean): TextFieldValue = TextFieldValue(display(meaning), selection)
 
+  fun pendingAt(cursor: Int): Boolean = isPendingAt(raw, cursor, pendingFn)
+
   fun onInput(value: TextFieldValue, meaning: Boolean, onRaw: (String) -> Unit) {
-    val disp = display(meaning)
-    if (value.text == disp) {
+    if (meaning) {
+      raw = value.text
+      selection = value.selection
+      onRaw(raw)
+      return
+    }
+    if (value.text == raw) {
       selection = value.selection
       return
     }
-    val next = if (meaning) value.text else applyKanaEdit(raw, value.text, displayFn)
-    if (next == raw) return
-    raw = next
-    val shown = display(meaning)
-    selection = if (isEndEdit(disp, value.text)) {
-      // Typed or deleted at the end: follow to the new end so a
-      // pending mora completes in place.
-      TextRange(shown.length)
-    } else {
-      // Mid-string edit: keep the IME cursor where it landed so
-      // the user can finish the mora instead of jumping to the end.
-      TextRange(
-        value.selection.start.coerceIn(0, shown.length),
-        value.selection.end.coerceIn(0, shown.length),
-      )
+    val edit = applyKanaEdit(raw, value, displayFn, pendingFn) ?: return
+    raw = edit.raw
+    selection = edit.selection
+    if (!isPendingAt(raw, selection.start.coerceIn(0, raw.length), pendingFn)) {
+      onRaw(raw)
     }
-    onRaw(next)
   }
-
-  /** True when the edit only appended to or trimmed the end. */
-  private fun isEndEdit(old: String, new: String): Boolean =
-    (new.length >= old.length && new.startsWith(old)) ||
-      (new.length < old.length && old.startsWith(new))
 
   fun insertChar(ch: String, meaning: Boolean, onRaw: (String) -> Unit) {
     val disp = display(meaning)
@@ -74,30 +75,86 @@ class KanaFieldState(
   }
 }
 
+/** Reconciled edit: the new buffer plus where to place the cursor. */
+internal data class KanaEdit(val raw: String, val selection: TextRange)
+
+internal fun isKanaConversionKey(c: Char): Boolean =
+  (c.code < 128 && c.isLetter()) || c == '-' || c == '/'
+
+internal fun isKanaRunChar(c: Char): Boolean =
+  (c.code < 128 && c.isLetter()) || c == '-' || c == '\''
+
+internal fun kanaRunStart(text: String, cursor: Int): Int {
+  var s = cursor.coerceIn(0, text.length)
+  while (s > 0 && isKanaRunChar(text[s - 1])) s -= 1
+  return s
+}
+
+internal fun isPendingAt(raw: String, cursor: Int, pending: (String) -> Boolean): Boolean {
+  val c = cursor.coerceIn(0, raw.length)
+  val s = kanaRunStart(raw, c)
+  return s < c && pending(raw.substring(s, c))
+}
+
 /**
- * Reconcile one field edit: the editable text is the converted
- * display, so end-insertions arrive as literal suffixes (the typed
- * key, not the converted result) and backspace arrives as a
- * shorter string. End-backspace deletes one whole display
- * character, walking raw back to the longest prefix that still
- * renders it (never un-converting stepwise); any other shape
- * (mid-string edits, selections) resets the buffer to the literal
- * text. Field mechanics over an injected display fn — the
- * conversion itself lives in Rust.
+ * Reconcile one field edit (Qt KanaInput parity): single
+ * convertible insertions extend the trailing ASCII run at the edit
+ * point (`あn` + `a` → `あな`) and place the cursor after the
+ * converted head; single-char selection replaces drop the range
+ * first, then convert at the drop point. Deletions, pastes and
+ * multi-char IME commits land literally. Single non-convertible
+ * insertions and replaces at a pending run return null (modal
+ * swallow — the caller keeps buffer and cursor, so the field snaps
+ * back). Null never means "no change" for any other shape.
  */
-internal fun applyKanaEdit(raw: String, newText: String, display: (String) -> String): String {
-  val disp = display(raw)
-  if (newText == disp) return raw
-  if (newText.length < disp.length) {
-    val want = disp.substring(0, disp.offsetByCodePoints(disp.length, -1))
-    if (newText == want) {
-      for (i in raw.length - 1 downTo 0) {
-        if (display(raw.substring(0, i)) == want) return raw.substring(0, i)
-      }
-      return if (raw.isNotEmpty()) raw.dropLast(1) else raw
-    }
-    return newText
+internal fun applyKanaEdit(
+  raw: String,
+  value: TextFieldValue,
+  display: (String) -> String,
+  pending: (String) -> Boolean,
+): KanaEdit? {
+  val newText = value.text
+  if (newText == raw) return null
+  val prefixLen = raw.commonPrefixWith(newText).length
+  val oldTail = raw.substring(prefixLen)
+  val newTail = newText.substring(prefixLen)
+  val suffixLen = oldTail.commonSuffixWith(newTail).length
+  val removed = oldTail.substring(0, oldTail.length - suffixLen)
+  val inserted = newTail.substring(0, newTail.length - suffixLen)
+  val at = prefixLen
+
+  if (removed.isEmpty() && inserted.isNotEmpty() && inserted.all(::isKanaConversionKey)) {
+    // Typing (single keys, gesture words, autocomplete, test input):
+    // extend the trailing ASCII run at the edit point with the whole
+    // insertion (`あn` + `a` → `あな`, `""` + `taberu` → `たべる`).
+    val s = kanaRunStart(raw, at)
+    val run = raw.substring(s, at) + inserted.lowercase()
+    val conv = display(run)
+    val next = raw.substring(0, s) + conv + raw.substring(at)
+    return KanaEdit(next, TextRange(s + conv.length))
   }
-  if (newText.startsWith(disp)) return raw + newText.substring(disp.length)
-  return newText
+  if (removed.isEmpty() && inserted.length == 1) {
+    // Modal gate: arrows/space/return wait for the mora to settle.
+    if (isPendingAt(raw, at, pending)) return null
+    return KanaEdit(newText, value.selection)
+  }
+  if (removed.isNotEmpty() && inserted.isEmpty()) {
+    // Backspace / cut / selection delete: native already removed
+    // whole display chars; re-sync the buffer.
+    return KanaEdit(newText, value.selection)
+  }
+  if (removed.isNotEmpty() && inserted.isNotEmpty() && inserted.all(::isKanaConversionKey)) {
+    val end = at + removed.length
+    if (isPendingAt(raw, at, pending) || isPendingAt(raw, end, pending)) return null
+    val base = raw.substring(0, at) + raw.substring(end)
+    val s = kanaRunStart(base, at)
+    val run = base.substring(s, at) + inserted.lowercase()
+    val conv = display(run)
+    val next = base.substring(0, s) + conv + base.substring(at)
+    return KanaEdit(next, TextRange(s + conv.length))
+  }
+  if (removed.isNotEmpty() && inserted.isNotEmpty()) {
+    return KanaEdit(newText, value.selection)
+  }
+  return KanaEdit(newText, value.selection)
 }

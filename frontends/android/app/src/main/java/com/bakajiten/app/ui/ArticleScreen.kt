@@ -53,6 +53,9 @@ fun ArticleScreen(
     onBack: () -> Unit,
     meaning: Boolean = false,
     romaji: RomajiStyle = RomajiStyle.KANA,
+    // Effective search mode (affix toggles): the heading/reading
+    // prefer the form matching the query edge, like the desktop.
+    mode: com.bakajiten.app.data.SearchMode = com.bakajiten.app.data.SearchMode.EXACT,
     modifier: Modifier = Modifier,
 ) {
     val entry = backends.dict.entryAt(hit.idx)
@@ -95,7 +98,7 @@ fun ArticleScreen(
                     .fillMaxSize()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
-                ArticleSheet(backends, entry, if (meaning) highlight else "", onSearch, onKanji, romaji)
+                ArticleSheet(backends, entry, if (meaning) highlight else "", onSearch, onKanji, romaji, mode)
             }
         }
     }
@@ -109,6 +112,7 @@ private fun ArticleSheet(
     onSearch: (String) -> Unit,
     onKanji: (String) -> Unit,
     romaji: RomajiStyle,
+    mode: com.bakajiten.app.data.SearchMode,
 ) {
     val rows = backends.displaySenses(entry)
     Column(
@@ -119,17 +123,17 @@ private fun ArticleSheet(
           .testTag("article"),
     ) {
         HeadingBlock(
-            heading = backends.preferKeb(entry, highlight),
+            heading = backends.preferKeb(entry, highlight, mode),
             reading = backends.displayReading(
-                backends.preferReb(entry, highlight),
+                backends.preferReb(entry, highlight, mode),
                 romaji != RomajiStyle.KANA,
                 romaji == RomajiStyle.HEPBURN,
             ),
             // Ruby segments kana; a romanized reading shows plain.
             ruby = if (romaji == RomajiStyle.KANA) {
                 backends.furigana.segment(
-                    backends.preferKeb(entry, highlight),
-                    backends.preferReb(entry, highlight)
+                    backends.preferKeb(entry, highlight, mode),
+                    backends.preferReb(entry, highlight, mode)
                 )
             } else {
                 null
@@ -160,7 +164,7 @@ private fun ArticleSheet(
             }
         }
         OtherForms(entry.kanji.map { it.keb }, entry.readings.map { it.reb }, backends.queryFor, onSearch)
-        KanjiLinks(backends.preferKeb(entry, highlight), onKanji)
+        KanjiLinks(backends.preferKeb(entry, highlight, mode), onKanji)
     }
 }
 

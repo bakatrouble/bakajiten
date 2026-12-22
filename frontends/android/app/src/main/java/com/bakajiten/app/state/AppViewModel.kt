@@ -30,6 +30,16 @@ import kotlinx.coroutines.launch
 // Full result set: every tier, uncapped (the list virtualizes).
 const val ALL = Int.MAX_VALUE
 
+// Effective search mode for the current toggles (mirrors the Qt
+// mode threading): affix-toggles → SearchMode, meaning mode does
+// not change it.
+fun searchModeFor(s: AppSettings): SearchMode = when {
+  s.prefix && s.suffix -> SearchMode.MIDDLE
+  s.prefix -> SearchMode.PREFIX
+  s.suffix -> SearchMode.SUFFIX
+  else -> SearchMode.EXACT
+}
+
 sealed interface Screen {
   data object Search : Screen
   /** Article for the hit at [index]; a separate screen on phones. */
@@ -65,8 +75,8 @@ class Backends(
   val furigana: FuriganaBackend,
   val displaySenses: (DictEntry) -> List<NumberedSense> = RustShaping::displaySenses,
   val matchRange: (String, String) -> IntRange? = RustShaping::matchRange,
-  val preferKeb: (DictEntry, String) -> String = RustShaping::preferKeb,
-  val preferReb: (DictEntry, String) -> String = RustShaping::preferReb,
+  val preferKeb: (DictEntry, String, SearchMode) -> String = RustShaping::preferKeb,
+  val preferReb: (DictEntry, String, SearchMode) -> String = RustShaping::preferReb,
   val queryFor: (String) -> String = RustShaping::queryFor,
   val isCommonWord: (DictEntry) -> Boolean = RustShaping::isCommonWord,
   val displayReading: (String, Boolean, Boolean) -> String = RustShaping::displayReading,
@@ -141,12 +151,7 @@ class AppViewModel(
       _ui.update { it.copy(hits = emptyList(), status = "") }
       return
     }
-    val mode = when {
-      s.prefix && s.suffix -> SearchMode.MIDDLE
-      s.prefix -> SearchMode.PREFIX
-      s.suffix -> SearchMode.SUFFIX
-      else -> SearchMode.EXACT
-    }
+    val mode = searchModeFor(s)
     val hits = if (s.meaning) {
       backends.dict.searchMeaningIndices(q, ALL)
     } else {

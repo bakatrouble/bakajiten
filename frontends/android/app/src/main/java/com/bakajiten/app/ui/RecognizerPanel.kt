@@ -62,8 +62,6 @@ fun RecognizerPanel(
   strokes: List<List<Offset>>,
   onStrokes: (List<List<Offset>>) -> Unit,
   candidates: List<Candidate>,
-  kanaCandidates: Boolean,
-  onKana: (Boolean) -> Unit,
   onPick: (String) -> Unit,
   canvasHeightDp: Float? = null,
   onCanvasHeightDp: (Float?) -> Unit = {},
@@ -184,13 +182,6 @@ fun RecognizerPanel(
           verticalAlignment = Alignment.CenterVertically,
         ) {
           ToggleButton(
-            checked = kanaCandidates,
-            onCheckedChange = onKana,
-            modifier = Modifier.testTag("kanaToggle"),
-          ) {
-            Text(if (kanaCandidates) "あ" else "ア")
-          }
-          ToggleButton(
             checked = grid,
             onCheckedChange = { grid = it },
             modifier = Modifier.testTag("gridToggle"),
@@ -307,14 +298,12 @@ internal fun CanvasViewport(
 private fun RecognizerPanelPreview() {
   val backend = FakeRecognizerBackend()
   val pen = listOf(listOf(StrokePoint(10f, 10f), StrokePoint(200f, 200f)))
-  val candidates = backend.recognize(pen, 5, true)
+  val candidates = backend.recognize(pen, 5)
   BakajitenTheme {
     RecognizerPanel(
       strokes = listOf(listOf(Offset(0.1f, 0.1f), Offset(0.9f, 0.9f))),
       onStrokes = {},
       candidates = candidates,
-      kanaCandidates = true,
-      onKana = {},
       onPick = {},
       toolbarOnTop = false,
     )
@@ -326,14 +315,12 @@ private fun RecognizerPanelPreview() {
 private fun RecognizerPanelTopPreview() {
   val backend = FakeRecognizerBackend()
   val pen = listOf(listOf(StrokePoint(10f, 10f), StrokePoint(200f, 200f)))
-  val candidates = backend.recognize(pen, 5, true)
+  val candidates = backend.recognize(pen, 5)
   BakajitenTheme {
     RecognizerPanel(
       strokes = listOf(listOf(Offset(0.1f, 0.1f), Offset(0.9f, 0.9f))),
       onStrokes = {},
       candidates = candidates,
-      kanaCandidates = true,
-      onKana = {},
       onPick = {},
       toolbarOnTop = true,
     )
@@ -345,14 +332,12 @@ private fun RecognizerPanelTopPreview() {
 private fun RecognizerPanelEmptyPreview() {
   val backend = FakeRecognizerBackend()
   val pen = listOf(listOf(StrokePoint(10f, 10f), StrokePoint(200f, 200f)))
-  val candidates = backend.recognize(pen, 5, true)
+  val candidates = backend.recognize(pen, 5)
   BakajitenTheme {
     RecognizerPanel(
       strokes = listOf(),
       onStrokes = {},
       candidates = candidates,
-      kanaCandidates = true,
-      onKana = {},
       onPick = {},
       toolbarOnTop = true,
     )

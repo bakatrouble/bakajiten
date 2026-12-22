@@ -36,10 +36,8 @@ import com.bakajiten.app.data.cannedBackends
 import com.bakajiten.app.data.FakeDictionaryBackend
 import com.bakajiten.app.data.FakeFuriganaBackend
 import com.bakajiten.app.data.FakeKanjiBackend
-import com.bakajiten.app.data.FakeRecognizerBackend
 import com.bakajiten.app.data.RomajiStyle
 import com.bakajiten.app.data.SearchMode
-import com.bakajiten.app.data.StrokePoint
 import com.bakajiten.app.state.Backends
 import com.bakajiten.app.theme.BakajitenTheme
 import com.bakajiten.app.ui.components.KanjiInfoTable
@@ -48,7 +46,7 @@ import com.bakajiten.app.ui.components.StrokePlayer
 
 // Kanji detail screen (web dialog content): Info tab (stroke
 // player + detail table) and Words tab (shared results list), with
-// togglable Similar / Parts / Part-of strips below. Strip
+// togglable Parts / Part-of strips below. Strip
 // visibility persists in settings.
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -65,17 +63,6 @@ fun KanjiScreen(
   val entry = backends.kanji.lookup(character)
   val strokes = backends.kanji.strokes(character)
   val partOf = backends.kanji.containing(character)
-  // Look-alikes come from the recognizer bank; missing templates
-  // (or an empty bank) simply yield no strip.
-  val similar = remember(character) {
-    runCatching {
-      backends.recognizer.similar(
-        strokes.map { s -> s.points.map { StrokePoint(it.x, it.y) } },
-        character,
-        12,
-      ).map { it.character }
-    }.getOrDefault(emptyList())
-  }
   var tab by remember(character) { mutableIntStateOf(0) }
   val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
   // Title stays "Kanji information" (Qt dialog); stroke count
@@ -163,6 +150,7 @@ fun KanjiScreen(
                     onOpen = { i -> words.getOrNull(i)?.let { backends.dict.entryAt(it.idx)?.heading }?.let(onSearch) },
                     modifier = Modifier.weight(1f),
                     romaji = romaji,
+                    mode = SearchMode.MIDDLE,
                 )
             }
             else -> {
@@ -170,7 +158,6 @@ fun KanjiScreen(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    KanjiStrip(title = "Similar", chars = similar, onPick = onKanji)
                     KanjiStrip(
                         title = "Parts",
                         chars = entry?.parts ?: emptyList(),

@@ -74,13 +74,23 @@ class KanjiScreenTest {
   }
 
   @Test fun compositionTabShowsStrips() {
-    show()
+    compose.setContent {
+      BakajitenTheme {
+        KanjiScreen(
+          character = "日",
+          backends = backends(),
+          onSearch = {},
+          onBack = {},
+          onKanji = {},
+        )
+      }
+    }
     compose.onNodeWithTag("kanjiTabComposition").performClick()
-    compose.onNodeWithText("Similar").assertExists()
+    // No Similar strip: look-alikes came from the retired
+    // template bank. Parts + Part of come from kanji data.
+    compose.onNodeWithText("Similar").assertDoesNotExist()
     compose.onNodeWithText("Parts").assertExists()
     compose.onNodeWithText("Part of").assertExists()
-    // Fake look-alikes always expanded.
-    compose.onNodeWithText("目").assertExists()
   }
 
   @Test fun duplicateStripCharsDoNotCrashKeys() {
@@ -88,12 +98,12 @@ class KanjiScreenTest {
     compose.setContent {
       BakajitenTheme {
         KanjiStrip(
-          title = "Similar",
+          title = "Parts",
           chars = listOf("条", "条"),
           onPick = {},
         )
       }
     }
-    compose.onNodeWithText("Similar").assertExists()
+    compose.onNodeWithText("Parts").assertExists()
   }
 }

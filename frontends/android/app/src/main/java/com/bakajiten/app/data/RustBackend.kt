@@ -39,7 +39,7 @@ private fun toEntry(e: uniffi.dict.DictEntry) = DictEntry(
   jlpt = e.jlpt.toInt(),
 )
 
-private fun SearchMode.toNative() = when (this) {
+internal fun SearchMode.toNative() = when (this) {
   SearchMode.PREFIX -> uniffi.dict.SearchMode.PREFIX
   SearchMode.SUFFIX -> uniffi.dict.SearchMode.SUFFIX
   SearchMode.MIDDLE -> uniffi.dict.SearchMode.MIDDLE
@@ -116,30 +116,30 @@ class RustKanjiBackend private constructor(private val native: NativeKanji) : Ka
 
 class RustRecognizerBackend private constructor(private val native: NativeRecognizer) : RecognizerBackend {
   companion object {
-    // The recognizer exposes only the bytes constructor (no
-    // from_path): callers read templates.bin themselves.
-    fun fromBytes(bytes: ByteArray) = RustRecognizerBackend(NativeRecognizer(bytes))
+    // The recognizer exposes only the bundle-bytes constructor:
+    // callers read network.safetensors themselves.
+    fun fromBytes(safetensors: ByteArray) = RustRecognizerBackend(NativeRecognizer(safetensors))
+
+    /**
+     * Convert download packs once into the runtime bundle: the
+     * `.tflite` net plus the recospec protobuf become one
+     * `network.safetensors` (net plus vocab metadata). Runs once
+     * per pack update, before installing.
+     */
+    fun convertModel(tflite: ByteArray, recospec: ByteArray): ByteArray =
+      uniffi.recognizer.convertModel(tflite, recospec).safetensors
   }
 
   override fun recognize(
     strokes: List<List<StrokePoint>>,
     topK: Int,
-    includeKana: Boolean,
   ): List<Candidate> =
     native.recognize(
       strokes.map { s -> s.map { uniffi.recognizer.StrokePoint(it.x, it.y) } },
       topK.toUInt(),
-      includeKana,
-    ).map { Candidate(it.character, it.distance.toLong(), it.isKana) }
+    ).map { Candidate(it.text, it.score) }
 
-  override fun templateCount(): Long = native.templateCount().toLong()
-
-  override fun similar(strokes: List<List<StrokePoint>>, exclude: String, topK: Int): List<Candidate> =
-    native.similar(
-      strokes.map { s -> s.map { uniffi.recognizer.StrokePoint(it.x, it.y) } },
-      exclude,
-      topK.toUInt(),
-    ).map { Candidate(it.character, it.distance.toLong(), it.isKana) }
+  override fun hasLanguageModel(): Boolean = native.hasLanguageModel()
 }
 
 /** UniFFI free functions with no backend handle (label tables,

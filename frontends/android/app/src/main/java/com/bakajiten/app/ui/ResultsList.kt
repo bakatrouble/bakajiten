@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.bakajiten.app.data.cannedBackends
 import com.bakajiten.app.data.RomajiStyle
 import com.bakajiten.app.data.SearchHit
+import com.bakajiten.app.data.SearchMode
 import com.bakajiten.app.state.Backends
 import com.bakajiten.app.ui.components.ResultRow
 import com.bakajiten.app.ui.components.TipTap
@@ -59,6 +60,9 @@ fun ResultsList(
   // it also disarms the row tap of the same gesture (the collapsing
   // panel shifts the list, so the release would hit the wrong row).
   panelOpen: Boolean = false,
+  // Effective search mode (affix toggles): the heading/reading
+  // prefer the form matching the query edge, like the desktop.
+  mode: SearchMode = SearchMode.EXACT,
   // Gloss-match highlighting only makes sense for English
   // (meaning) searches; Japanese queries match the headwords.
   meaning: Boolean = false,
@@ -107,9 +111,9 @@ fun ResultsList(
       ResultRow(
         index = i,
         count = hits.size,
-        heading = backends.preferKeb(entry, hit.matched.ifEmpty { query }),
+        heading = backends.preferKeb(entry, hit.matched.ifEmpty { query }, mode),
         reading = backends.displayReading(
-          backends.preferReb(entry, hit.matched.ifEmpty { query }),
+          backends.preferReb(entry, hit.matched.ifEmpty { query }, mode),
           romaji != RomajiStyle.KANA,
           romaji == RomajiStyle.HEPBURN,
         ),

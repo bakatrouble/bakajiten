@@ -10,18 +10,20 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import uniffi.dict.glossVersion
 import uniffi.dict.kanjiVersion
-import uniffi.recognizer.templatesPackedAt
 
 // Artifact fetching: mirrors frontends/web Backend.ts. Nothing
 // downloads without a user tap: the UI checks status() first and
-// shows the consent screen when the required trio is missing or
+// shows the consent screen when the required duo is missing or
 // stale. Transports are the data-repo release `.bin.gz` files,
 // unpacked with java.util.zip (CRC left to the sha256 check).
+// The handwriting model is NOT a dictionary artifact: it lives
+// under `<data>/mlkit-ink` (see ModelPacks) and loads from its
+// converted bundle, never from here.
 
 const val RELEASE_BASE =
   "https://github.com/bakatrouble/bakajiten-data/releases/latest/download"
 
-val REQUIRED_FILES = listOf("jmdict.bin", "kanji.bin", "templates.bin")
+val REQUIRED_FILES = listOf("jmdict.bin", "kanji.bin")
 val OPTIONAL_FILES = listOf("jmnedict.bin", "kokugo.bin")
 
 val SCOPE_FILE = mapOf(Scope.ENGLISH to "jmdict.bin", Scope.NAMES to "jmnedict.bin", Scope.KOKUGO to "kokugo.bin")
@@ -41,21 +43,14 @@ class DataManager(private val dir: File) {
 
   /**
    * Saved version stamp read from the artifact itself through
-   * UniFFI (gloss/kanji stamps, templates pack date): no sidecars,
-   * never stale. Throws when the file is missing or invalid;
+   * UniFFI (gloss/kanji stamps): no sidecars, never stale.
+   * Throws when the file is missing or invalid;
    * [localVersion] nulls that out.
    */
   private fun versionOf(name: String, path: String): String = when (name) {
     "kanji.bin" -> kanjiVersion(path)
-    "templates.bin" -> packedDate(templatesPackedAt(path))
     else -> glossVersion(path)
   }
-
-  private fun packedDate(epochSeconds: ULong): String =
-    java.time.Instant.ofEpochSecond(epochSeconds.toLong())
-      .atZone(java.time.ZoneOffset.UTC)
-      .toLocalDate()
-      .toString()
 
   /** Saved version stamp, read from the artifact via UniFFI (null when missing/invalid). */
   fun localVersion(name: String): String? =
@@ -182,10 +177,23 @@ class DataManager(private val dir: File) {
     return if (f.exists()) f.readBytes() else null
   }
 
+  /**
+   * Converted handwriting bundle bytes (`mlkit-ink/ja/network.safetensors`,
+   * converted once from the Google packs — see ModelPacks). Null
+   * when the model has not been downloaded yet (callers fall back
+   * to the fake backend).
+   */
+  fun modelBytes(): ByteArray? {
+    val f = ModelPacks.safetensorsFile(dir)
+    return if (ModelPacks.isCached(dir)) f.readBytes() else null
+  }
   fun path(name: String): String? {
     val f = file(name)
     return if (f.exists()) f.absolutePath else null
   }
+
+  /** Handwriting-model fetch for the Dictionaries screen (consent-gated like artifacts). */
+  fun models(): ModelDownloader = ModelDownloader(dir)
 }
 
 fun sha256(f: File): String {

@@ -45,12 +45,15 @@ class FakeBackendTest {
 
   @Test fun recognizerNeedsStrokes() {
     val rec = FakeRecognizerBackend()
-    assertTrue(rec.recognize(emptyList(), 5, true).isEmpty())
+    assertTrue(rec.recognize(emptyList(), 5).isEmpty())
     val pen = listOf(listOf(StrokePoint(10f, 10f), StrokePoint(200f, 200f)))
-    val kana = rec.recognize(pen, 5, true)
-    assertTrue(kana.any { it.isKana })
-    val kanjiOnly = rec.recognize(pen, 5, false)
-    assertTrue(kanjiOnly.none { it.isKana })
-    assertEquals(4, rec.templateCount())
+    val hits = rec.recognize(pen, 5)
+    assertTrue(hits.isNotEmpty())
+    // Best-first text hypotheses with ascending beam costs.
+    assertEquals(listOf("し", "つ", "日", "目"), hits.map { it.text })
+    assertTrue(hits.zipWithNext().all { (a, b) -> a.score <= b.score })
+    assertEquals(listOf("し", "つ"), rec.recognize(pen, 2).map { it.text })
+    assertEquals(1, rec.recognize(pen, 0).size)
+    assertEquals(false, rec.hasLanguageModel())
   }
 }

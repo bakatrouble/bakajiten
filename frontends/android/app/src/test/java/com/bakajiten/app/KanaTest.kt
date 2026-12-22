@@ -6,6 +6,9 @@ import com.bakajiten.app.data.FakeKanjiBackend
 import com.bakajiten.app.data.FakeRecognizerBackend
 import com.bakajiten.app.data.RustKana
 import com.bakajiten.app.state.Backends
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import com.bakajiten.app.ui.components.KanaEdit
 import com.bakajiten.app.ui.components.applyKanaEdit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,7 +29,8 @@ class KanaTest {
   private val convert = backends.romajiToKana
   private val display = RustKana::display
   private val pending = RustKana::hasPending
-  private fun edit(raw: String, new: String) = applyKanaEdit(raw, new, RustKana::display)
+  private fun edit(raw: String, new: String, cursor: Int = new.length): KanaEdit? =
+    applyKanaEdit(raw, TextFieldValue(new, TextRange(cursor)), RustKana::display, RustKana::hasPending)
 
   @Test fun batchAcceptance() {
     val rows = listOf(
@@ -63,14 +67,15 @@ class KanaTest {
   @Test fun displayAcceptance() {
     val rows = listOf(
       "s" to "s", "sh" to "sh", "shi" to "し",
-      "n" to "n", "na" to "な", "nn" to "んn", "nna" to "んな",
+      "n" to "n", "na" to "な", "nn" to "ん", "nna" to "んな",
+      "nnn" to "んん", "mm" to "ん",
       "t" to "t", "tc" to "tc", "tch" to "tch", "tchi" to "っち",
       "shin" to "しn", "shina" to "しな", "shinya" to "しにゃ",
       "sha" to "しゃ", "sho" to "しょ", "shu" to "しゅ",
       "shin'a" to "しんあ", "ka" to "か", "kat" to "かt",
       "katta" to "かった", "katt" to "かっt",
       "gakk" to "がっk", "ko" to "こ", "kon" to "こn",
-      "konn" to "こんn", "konni" to "こんに",
+      "konn" to "こん", "konni" to "こんに",
       "konnichi" to "こんにち", "konnichiw" to "こんにちw",
       "konnichiwa" to "こんにちは", "tsu" to "つ", "du" to "づ",
       "thi" to "てぃ", "wo" to "を", "-" to "ー",
@@ -92,25 +97,39 @@ class KanaTest {
     assertFalse(pending("shi"))
     assertFalse(pending("たべる"))
     assertFalse(pending("食べる"))
+    // Completed nn/mm pairs commit instead of pending (the second
+    // half is overlap for what follows, not a live tail).
+    assertFalse(pending("nn"))
+    assertFalse(pending("mm"))
   }
 
   @Test fun fieldEditTraces() {
-    // Typing: literal suffixes accumulate in the raw buffer while
-    // the display converts (pending tails stay raw).
-    assertEquals("t", edit("", "t"))
-    assertEquals("ta", edit("t", "ta"))
-    assertEquals("taberu", edit("", "taberu"))
-    assertEquals("shin", edit("shi", "しn"))
-    assertEquals("shinn", edit("shin", "しnn"))
-    assertEquals("あ", edit("", "あ"))
-    // End-backspace deletes one whole display character, walking
-    // raw back without un-converting stepwise.
-    assertEquals("", edit("ta", ""))
-    assertEquals("shi", edit("shin", "し"))
-    assertEquals("shin", edit("shinn", "しん"))
-    assertEquals("shi", edit("shin'", "し"))
-    // Anything else resets to the literal text.
-    assertEquals("たえる", edit("taberu", "たえる"))
-    assertEquals("taberu!", edit("taberu", "たべる!"))
+    // Single convertible insertions extend the run at the edit
+    // point (Qt parity); the cursor follows the converted head.
+    assertEquals(KanaEdit("t", TextRange(1)), edit("", "t"))
+    assertEquals(KanaEdit("た", TextRange(1)), edit("t", "ta"))
+    // Whole-word commits (gesture/test input) convert as one run.
+    assertEquals(KanaEdit("たべる", TextRange(3)), edit("", "taberu"))
+    // Mid-line n stays raw until a vowel settles it in place.
+    assertEquals(KanaEdit("あnあ", TextRange(2)), edit("ああ", "あnあ", 2))
+    assertEquals(KanaEdit("あなあ", TextRange(2)), edit("あnあ", "あnaあ", 3))
+    // `/` settles a pending run into ん・.
+    assertEquals(KanaEdit("ん・", TextRange(2)), edit("n", "n/"))
+    // End-backspace deletes one whole display character.
+    assertEquals(KanaEdit("", TextRange(0)), edit("た", "", 0))
+    assertEquals(KanaEdit("し", TextRange(1)), edit("しn", "し", 1))
+    // Selection delete drops the range whole.
+    assertEquals(KanaEdit("た", TextRange(0)), edit("かた", "た", 0))
+    // Modal gate: single non-convertible inserts at a pending run
+    // are swallowed (null = keep buffer and cursor).
+    assertEquals(null, edit("s", "s ", 2))
+    assertEquals(KanaEdit("た ", TextRange(2)), edit("た", "た ", 2))
+    // Selection replace drops the range, then converts at the drop
+    // point; pending at either end swallows instead.
+    assertEquals(KanaEdit("あ", TextRange(1)), edit("たべる", "a"))
+    assertEquals(null, edit("s", "a", 1))
+    // Anything else lands literally (pastes, IME commits).
+    assertEquals(KanaEdit("たえる", TextRange(1)), edit("たべる", "たえる", 1))
+    assertEquals(KanaEdit("たべる!", TextRange(4)), edit("taberu", "たべる!", 4))
   }
 }
