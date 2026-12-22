@@ -100,26 +100,29 @@ fn offscreen_probe_drives_main_window() {
         "probe script error: {:?}",
         recorded.notes.get("error")
     );
-    let rows: i32 = recorded
-        .notes
+    check_notes(&recorded.notes);
+}
+
+/// Assertions on the observations recorded by the probe script.
+fn check_notes(notes: &HashMap<String, String>) {
+    let rows: i32 = notes
         .get("rows")
         .and_then(|v| v.parse().ok())
         .unwrap_or(0);
     assert!(
         rows > 0,
         "search must produce rows, notes: {:?}",
-        recorded.notes
+        notes
     );
     assert_eq!(
-        recorded.notes.get("heading").map(String::as_str),
+        notes.get("heading").map(String::as_str),
         Some("手当て")
     );
     assert_eq!(
-        recorded.notes.get("hasArticle").map(String::as_str),
+        notes.get("hasArticle").map(String::as_str),
         Some("true")
     );
-    let selection = recorded
-        .notes
+    let selection = notes
         .get("selection")
         .map(String::as_str)
         .unwrap_or("");
@@ -128,16 +131,34 @@ fn offscreen_probe_drives_main_window() {
         "drag selection must span the heading tail, got {selection:?}"
     );
     assert_eq!(
-        recorded.notes.get("dialogVisible").map(String::as_str),
+        notes.get("hoverChar").map(String::as_str),
+        Some("手"),
+        "hover over the heading kanji must resolve it, notes: {:?}",
+        notes
+    );
+    assert_eq!(
+        notes.get("hoverVisible").map(String::as_str),
+        Some("true"),
+        "kanji hover card anchor must show, notes: {:?}",
+        notes
+    );
+    assert_eq!(
+        notes.get("hoverOpened").map(String::as_str),
+        Some("true"),
+        "shadcn HoverCard popup must open, notes: {:?}",
+        notes
+    );
+    assert_eq!(
+        notes.get("dialogVisible").map(String::as_str),
         Some("true"),
         "double-click on the heading kanji must open the dialog"
     );
     assert_eq!(
-        recorded.notes.get("dialogChar").map(String::as_str),
+        notes.get("dialogChar").map(String::as_str),
         Some("手")
     );
     assert_eq!(
-        recorded.notes.get("dictVisible").map(String::as_str),
+        notes.get("dictVisible").map(String::as_str),
         Some("true"),
         "dictionaries dialog must open"
     );

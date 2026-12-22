@@ -5,18 +5,20 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Shadcn as Sh
 
 Item {
     id: root
 
     property var model
     property var shaper
-    property var theme
     property bool wordMode: false
     property string queryText: ""
     property bool prefixOn: true
     property bool suffixOn: false
     property int scopeIndex: 0
+    // Parents (DictionaryView/KanjiDialog) still bind this; colors
+    // now come from Sh.Theme, so it is kept only as a harmless prop.
     property bool dark: true
     property int currentRow: -1
     // Single focused selection across cells: only the cell being
@@ -49,7 +51,7 @@ Item {
     }
 
     function rowH() {
-        return Math.max(24, Math.round(30 * theme.fontScale))
+        return Math.max(24, Math.round(30 * Sh.Theme.uiScale))
     }
 
     // Tag tooltips for the meaning column (RunLabel parity):
@@ -107,7 +109,7 @@ Item {
         id: cellMetrics
         // Same face as the cells: hover character resolution
         // measures what the delegate paints.
-        font: theme.bodyFont
+        font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
     }
 
     // Binary search on shaped advances (DictionaryTable cell
@@ -193,19 +195,19 @@ Item {
             implicitHeight: headerLabel.implicitHeight + 10
             Rectangle {
                 anchors.fill: parent
-                color: theme.backgroundSecondary
+                color: Sh.Theme.secondary
             }
             Label {
                 id: headerLabel
                 anchors.fill: parent
-                anchors.leftMargin: theme.spacingSmall
+                anchors.leftMargin: Sh.Theme.space2
                 verticalAlignment: Text.AlignVCenter
                 text: ["Heading", "Reading", "Meaning"][column]
-                font: theme.bodyBoldFont
-                color: theme.fontPrimaryColor
+                font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale, bold: true })
+                color: Sh.Theme.foreground
                 elide: Text.ElideRight
                 background: Rectangle {
-                    color: theme.backgroundSecondary
+                    color: Sh.Theme.secondary
                 }
             }
             // Bottom border at delegate level (full column width):
@@ -215,7 +217,7 @@ Item {
                 anchors.bottom: parent.bottom
                 width: parent.width
                 height: 1
-                color: theme.strokeColor
+                color: Sh.Theme.border
             }
             // Vertical column separators (Breeze header parity):
             // one between each pair of columns, matching the
@@ -224,7 +226,7 @@ Item {
                 anchors.right: parent.right
                 width: 1
                 height: parent.height
-                color: theme.strokeColor
+                color: Sh.Theme.border
                 visible: column < 2
             }
             // Column resize grip (the default delegate's handle is
@@ -286,7 +288,6 @@ Item {
 
         delegate: ResultsCell {
             host: root
-            theme: root.theme
         }
 
         Keys.onUpPressed: {

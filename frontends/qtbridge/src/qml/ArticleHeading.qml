@@ -3,19 +3,18 @@
 // the heading MouseArea (global drag selection, plain click
 // clears, double-click opens the kanji dialog). `host` is the
 // ArticlePane root; `flick` is its article Flickable (drag
-// points map into flickable content coords); `theme` mirrors
-// the host theme. The root keeps objectName "headingWrap"
+// points map into flickable content coords); The root keeps objectName "headingWrap"
 // (probe findByName) and aliases the RubyLabel as
 // `rubyHeading` for the pane's hover/selection measures.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Shadcn as Sh
 
 Item {
     id: headingWrap
     objectName: "headingWrap"
     property var host
-    property var theme
     property var flick
     property alias rubyHeading: rubyLabel
 
@@ -27,8 +26,8 @@ Item {
     // without ruby keep the same block height.
     implicitHeight: Math.max(rubyHeading.implicitHeight, headingLabel.implicitHeight, bodyFm.height + 2 + headingFm.height)
 
-    FontMetrics { id: headingFm; font: theme ? theme.headingFont : undefined }
-    FontMetrics { id: bodyFm; font: theme ? theme.bodyFont : undefined }
+    FontMetrics { id: headingFm; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 20 * Sh.Theme.uiScale, bold: true}) }
+    FontMetrics { id: bodyFm; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale}) }
 
     // Drag-selection tint slice (headingX measures
     // the selected span in either rendering).
@@ -38,7 +37,7 @@ Item {
         width: host.headingX(host.localRangeFor("heading", 0).to) - x
         y: 0
         height: parent.height
-        color: theme ? theme.accentColor : "transparent"
+        color: Sh.Theme.primary
         opacity: 0.35
     }
     // Furigana heading when the backend aligned spans
@@ -48,14 +47,13 @@ Item {
         anchors.fill: parent
         visible: host.hasRuby()
         spans: host.hasRuby() ? host.article.ruby : []
-        theme: host.theme
     }
     Label {
         id: headingLabel
-        color: theme ? theme.fontPrimaryColor : undefined
+        color: Sh.Theme.foreground
         visible: host.article !== null && !host.hasRuby()
         text: host.article ? host.article.heading : ""
-        font: theme ? theme.headingFont : undefined
+        font: Qt.font({family: Sh.Theme.fontSans, pointSize: 20 * Sh.Theme.uiScale, bold: true})
         // Sit at the base line (below the reserved
         // ruby band) so plain headings align with
         // ruby ones.

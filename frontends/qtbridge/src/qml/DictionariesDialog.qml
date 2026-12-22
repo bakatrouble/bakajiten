@@ -1,43 +1,33 @@
-// Dictionaries manager port (DictionaryManagerDialog.ui +
-// DictionaryManagerRow.ui): separate modal window, info + notice
-// labels, bold Required/Optional section headers, rows (name
-// headline + status/version subtitle on the left, bordered action
-// button on the right with a disabled bordered "Up to date" state),
-// progress, bottom button row (Check for updates, Clear cached
-// files, Open data directory, Close). Borders/separators come from
-// the theme stroke token; the orange accent is untouched.
+// Dictionaries manager: modal Shadcn dialog, info + notice labels,
+// bold Required/Optional section headers, rows (name headline +
+// status/version subtitle on the left, bordered action button on
+// the right with a disabled bordered "Up to date" state), progress,
+// and a footer button row (Check for updates, Clear cached files,
+// Open data directory, Close).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Shadcn as Sh
 
-Window {
+Sh.Dialog {
     id: root
     title: "Dictionaries"
     width: 680
     height: 440
-    minimumWidth: 600
-    minimumHeight: 400
-    modality: Qt.ApplicationModal
+    modal: true
+    showCloseButton: false
     visible: false
-    color: theme ? theme.backgroundPrimary : "white"
-    // Global widget theme at the window level (Fusion controls
-    // inherit the app palette instead of the system one).
-    palette.window: theme ? theme.backgroundPrimary : palette.window
-    palette.windowText: theme ? theme.fontPrimaryColor : palette.windowText
-    palette.button: theme ? theme.buttonColor : palette.button
-    palette.buttonText: theme ? theme.fontPrimaryColor : palette.buttonText
-    palette.text: theme ? theme.fontPrimaryColor : palette.text
-    palette.base: theme ? theme.backgroundPrimary : palette.base
-    palette.highlight: theme ? theme.accentColor : palette.highlight
-    palette.highlightedText: theme ? theme.whiteColor : palette.highlightedText
 
     property var backend
-    property var theme
     // Backend file set (store REQUIRED_FILES + OPTIONAL_FILES, pinned
     // by the store unit test): Clear cached files removes each one
     // through the existing remove_file slot, which ignores missing
     // files.
     property var managedFiles: ["jmdict.bin", "kanji.bin", "jmnedict.bin", "kokugo.bin", "handwriting"]
+
+    readonly property font bodyFont: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
+    readonly property font bodyBoldFont: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale, bold: true })
+    readonly property font largeBodyBoldFont: Qt.font({ family: Sh.Theme.fontSans, pointSize: 12 * Sh.Theme.uiScale, bold: true })
 
     function openDialog() {
         backend.refresh()
@@ -60,20 +50,19 @@ Window {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 8
+        spacing: Sh.Theme.space2
         Label {
             Layout.fillWidth: true
             text: backend ? backend.infoText : ""
-            font: theme ? theme.bodyFont : undefined
-            color: theme ? theme.fontPrimaryColor : "black"
+            font: root.bodyFont
+            color: Sh.Theme.foreground
             wrapMode: Text.Wrap
         }
         Label {
             Layout.fillWidth: true
             text: "English, Kanji and Handwriting are required; Names and Kokugo are optional."
-            font: theme ? theme.bodyFont : undefined
-            color: theme ? theme.fontSecondaryColor : "gray"
+            font: root.bodyFont
+            color: Sh.Theme.mutedForeground
             wrapMode: Text.Wrap
         }
         ListView {
@@ -81,14 +70,14 @@ Window {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
-            spacing: 6
+            spacing: Sh.Theme.space1_5
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {
                 background: Rectangle { color: "transparent" }
                 contentItem: Rectangle {
                     implicitWidth: 8
                     radius: 4
-                    color: parent.pressed ? (theme ? theme.accentColor : "transparent") : (parent.hovered ? (theme ? theme.buttonHoverColor : "transparent") : (theme ? theme.buttonColor : "transparent"))
+                    color: parent.pressed ? Sh.Theme.primary : (parent.hovered ? Sh.Theme.accent : Sh.Theme.secondary)
                 }
             }
             model: root.backend
@@ -96,137 +85,112 @@ Window {
             section.criteria: ViewSection.FullString
             section.delegate: ColumnLayout {
                 width: rowList.width
-                spacing: 4
+                spacing: Sh.Theme.space1
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.topMargin: 8
+                    Layout.topMargin: Sh.Theme.space2
                     height: 1
-                    color: theme ? theme.strokeColor : "gray"
+                    color: Sh.Theme.border
                     visible: section === "true"
                 }
                 Label {
                     Layout.fillWidth: true
-                    Layout.topMargin: section === "true" ? 0 : 4
+                    Layout.topMargin: section === "true" ? 0 : Sh.Theme.space1
                     text: section === "true" ? "Optional" : "Required"
-                    font: theme ? theme.largeBodyBoldFont : undefined
-                    color: theme ? theme.fontPrimaryColor : "black"
+                    font: root.largeBodyBoldFont
+                    color: Sh.Theme.foreground
                 }
             }
             delegate: ColumnLayout {
                 required property var model
                 required property int index
                 width: ListView.view.width
-                spacing: 2
-                // Row layout (DictionaryManagerRow.ui): name headline
-                // + status/version subtitle on the left, bordered
-                // action button on the right, its own progress bar
-                // while it downloads.
+                spacing: Sh.Theme.space0_5
+                // Row layout: name headline + status/version subtitle
+                // on the left, bordered action button on the right,
+                // its own progress bar while it downloads.
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.leftMargin: 8
-                    Layout.rightMargin: 8
-                    Layout.topMargin: 2
-                    spacing: 8
+                    Layout.leftMargin: Sh.Theme.space2
+                    Layout.rightMargin: Sh.Theme.space2
+                    Layout.topMargin: Sh.Theme.space0_5
+                    spacing: Sh.Theme.space2
                     Label {
                         text: model.label
-                        font: theme ? theme.bodyBoldFont : undefined
-                        color: theme ? theme.fontPrimaryColor : "black"
+                        font: root.bodyBoldFont
+                        color: Sh.Theme.foreground
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                     }
-                    MButton {
-                        theme: root.theme
+                    Sh.Button {
                         // Widgets parity: a current file shows a
                         // disabled bordered "Up to date" state; an
                         // announced remote version reuses download.
                         // (Action text computed backend-side; the
                         // handwriting row adds sizes/flying state.)
+                        variant: Sh.Button.Secondary
                         text: model.action
                         enabled: !model.busy && model.action !== "Up to date" && model.action !== "Downloading…"
-                        minWidth: 96
-                        buttonHeight: 30
+                        implicitWidth: Math.max(96, contentItem.implicitWidth + leftPadding + rightPadding)
+                        implicitHeight: 30
                         onClicked: root.backend.download(model.file, index)
                     }
-                    MButton {
-                        theme: root.theme
+                    Sh.Button {
+                        variant: Sh.Button.Secondary
                         text: "Remove"
                         visible: model.present && model.optional
-                        minWidth: 96
-                        buttonHeight: 30
+                        implicitWidth: Math.max(96, contentItem.implicitWidth + leftPadding + rightPadding)
+                        implicitHeight: 30
                         onClicked: root.backend.remove_file(model.file)
                     }
                 }
                 Label {
                     Layout.fillWidth: true
-                    Layout.leftMargin: 8
-                    Layout.rightMargin: 8
+                    Layout.leftMargin: Sh.Theme.space2
+                    Layout.rightMargin: Sh.Theme.space2
                     text: model.status
-                    font: theme ? theme.bodyFont : undefined
-                    color: theme ? theme.fontSecondaryColor : "gray"
+                    font: root.bodyFont
+                    color: Sh.Theme.mutedForeground
                     wrapMode: Text.Wrap
                 }
-                ProgressBar {
+                Sh.Progress {
                     Layout.fillWidth: true
-                    Layout.leftMargin: 8
-                    Layout.rightMargin: 8
+                    Layout.leftMargin: Sh.Theme.space2
+                    Layout.rightMargin: Sh.Theme.space2
                     visible: model.progress > 0 && model.progress < 100
-                    value: model.progress / 100
-                    // Themed track/fill (Fusion defaults read the
-                    // system palette otherwise).
-                    background: Rectangle {
-                        implicitHeight: 6
-                        radius: 3
-                        clip: true
-                        color: theme ? theme.backgroundSecondary : "transparent"
-                        border.width: theme ? theme.borderWidth : 1
-                        border.color: theme ? theme.strokeColor : "transparent"
-                    }
-                    contentItem: Rectangle {
-                        radius: 3
-                        color: theme ? theme.accentColor : "transparent"
-                    }
+                    value: model.progress
                 }
             }
         }
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.topMargin: 4
-            Layout.bottomMargin: 4
-            height: 1
-            color: theme ? theme.strokeColor : "gray"
+    }
+
+    footerContent: RowLayout {
+        spacing: Sh.Theme.space1_5
+        Sh.Button {
+            variant: Sh.Button.Secondary
+            text: "Check for updates"
+            implicitHeight: 36
+            onClicked: root.backend.check_remote()
         }
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 6
-            MButton {
-                theme: root.theme
-                text: "Check for updates"
-                minWidth: 0
-                buttonHeight: theme ? theme.dialogButtonHeight : 36
-                onClicked: root.backend.check_remote()
-            }
-            MButton {
-                theme: root.theme
-                text: "Clear cached files"
-                minWidth: 0
-                buttonHeight: theme ? theme.dialogButtonHeight : 36
-                onClicked: root.clearCachedFiles()
-            }
-            MButton {
-                theme: root.theme
-                text: "Open data directory"
-                minWidth: 0
-                buttonHeight: theme ? theme.dialogButtonHeight : 36
-                onClicked: root.openDataDirectory()
-            }
-            Item { Layout.fillWidth: true }
-            MButton {
-                theme: root.theme
-                text: "Close"
-                minWidth: theme ? theme.dialogButtonMinWidth : 132
-                buttonHeight: theme ? theme.dialogButtonHeight : 36
-                onClicked: root.visible = false
-            }
+        Sh.Button {
+            variant: Sh.Button.Secondary
+            text: "Clear cached files"
+            implicitHeight: 36
+            onClicked: root.clearCachedFiles()
+        }
+        Sh.Button {
+            variant: Sh.Button.Secondary
+            text: "Open data directory"
+            implicitHeight: 36
+            onClicked: root.openDataDirectory()
+        }
+        Item { Layout.fillWidth: true }
+        Sh.Button {
+            variant: Sh.Button.Secondary
+            text: "Close"
+            implicitWidth: Math.max(132, contentItem.implicitWidth + leftPadding + rightPadding)
+            implicitHeight: 36
+            onClicked: root.visible = false
         }
     }
 }

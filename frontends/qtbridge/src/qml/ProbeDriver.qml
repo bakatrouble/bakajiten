@@ -1,0 +1,140 @@
+// Offscreen probe driver (tests/qml_probe.rs): when the test
+// binary hands a recorder QObject in as Main's "probe" initial
+// object, this timer drives the live scene with QtTest synthesis
+// (item-local events, no OS cursor) and records observations
+// back. Idle (invisible, timer stopped) in production.
+import QtQuick
+import QtTest
+
+Item {
+    id: driver
+    visible: false
+
+    property var probe: null
+    property var target: null
+    property var kanjiDialog: null
+    property var dictsDialog: null
+    property var hoverCard: null
+
+    function findByName(item, name) {
+        if (!item)
+            return null
+        if (item.objectName === name)
+            return item
+        const kids = item.children || (item.contentItem ? [item.contentItem] : [])
+        for (let i = 0; i < kids.length; i++) {
+            const found = findByName(kids[i], name)
+            if (found)
+                return found
+        }
+        return null
+    }
+    function findCell(table, rowWanted, colWanted) {
+        const content = table.contentItem
+        if (!content)
+            return null
+        for (let i = 0; i < content.children.length; i++) {
+            const c = content.children[i]
+            if (c.row === rowWanted && c.column === colWanted)
+                return c
+        }
+        return null
+    }
+    TestCase {
+        id: probeTester
+        name: "probe"
+        // Synthesis only: never auto-run a test suite (it would
+        // quit the app before the probe timer phases run).
+        when: false
+    }
+    Timer {
+        id: probeTimer
+        interval: 120
+        running: driver.probe !== null
+        repeat: true
+        property int phase: 0
+        onTriggered: {
+            phase++
+            driver.probe.mark_phase(phase)
+            try {
+                driver.runProbePhase(phase)
+            } catch (e) {
+                driver.probe.note("error", String(e))
+                Qt.quit()
+            }
+            if (phase >= 40)
+                Qt.quit()
+        }
+    }
+    function runProbePhase(phase) {
+        const sf = findByName(driver.target.contentItem, "searchField")
+        const table = findByName(driver.target.contentItem, "resultsTable")
+        const pane = findByName(driver.target.contentItem, "articlePane")
+        if (phase === 1) {
+            sf.forceActiveFocus()
+            probeTester.keyClick(Qt.Key_T)
+            probeTester.keyClick(Qt.Key_E)
+        } else if (phase === 4) {
+            const view = findByName(table, "resultsTableView")
+            probe.note("rows", String(view ? view.rows : -1))
+        } else if (phase === 5) {
+            const cell = findCell(findByName(table, "resultsTableView"), 9, 0)
+            if (cell)
+                probeTester.mouseClick(cell, 20, Math.round(cell.height / 2))
+        } else if (phase === 8) {
+            probe.note("heading", pane.article ? pane.article.heading : "")
+            probe.note("hasArticle", String(pane.hasArticle))
+        } else if (phase === 9) {
+            const hw = findByName(pane, "headingWrap")
+            if (hw)
+                probeTester.mousePress(hw, 25, 30, Qt.LeftButton)
+        } else if (phase === 10) {
+            const hw = findByName(pane, "headingWrap")
+            if (hw)
+                probeTester.mouseMove(hw, 70, 45, Qt.LeftButton)
+        } else if (phase === 11) {
+            const hw = findByName(pane, "headingWrap")
+            const bin = findByName(pane, "copyBin")
+            if (hw)
+                probeTester.mouseRelease(hw, 90, 55, Qt.LeftButton)
+            probe.note("selection", bin ? bin.selectedText : "")
+        } else if (phase === 12) {
+            // The article overlay covers the table: dismiss it
+            // (200 ms exit slide) before clicking the cell, or the
+            // clicks land on the overlay guard.
+            pane.closeRequested()
+        } else if (phase === 14) {
+            const cell = findCell(findByName(table, "resultsTableView"), 9, 0)
+            if (cell)
+                probeTester.mouseMove(cell, 8, Math.round(cell.height / 2), 0, Qt.NoButton)
+        } else if (phase === 17) {
+            probe.note("hoverChar", driver.hoverCard.info ? driver.hoverCard.info.character : "")
+            probe.note("hoverVisible", String(driver.hoverCard.visible))
+            const hc = driver.hoverCard.children.length > 0 ? driver.hoverCard.children[0] : null
+            probe.note("hoverOpened", hc ? String(hc.opened) : "nochild")
+            driver.hoverCard.close()
+        } else if (phase === 18) {
+            const cell = findCell(findByName(table, "resultsTableView"), 9, 0)
+            if (cell) {
+                const cy = Math.round(cell.height / 2)
+                probeTester.mouseDoubleClickSequence(cell, 8, cy)
+            }
+        } else if (phase === 20) {
+            const dlg = driver.kanjiDialog
+            probe.note("dialogVisible", String(dlg && dlg.visible))
+            probe.note("dialogChar", dlg && dlg.info ? dlg.info.character : "")
+            if (dlg)
+                dlg.visible = false
+        } else if (phase === 21) {
+            const dd = driver.dictsDialog
+            if (dd)
+                dd.openDialog()
+        } else if (phase === 23) {
+            const dd = driver.dictsDialog
+            probe.note("dictVisible", String(dd && dd.visible))
+            if (dd)
+                dd.visible = false
+            Qt.quit()
+        }
+    }
+}

@@ -6,13 +6,13 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Shadcn as Sh
 
 ColumnLayout {
     id: root
 
     property var kanji
     property var info
-    property var theme
 
     property alias partsCheck: partsCheckItem
     property alias partsModel: partsStrip
@@ -22,85 +22,33 @@ ColumnLayout {
     signal hideHoverRequested()
     signal stripToggled(bool checked)
 
-    CheckBox {
+    Sh.Checkbox {
         id: partsCheckItem
         text: "Parts"
         checked: false
-        font: theme ? theme.bodyFont : undefined
         onCheckedChanged: root.stripToggled(checked)
-        indicator: Rectangle {
-            implicitWidth: 16
-            implicitHeight: 16
-            radius: 3
-            x: parent.leftPadding
-            y: parent.height / 2 - height / 2
-            color: parent.checked ? (theme ? theme.accentColor : "transparent") : (theme ? theme.backgroundSecondary : "transparent")
-            border.width: theme ? theme.borderWidth : 1
-            border.color: theme ? theme.strokeColor : "transparent"
-            Text {
-                anchors.centerIn: parent
-                visible: parent.parent.checked
-                text: "✓"
-                color: theme ? theme.whiteColor : "white"
-                font.pixelSize: 12
-            }
-        }
-        contentItem: Text {
-            text: parent.text
-            font: theme ? theme.bodyFont : undefined
-            color: theme ? theme.fontPrimaryColor : undefined
-            verticalAlignment: Text.AlignVCenter
-            leftPadding: parent.indicator.width + 8
-        }
     }
     CandidateStrip {
         id: partsStrip
         visible: partsCheckItem.checked
         Layout.fillWidth: true
         Layout.preferredHeight: 44
-        theme: root.theme
         model: root.info ? root.info.parts : []
         onAccepted: text => root.kanjiRequested(text)
         onPressed: root.hideHoverRequested()
         onContentMoved: root.hideHoverRequested()
     }
-    CheckBox {
+    Sh.Checkbox {
         id: partOfCheckItem
         text: "Part of"
         checked: false
-        font: theme ? theme.bodyFont : undefined
         onCheckedChanged: root.stripToggled(checked)
-        indicator: Rectangle {
-            implicitWidth: 16
-            implicitHeight: 16
-            radius: 3
-            x: parent.leftPadding
-            y: parent.height / 2 - height / 2
-            color: parent.checked ? (theme ? theme.accentColor : "transparent") : (theme ? theme.backgroundSecondary : "transparent")
-            border.width: theme ? theme.borderWidth : 1
-            border.color: theme ? theme.strokeColor : "transparent"
-            Text {
-                anchors.centerIn: parent
-                visible: parent.parent.checked
-                text: "✓"
-                color: theme ? theme.whiteColor : "white"
-                font.pixelSize: 12
-            }
-        }
-        contentItem: Text {
-            text: parent.text
-            font: theme ? theme.bodyFont : undefined
-            color: theme ? theme.fontPrimaryColor : undefined
-            verticalAlignment: Text.AlignVCenter
-            leftPadding: parent.indicator.width + 8
-        }
     }
     CandidateStrip {
         id: partOfStrip
         visible: partOfCheckItem.checked
         Layout.fillWidth: true
         Layout.preferredHeight: 44
-        theme: root.theme
         function refresh() {
             if (root.kanji.character !== "")
                 model = root.kanji.part_of(root.kanji.character)

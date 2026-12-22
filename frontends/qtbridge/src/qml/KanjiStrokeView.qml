@@ -6,10 +6,10 @@
 // timer with wall-clock fractions (catch-up clamped), like the
 // Widgets player; the dialog's buttons call the slots below.
 import QtQuick
+import Shadcn as Sh
 
 Canvas {
     id: root
-    property var theme
     property int speed: 5
     property int shown: 0
     property int total: 0
@@ -188,7 +188,7 @@ Canvas {
     onPaint: {
         var ctx = getContext("2d")
         ctx.clearRect(0, 0, width, height)
-        ctx.fillStyle = theme ? theme.backgroundTertiary : "#23272B"
+        ctx.fillStyle = Sh.Theme.muted
         ctx.fillRect(0, 0, width, height)
         if (strokes.length === 0)
             return
@@ -202,7 +202,7 @@ Canvas {
         function mx(px) { return ox + (px - bx0) * scale }
         function my(py) { return oy + (py - by0) * scale }
         // Grid over the fitted square.
-        ctx.strokeStyle = theme ? theme.strokeColor : "#444A4F"
+        ctx.strokeStyle = Sh.Theme.border
         ctx.lineWidth = 1
         ctx.strokeRect(ox, oy, cell, cell)
         ctx.beginPath()
@@ -216,7 +216,7 @@ Canvas {
         }
         ctx.stroke()
         // Strokes: completed full, next fractional.
-        var ink = theme ? theme.fontPrimaryColor : "#F0F5FA"
+        var ink = Sh.Theme.foreground
         var lineW = Math.max(3, minDim * 0.035)
         ctx.strokeStyle = ink
         ctx.lineWidth = lineW
@@ -331,7 +331,7 @@ Canvas {
             ctx.lineTo(baseX + alongY * half, baseY - alongX * half)
             ctx.closePath()
             ctx.fill()
-            var fam = theme && theme.bodyFont ? theme.bodyFont.family : ""
+            var fam = Sh.Theme.fontSans
             ctx.font = "bold " + Math.max(7, badge * 0.55) + "px " + (fam !== "" ? fam : "sans-serif")
             ctx.fillStyle = "#FFFFFF"
             ctx.textAlign = "center"

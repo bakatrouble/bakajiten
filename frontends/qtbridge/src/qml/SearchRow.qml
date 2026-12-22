@@ -6,6 +6,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Shadcn as Sh
 
 Rectangle {
     id: root
@@ -13,109 +14,93 @@ Rectangle {
     property var host
     property var dict
     property var shaper
-    property var theme
     property alias searchField: searchField
     property alias recogButton: recogButton
 
     function ink() {
-        return theme.fontPrimaryColor.toString()
+        return Sh.Theme.foreground.toString()
     }
 
         Layout.fillWidth: true
-        Layout.preferredHeight: theme.toolbarHeight
-        Layout.maximumHeight: theme.toolbarHeight
-        Layout.topMargin: theme.spacingSmall
-        color: theme.backgroundSecondary
+        Layout.preferredHeight: 40
+        Layout.maximumHeight: 40
+        Layout.topMargin: Sh.Theme.space2
+        color: Sh.Theme.secondary
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: theme.spacingSmall
-            anchors.rightMargin: theme.spacingSmall
-            spacing: theme.spacingSmall
+            anchors.leftMargin: Sh.Theme.space2
+            anchors.rightMargin: Sh.Theme.space2
+            spacing: Sh.Theme.space2
 
-        MButton {
+        Sh.Button {
             id: suffixButton
-            theme: root.theme
-            iconSource: shaper.icon("suffix", root.ink())
+            variant: Sh.Button.Ghost
+            size: Sh.Button.IconLg
+            iconName: shaper.icon("suffix", root.ink())
             checkable: true
             checked: dict.suffixOn
-            flat: true
             ToolTip.text: "Suffix search (matches end of words)"
             ToolTip.visible: hovered
-            Layout.preferredWidth: theme.toolButtonBox
-            Layout.preferredHeight: theme.toolButtonBox
-            Layout.maximumWidth: theme.toolButtonBox
-            Layout.maximumHeight: theme.toolButtonBox
-            minWidth: theme.toolButtonBox
-            buttonHeight: theme.toolButtonBox
+            implicitWidth: 40
+            implicitHeight: 40
+            Layout.preferredWidth: 40
+            Layout.preferredHeight: 40
+            Layout.maximumWidth: 40
+            Layout.maximumHeight: 40
             onToggled: { dict.suffixOn = checked; dict.submit_search(host.rawInput) }
         }
-        MButton {
+        Sh.Button {
             id: prefixButton
-            theme: root.theme
-            iconSource: shaper.icon("prefix", root.ink())
+            variant: Sh.Button.Ghost
+            size: Sh.Button.IconLg
+            iconName: shaper.icon("prefix", root.ink())
             checkable: true
             checked: dict.prefixOn
-            flat: true
             ToolTip.text: "Prefix search (matches start of words)"
             ToolTip.visible: hovered
-            Layout.preferredWidth: theme.toolButtonBox
-            Layout.preferredHeight: theme.toolButtonBox
-            Layout.maximumWidth: theme.toolButtonBox
-            Layout.maximumHeight: theme.toolButtonBox
-            minWidth: theme.toolButtonBox
-            buttonHeight: theme.toolButtonBox
+            implicitWidth: 40
+            implicitHeight: 40
+            Layout.preferredWidth: 40
+            Layout.preferredHeight: 40
+            Layout.maximumWidth: 40
+            Layout.maximumHeight: 40
             onToggled: { dict.prefixOn = checked; dict.submit_search(host.rawInput) }
         }
-        MButton {
+        Sh.Button {
             id: recogButton
-            theme: root.theme
-            iconSource: shaper.icon("pen", root.ink())
+            variant: Sh.Button.Ghost
+            size: Sh.Button.IconLg
+            iconName: shaper.icon("pen", root.ink())
             checkable: true
-            flat: true
             // Clicks must not steal the field (Qt parity: TabFocus
             // keeps keyboard access; a focus move would drop the
             // query selection the next strip pick must replace).
             focusPolicy: Qt.TabFocus
             ToolTip.text: "Handwriting input"
             ToolTip.visible: hovered
-            Layout.preferredWidth: theme.toolButtonBox
-            Layout.preferredHeight: theme.toolButtonBox
-            Layout.maximumWidth: theme.toolButtonBox
-            Layout.maximumHeight: theme.toolButtonBox
-            minWidth: theme.toolButtonBox
-            buttonHeight: theme.toolButtonBox
+            implicitWidth: 40
+            implicitHeight: 40
+            Layout.preferredWidth: 40
+            Layout.preferredHeight: 40
+            Layout.maximumWidth: 40
+            Layout.maximumHeight: 40
             onClicked: { host.openRecognizer(); searchField.forceActiveFocus() }
         }
-        TextField {
+        Sh.Input {
             id: searchField
             objectName: "searchField"
             Layout.fillWidth: true
             // Full toolbar height: the CJK fallback font's line
-            // box overflows a 32px field (glyphs clip at the top),
-            // and the Breeze/Windows styles top-anchor the text,
-            // so a small top padding optically centers it.
+            // box overflows a 32px field (glyphs clip at the top).
             Layout.preferredHeight: 40
             Layout.maximumHeight: 40
-            topPadding: 6
             Layout.alignment: Qt.AlignVCenter
             verticalAlignment: Text.AlignVCenter
             hoverEnabled: true
             // Styles don't reliably shape the I-beam over the text
             // area, so set it on the content item explicitly.
             Component.onCompleted: contentItem.cursorShape = Qt.IBeamCursor
-            font: theme.searchFont
-            color: theme.fontPrimaryColor
-            placeholderTextColor: theme.fontSecondaryColor
-            leftPadding: 8
-            // Clear affordance lives inside the field
-            // (QLineEdit clearButtonEnabled parity).
-            rightPadding: clearButton.visible ? clearButton.width + 10 : 8
-            background: Rectangle {
-                radius: theme.radius
-                border.width: theme.borderWidth
-                border.color: theme.strokeColor
-                color: theme.textFieldColor
-            }
+            font: Qt.font({family: Sh.Theme.fontSans, pixelSize: 16 * Sh.Theme.uiScale})
             // Composition modal (Qt parity): while the run at the
             // cursor is pending, cursor moves (clicks, arrows)
             // snap back instead of entering the pending run — the
@@ -140,13 +125,11 @@ Rectangle {
                     _lastText = text
                 }
             }
-            MButton {
+            Sh.Button {
                 id: clearButton
-                theme: root.theme
-                flat: true
-                iconSource: shaper.icon("close", root.ink())
-                // 28px box keeps the 20px glyph (24 would leave 2px).
-                iconSize: 20
+                variant: Sh.Button.Ghost
+                size: Sh.Button.Icon
+                iconName: shaper.icon("close", root.ink())
                 visible: searchField.text !== ""
                 ToolTip.text: "Clear search"
                 ToolTip.visible: hovered
@@ -155,8 +138,8 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 28
                 height: 28
-                minWidth: 28
-                buttonHeight: 28
+                implicitWidth: 28
+                implicitHeight: 28
                 onClicked: {
                     host.rawInput = ""
                     searchField.clear()
@@ -236,68 +219,46 @@ Rectangle {
                 event.accepted = searchField.convertKey(event.text, event.key, event.modifiers)
             }
         }
-        MButton {
-            theme: root.theme
-            iconSource: shaper.icon("kana", root.ink())
+        Sh.Button {
+            variant: Sh.Button.Ghost
+            size: Sh.Button.IconLg
+            iconName: shaper.icon("kana", root.ink())
             checkable: true
             checked: dict.japanese
-            flat: true
             ToolTip.text: "Search by Japanese"
             ToolTip.visible: hovered
-            Layout.preferredWidth: theme.toolButtonBox
-            Layout.preferredHeight: theme.toolButtonBox
-            Layout.maximumWidth: theme.toolButtonBox
-            Layout.maximumHeight: theme.toolButtonBox
-            minWidth: theme.toolButtonBox
-            buttonHeight: theme.toolButtonBox
+            implicitWidth: 40
+            implicitHeight: 40
+            Layout.preferredWidth: 40
+            Layout.preferredHeight: 40
+            Layout.maximumWidth: 40
+            Layout.maximumHeight: 40
             onClicked: { dict.set_mode(true); host.rawInput = ""; searchField.clear() }
         }
-        MButton {
-            theme: root.theme
-            iconSource: shaper.icon("latin", root.ink())
+        Sh.Button {
+            variant: Sh.Button.Ghost
+            size: Sh.Button.IconLg
+            iconName: shaper.icon("latin", root.ink())
             checkable: true
             checked: !dict.japanese
-            flat: true
             ToolTip.text: "Search by meaning"
             ToolTip.visible: hovered
-            Layout.preferredWidth: theme.toolButtonBox
-            Layout.preferredHeight: theme.toolButtonBox
-            Layout.maximumWidth: theme.toolButtonBox
-            Layout.maximumHeight: theme.toolButtonBox
-            minWidth: theme.toolButtonBox
-            buttonHeight: theme.toolButtonBox
+            implicitWidth: 40
+            implicitHeight: 40
+            Layout.preferredWidth: 40
+            Layout.preferredHeight: 40
+            Layout.maximumWidth: 40
+            Layout.maximumHeight: 40
             onClicked: { dict.set_mode(false); host.rawInput = ""; searchField.clear() }
         }
-        ComboBox {
+        Sh.NativeSelect {
             id: scopeCombo
             ToolTip.text: "Dictionary scope"
             ToolTip.visible: hovered
-            font: theme.bodyFont
-            // Breeze combo parity: 1px bordered field-height box
-            // matching the search field (not a borderless label).
+            font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
             Layout.preferredHeight: 40
             Layout.maximumHeight: 40
             Layout.alignment: Qt.AlignVCenter
-            leftPadding: 8
-            // Room for the dropdown indicator inside the box;
-            // at 8px it overflowed past the right border.
-            rightPadding: 28
-            background: Rectangle {
-                radius: theme.radius
-                border.width: theme.borderWidth
-                border.color: theme.strokeColor
-                color: theme.textFieldColor
-            }
-            // Popup list follows the app theme (never the OS
-            // palette): light theme keeps dark-text-on-light,
-            // dark theme the reverse.
-            palette.button: theme.textFieldColor
-            palette.buttonText: theme.fontPrimaryColor
-            palette.window: theme.popupColor
-            palette.windowText: theme.fontPrimaryColor
-            palette.text: theme.fontPrimaryColor
-            palette.highlight: theme.accentColor
-            palette.highlightedText: theme.whiteColor
             model: ["English", "Names", "Kokugo"]
             onActivated: index => dict.set_scope(index)
         }

@@ -4,13 +4,13 @@
 // are `{text, ruby}` objects from `DictionaryBackend.article_for`.
 import QtQuick
 import QtQuick.Controls
+import Shadcn as Sh
 
 Row {
     id: root
     property var spans: []
-    property var theme
-    property font baseFont: theme ? theme.headingFont : undefined
-    property font rubyFont: theme ? theme.bodyFont : undefined
+    property font baseFont: Qt.font({family: Sh.Theme.fontSans, pointSize: 20 * Sh.Theme.uiScale, bold: true})
+    property font rubyFont: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
     clip: true
 
     FontMetrics { id: rubyMetrics; font: root.rubyFont }
@@ -137,7 +137,7 @@ Row {
                 font: root.rubyFont
                 // Dimmed() parity: PlaceholderText gray, not the
                 // blue-gray secondary ink.
-                color: theme ? theme.fontDimmedColor : undefined
+                color: Sh.Theme.mutedForeground
                 width: col.width
                 height: rubyMetrics.height
                 horizontalAlignment: Text.AlignHCenter
@@ -148,7 +148,7 @@ Row {
                 id: baseLabel
                 text: modelData.text
                 font: root.baseFont
-                color: theme ? theme.fontPrimaryColor : undefined
+                color: Sh.Theme.foreground
                 width: col.width
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight

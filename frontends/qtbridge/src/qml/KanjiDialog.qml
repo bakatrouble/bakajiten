@@ -1,39 +1,47 @@
 // Modeless kanji dialog port (KanjiDialog.ui): Info tab with the
 // stroke-order diagram + detail rows + playback controls, Words
-// tab, Parts / Part of strips.
+// tab, Parts / Part of strips. Hosted on Sh.Dialog as a non-modal
+// popup (the old top-level Window was modeless too); the header
+// close button replaces the window chrome, Esc closes via the
+// shortcut below, and opening raises the popup by itself.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Effects
+import Shadcn as Sh
 
-Window {
+Sh.Dialog {
     id: root
     // KanjiDialog::setCharacter title (stroke count + radical).
     title: info ? ("Kanji information - Stroke count: " + info.strokes + " Radical: " + (info.radical > 0 ? (info.radical + " (" + info.radicalGlyph + ")") : "-")) : "Kanji"
     width: 800
     height: 570
-    minimumWidth: 800
-    minimumHeight: 500
-    color: bgColor
-    // Global widget theme at the window level: controls that
-    // read the palette (slider groove, checkbox text, tab
-    // defaults) inherit the app theme instead of the system
-    // Fusion palette.
-    palette.window: theme ? theme.backgroundPrimary : palette.window
-    palette.windowText: theme ? theme.fontPrimaryColor : palette.windowText
-    palette.button: theme ? theme.buttonColor : palette.button
-    palette.buttonText: theme ? theme.fontPrimaryColor : palette.buttonText
-    palette.text: theme ? theme.fontPrimaryColor : palette.text
-    palette.base: theme ? theme.backgroundPrimary : palette.base
-    palette.highlight: theme ? theme.accentColor : palette.highlight
-    palette.highlightedText: theme ? theme.whiteColor : palette.highlightedText
+    modal: false
+    closePolicy: Popup.CloseOnEscape
+    showCloseButton: true
+    // Surface follows bgColor (Main binds Sh.Theme.background);
+    // chrome (radius/ring/shadow) mirrors Shadcn Dialog's own.
+    background: Rectangle {
+        color: root.bgColor
+        radius: Sh.Theme.radiusXl
+        border.width: Sh.Theme.overlayRingWidth
+        border.color: Sh.Theme.overlayRing
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            autoPaddingEnabled: true
+            shadowEnabled: true
+            shadowColor: Sh.Theme.shadowColor
+            shadowBlur: Sh.Theme.shadowBlur
+            shadowVerticalOffset: Sh.Theme.shadowOffset
+        }
+    }
 
     property var kanji
     property var dict
     property var recog
     property var words
     property var shaper
-    property var theme
-    property color bgColor: "white"
+    property color bgColor: Sh.Theme.background
     signal wordRequested(string text)
 
     onVisibleChanged: {
@@ -53,7 +61,6 @@ Window {
     KanjiHoverCard {
         id: dialogHoverCard
         cardBackend: root.kanji
-        theme: root.theme
     }
 
     Shortcut {
@@ -81,7 +88,6 @@ Window {
         if (kanji.character !== "")
             words.load(kanji.character, 50, dict ? dict.scopeIndex : 0)
         visible = true
-        raise()
     }
 
     // Info block (KanjiDialog parity): one rich-text block,
@@ -126,8 +132,8 @@ Window {
     function buildInfoHtml() {
         if (root.info === null || root.info.details === undefined)
             return ""
-        var dim = theme ? theme.fontDimmedColor.toString() : "#808080"
-        var body = theme ? theme.fontPrimaryColor.toString() : "#000000"
+        var dim = Sh.Theme.mutedForeground.toString()
+        var body = Sh.Theme.foreground.toString()
         var out = ""
         for (var i = 0; i < root.info.details.length; i++) {
             var d = root.info.details[i]
@@ -153,43 +159,14 @@ Window {
                     dialogHover.leftWindow()
             }
         }
-        TabBar {
+        Sh.Tabs {
             id: tabs
             Layout.fillWidth: true
-            // Global widget theme: explicit faces/text (the
-            // Fusion defaults would leak the system palette).
-            background: Rectangle {
-                color: theme ? theme.backgroundSecondary : "transparent"
-            }
-            TabButton {
+            Sh.TabButton {
                 text: "Info"
-                background: Rectangle {
-                    color: parent.checked ? (theme ? theme.backgroundPrimary : "transparent") : (theme ? theme.backgroundSecondary : "transparent")
-                    border.width: theme ? theme.borderWidth : 1
-                    border.color: theme ? theme.strokeColor : "transparent"
-                }
-                contentItem: Text {
-                    text: parent.text
-                    font: theme ? theme.bodyFont : undefined
-                    color: theme ? (parent.checked ? theme.accentColor : theme.fontPrimaryColor) : undefined
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
             }
-            TabButton {
+            Sh.TabButton {
                 text: "Words"
-                background: Rectangle {
-                    color: parent.checked ? (theme ? theme.backgroundPrimary : "transparent") : (theme ? theme.backgroundSecondary : "transparent")
-                    border.width: theme ? theme.borderWidth : 1
-                    border.color: theme ? theme.strokeColor : "transparent"
-                }
-                contentItem: Text {
-                    text: parent.text
-                    font: theme ? theme.bodyFont : undefined
-                    color: theme ? (parent.checked ? theme.accentColor : theme.fontPrimaryColor) : undefined
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
             }
         }
         StackLayout {
@@ -212,7 +189,6 @@ Window {
                             Layout.fillHeight: true
                             Layout.preferredWidth: 320
                             Layout.preferredHeight: 320
-                            theme: root.theme
                             strokes: kanji.strokes
                             speed: speedSlider.value
                         }
@@ -241,72 +217,41 @@ Window {
                                     textFormat: TextEdit.RichText
                                     wrapMode: TextEdit.Wrap
                                     readOnly: true
-                                    font: theme ? theme.bodyFont : undefined
-                                    color: theme ? theme.fontPrimaryColor : undefined
-                                    selectionColor: theme ? theme.accentColor : undefined
-                                    selectedTextColor: theme ? theme.whiteColor : undefined
+                                    font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
+                                    color: Sh.Theme.foreground
+                                    selectionColor: Sh.Theme.primary
+                                    selectedTextColor: Sh.Theme.primaryForeground
                                 }
                             }
                         }
                     }
                     RowLayout {
-                        MButton { theme: root.theme; text: "Restart"; minWidth: 0; buttonHeight: 32; onClicked: strokeView.restart() }
-                        MButton { theme: root.theme; text: "Play"; minWidth: 0; buttonHeight: 32; onClicked: strokeView.play() }
-                        MButton { theme: root.theme; text: "Pause"; minWidth: 0; buttonHeight: 32; onClicked: strokeView.pause() }
-                        MButton { theme: root.theme; text: "Stop"; minWidth: 0; buttonHeight: 32; onClicked: strokeView.stop() }
-                        MButton { theme: root.theme; text: "Previous stroke"; minWidth: 0; buttonHeight: 32; onClicked: strokeView.stepBack() }
+                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; text: "Restart"; onClicked: strokeView.restart() }
+                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; text: "Play"; onClicked: strokeView.play() }
+                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; text: "Pause"; onClicked: strokeView.pause() }
+                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; text: "Stop"; onClicked: strokeView.stop() }
+                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; text: "Previous stroke"; onClicked: strokeView.stepBack() }
                         Label {
                             // Stroke counter (KanjiDialog parity):
                             // zero-padded shown count only.
                             text: String(strokeView.shown).padStart(2, "0")
-                            font: theme ? theme.bodyFont : undefined
-                            color: theme ? theme.fontSecondaryColor : undefined
+                            font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
+                            color: Sh.Theme.mutedForeground
                         }
-                        MButton { theme: root.theme; text: "Next stroke"; minWidth: 0; buttonHeight: 32; onClicked: strokeView.stepForward() }
+                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; text: "Next stroke"; onClicked: strokeView.stepForward() }
                         Label {
                             text: "Speed:"
-                            font: theme ? theme.bodyFont : undefined
-                            color: theme ? theme.fontSecondaryColor : undefined
+                            font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
+                            color: Sh.Theme.mutedForeground
                         }
-                        // Themed groove/handle (Fusion paints the
-                        // groove from the system palette otherwise).
-                        Slider {
+                        Sh.Slider {
                             id: speedSlider
                             objectName: "speedSlider"
+                            Layout.preferredWidth: 180
                             from: 1
                             to: 10
                             value: 5
-                            background: Item {
-                                implicitWidth: 180
-                                implicitHeight: 16
-                                // Groove rects keep an explicit 4px
-                                // height (the control otherwise
-                                // stretches the background to the
-                                // full slider height).
-                                Rectangle {
-                                    anchors.centerIn: parent
-                                    width: parent.width
-                                    height: 4
-                                    radius: 2
-                                    color: theme ? theme.strokeColor : "transparent"
-                                    Rectangle {
-                                        width: speedSlider.visualPosition * parent.width
-                                        height: parent.height
-                                        radius: 2
-                                        color: theme ? theme.accentColor : "transparent"
-                                    }
-                                }
-                            }
-                            handle: Rectangle {
-                                implicitWidth: 16
-                                implicitHeight: 16
-                                radius: 8
-                                color: theme ? theme.buttonColor : "transparent"
-                                border.width: theme ? theme.borderWidth : 1
-                                border.color: theme ? theme.strokeColor : "transparent"
-                                x: parent.leftPadding + parent.visualPosition * parent.availableWidth - width / 2
-                                y: (parent.height - height) / 2
-                            }
+                            stepSize: 1
                         }
                     }
                 }
@@ -317,7 +262,6 @@ Window {
                 Layout.fillHeight: true
                 model: root.words
                 shaper: root.shaper
-                theme: root.theme
                 queryText: root.kanji ? root.kanji.character : ""
                 prefixOn: false
                 suffixOn: false
@@ -344,7 +288,6 @@ Window {
             Layout.fillWidth: true
             kanji: root.kanji
             info: root.info
-            theme: root.theme
             onKanjiRequested: text => root.openFor(text)
             onHideHoverRequested: dialogHover.hideNow()
             onStripToggled: checked => { root.height += checked ? 70 : -70 }

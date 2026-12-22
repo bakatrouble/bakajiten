@@ -1,46 +1,43 @@
-// Settings window port (SettingsDialog.ui + SettingsDialog):
-// separate modal window, categories on the left, stacked pages on
-// the right, OK/Cancel/Apply. Headed sections divided by 1px
-// separators in the stock style; combos are 1px bordered boxes
-// spanning the row, the scale slider paints a groove/handle pair,
-// and the button row sits under its own divider. Reports-only:
-// Apply stays disabled until something differs; persists on OK
-// and Apply alike; restart notice tracks the scale alone.
+// Settings dialog: modal Shadcn dialog, categories on the left,
+// stacked pages on the right, OK/Cancel/Apply in the footer.
+// Reports-only: Apply stays disabled until something differs;
+// persists on OK and Apply alike; restart notice tracks the
+// scale alone.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Shadcn as Sh
 
-Window {
+Sh.Dialog {
     id: root
     title: "Settings"
     width: 600
-    height: contentCol.implicitHeight + 24
-    minimumWidth: 600
-    minimumHeight: contentCol.implicitHeight + 24
-    modality: Qt.ApplicationModal
+    modal: true
+    showCloseButton: false
     visible: false
-    color: theme ? theme.backgroundPrimary : "white"
     onVisibleChanged: {
         // Live scale/theme previews revert when the dialog closes
         // without saving (OK/Apply persist first via backend.save(),
         // so the revert is a no-op there; Cancel/Esc/[X] restore
         // the applied scale and theme).
-        if (!visible && theme && backend) {
-            theme.fontScale = backend.appliedScale > 0 ? backend.appliedScale : 1.0
+        if (!visible && backend) {
+            Sh.Theme.uiScale = backend.appliedScale > 0 ? backend.appliedScale : 1.0
             backend.theme = backend.appliedTheme
             acceptedSettings()
         }
     }
 
     property var backend
-    property var theme
     signal acceptedSettings()
+
+    readonly property font bodyFont: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
+    readonly property font largeBodyBoldFont: Qt.font({ family: Sh.Theme.fontSans, pointSize: 12 * Sh.Theme.uiScale, bold: true })
 
     function openDialog() {
         backend.reload()
         scaleSlider.value = backend.scale
-        if (theme && backend)
-            theme.fontScale = backend.appliedScale > 0 ? backend.appliedScale : 1.0
+        if (backend)
+            Sh.Theme.uiScale = backend.appliedScale > 0 ? backend.appliedScale : 1.0
         themeCombo.currentIndex = Math.max(0, ["system", "light", "dark"].indexOf(backend.theme))
         readingCombo.currentIndex = Math.max(0, ["kana", "hepburn", "kunrei"].indexOf(backend.reading))
         updatesBox.checked = backend.checkUpdates
@@ -61,13 +58,12 @@ Window {
     ColumnLayout {
         id: contentCol
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 12
+        spacing: Sh.Theme.space3
 
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: theme ? theme.spacingMedium : 16
+            spacing: Sh.Theme.space4
             ListView {
                 id: categoryList
                 Layout.preferredWidth: 160
@@ -77,21 +73,35 @@ Window {
                 model: ["Appearance", "Updates"]
                 currentIndex: 0
                 delegate: ItemDelegate {
+                    id: catDelegate
                     required property var modelData
                     required property int index
                     width: categoryList.width
                     text: modelData
-                    font: theme ? theme.bodyFont : undefined
+                    font: root.bodyFont
+                    hoverEnabled: true
+                    leftPadding: Sh.Theme.space2
+                    rightPadding: Sh.Theme.space2
                     highlighted: categoryList.currentIndex === index
                     onClicked: categoryList.currentIndex = index
+                    background: Rectangle {
+                        radius: Sh.Theme.radiusMd
+                        color: catDelegate.highlighted ? Sh.Theme.primary : (catDelegate.hovered ? Sh.Theme.accent : "transparent")
+                    }
+                    contentItem: Text {
+                        text: catDelegate.text
+                        font: catDelegate.font
+                        color: catDelegate.highlighted ? Sh.Theme.primaryForeground : Sh.Theme.foreground
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                    }
                 }
             }
             Rectangle {
-                // 1px divider between the category list and the page,
-                // like the stock preference panes.
+                // 1px divider between the category list and the page.
                 Layout.fillHeight: true
                 width: 1
-                color: theme ? theme.strokeColor : "gray"
+                color: Sh.Theme.border
             }
             StackLayout {
                 Layout.fillWidth: true
@@ -99,79 +109,45 @@ Window {
                 currentIndex: categoryList.currentIndex
 
                 ColumnLayout {
-                    spacing: theme ? theme.spacingSmall : 8
+                    spacing: Sh.Theme.space2
                     // Section: interface scale (headed sections with
                     // 1px separators, caption/control breathing room).
                     Label {
                         text: "Interface scale"
-                        font: theme ? theme.largeBodyBoldFont : undefined
-                        color: theme ? theme.fontPrimaryColor : "black"
+                        font: root.largeBodyBoldFont
+                        color: Sh.Theme.foreground
                     }
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.topMargin: 2
-                        Layout.bottomMargin: 2
-                        Slider {
+                        Layout.topMargin: Sh.Theme.space0_5
+                        Layout.bottomMargin: Sh.Theme.space0_5
+                        Sh.Slider {
                             id: scaleSlider
                             Layout.fillWidth: true
-                            palette.highlight: theme ? theme.accentColor : undefined
-                            palette.button: theme ? theme.buttonColor : undefined
-                            palette.windowText: theme ? theme.fontSecondaryColor : undefined
                             from: 75
                             to: 200
                             stepSize: 25
-                            snapMode: Slider.SnapAlways
-                            // Stock-style groove with an accent fill plus
-                            // a bordered round handle.
-                            background: Rectangle {
-                                x: scaleSlider.leftPadding
-                                y: scaleSlider.topPadding + scaleSlider.availableHeight / 2 - height / 2
-                                implicitWidth: 200
-                                implicitHeight: 6
-                                width: scaleSlider.availableWidth
-                                height: implicitHeight
-                                radius: 3
-                                color: theme ? theme.backgroundTertiary : "#e0e0e0"
-                                border.width: theme ? theme.borderWidth : 1
-                                border.color: theme ? theme.strokeColor : "gray"
-                                Rectangle {
-                                    width: scaleSlider.visualPosition * parent.width
-                                    height: parent.height
-                                    radius: parent.radius
-                                    color: theme ? theme.accentColor : "orange"
-                                }
-                            }
-                            handle: Rectangle {
-                                x: scaleSlider.leftPadding + scaleSlider.visualPosition * (scaleSlider.availableWidth - width)
-                                y: scaleSlider.topPadding + scaleSlider.availableHeight / 2 - height / 2
-                                implicitWidth: 18
-                                implicitHeight: 18
-                                radius: 9
-                                color: theme ? theme.buttonColor : "lightgray"
-                                border.width: theme ? theme.borderWidth : 1
-                                border.color: theme ? theme.strokeColor : "gray"
-                            }
-                            // Live preview: the dialog (fonts, scaled
-                            // buttons, content-driven minimumHeight)
-                            // follows the slider with no lag; Cancel /
-                            // close reverts via onVisibleChanged, OK /
-                            // Apply persist via backend.save().
+                            snapMode: Sh.Slider.SnapAlways
+                            // Live preview: the dialog (fonts, button
+                            // sizes, content-driven height) follows the
+                            // slider with no lag; Cancel / close reverts
+                            // via onVisibleChanged, OK / Apply persist
+                            // via backend.save().
                             onValueChanged: {
                                 if (value < 75 || value > 200)
                                     return
                                 if (backend)
                                     backend.scale = value
-                                if (theme)
-                                    theme.fontScale = value / 100
+                                Sh.Theme.uiScale = value / 100
                             }
                         }
-                        Label { text: backend ? backend.scale + "%" : "100%"; font: theme ? theme.bodyFont : undefined; color: theme ? theme.fontPrimaryColor : "black" }
+                        Label { text: backend ? backend.scale + "%" : "100%"; font: root.bodyFont; color: Sh.Theme.foreground }
                     }
                     Label {
                         Layout.fillWidth: true
                         text: "Changing the scale restarts the application."
-                        font: theme ? theme.bodyFont : undefined
-                        color: theme ? theme.fontSecondaryColor : "gray"
+                        font: root.bodyFont
+                        color: Sh.Theme.mutedForeground
                         wrapMode: Text.Wrap
                     }
                     Label {
@@ -179,63 +155,30 @@ Window {
                         visible: false
                         Layout.fillWidth: true
                         text: "Restart to apply the new scale."
-                        font: theme ? theme.bodyFont : undefined
-                        color: theme ? theme.fontSecondaryColor : "gray"
+                        font: root.bodyFont
+                        color: Sh.Theme.mutedForeground
                         wrapMode: Text.Wrap
                     }
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.topMargin: 8
-                        Layout.bottomMargin: 8
+                        Layout.topMargin: Sh.Theme.space2
+                        Layout.bottomMargin: Sh.Theme.space2
                         height: 1
-                        color: theme ? theme.strokeColor : "gray"
+                        color: Sh.Theme.border
                     }
                     // Section: theme (light/dark/system, applied live;
                     // no restart needed unlike scale).
                     Label {
                         text: "Theme"
-                        font: theme ? theme.largeBodyBoldFont : undefined
-                        color: theme ? theme.fontPrimaryColor : "black"
+                        font: root.largeBodyBoldFont
+                        color: Sh.Theme.foreground
                     }
-                    ComboBox {
+                    Sh.Select {
                         id: themeCombo
                         Layout.fillWidth: true
-                        Layout.topMargin: 2
-                        Layout.bottomMargin: 2
-                        font: theme ? theme.bodyFont : undefined
+                        Layout.topMargin: Sh.Theme.space0_5
+                        Layout.bottomMargin: Sh.Theme.space0_5
                         model: ["System default", "Light", "Dark"]
-                        palette.button: theme ? theme.textFieldColor : undefined
-                        palette.buttonText: theme ? theme.fontPrimaryColor : undefined
-                        palette.window: theme ? theme.popupColor : undefined
-                        palette.windowText: theme ? theme.fontPrimaryColor : undefined
-                        palette.text: theme ? theme.fontPrimaryColor : undefined
-                        palette.highlight: theme ? theme.accentColor : undefined
-                        palette.highlightedText: theme ? theme.whiteColor : undefined
-                        // 1px bordered box spanning the row.
-                        background: Rectangle {
-                            implicitWidth: 120
-                            implicitHeight: 32
-                            radius: theme ? theme.radius : 3
-                            color: theme ? theme.textFieldColor : "white"
-                            border.width: theme ? theme.borderWidth : 1
-                            border.color: theme ? theme.strokeColor : "gray"
-                        }
-                        contentItem: Text {
-                            leftPadding: 8
-                            rightPadding: themeCombo.indicator.width + 12
-                            text: themeCombo.displayText
-                            font: themeCombo.font
-                            color: theme ? theme.fontPrimaryColor : "black"
-                            verticalAlignment: Text.AlignVCenter
-                            elide: Text.ElideRight
-                        }
-                        indicator: Text {
-                            x: themeCombo.width - width - 8
-                            y: (themeCombo.height - height) / 2
-                            text: "▾"
-                            font: themeCombo.font
-                            color: theme ? theme.fontSecondaryColor : "gray"
-                        }
                         ToolTip.text: "Color theme, applied immediately"
                         ToolTip.visible: hovered
                         // Live preview like the scale slider: Cancel /
@@ -249,75 +192,37 @@ Window {
                     }
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.topMargin: 8
-                        Layout.bottomMargin: 8
+                        Layout.topMargin: Sh.Theme.space2
+                        Layout.bottomMargin: Sh.Theme.space2
                         height: 1
-                        color: theme ? theme.strokeColor : "gray"
+                        color: Sh.Theme.border
                     }
                     // Section: readings.
                     Label {
                         text: "Readings"
-                        font: theme ? theme.largeBodyBoldFont : undefined
-                        color: theme ? theme.fontPrimaryColor : "black"
+                        font: root.largeBodyBoldFont
+                        color: Sh.Theme.foreground
                     }
                     Label {
                         Layout.fillWidth: true
-                        Layout.topMargin: 2
+                        Layout.topMargin: Sh.Theme.space0_5
                         text: "Display script"
-                        font: theme ? theme.bodyFont : undefined
-                        color: theme ? theme.fontSecondaryColor : "gray"
+                        font: root.bodyFont
+                        color: Sh.Theme.mutedForeground
                     }
-                    ComboBox {
+                    Sh.Select {
                         id: readingCombo
                         Layout.fillWidth: true
-                        Layout.topMargin: 2
-                        Layout.bottomMargin: 2
-                        font: theme ? theme.bodyFont : undefined
-                        palette.button: theme ? theme.textFieldColor : undefined
-                        palette.buttonText: theme ? theme.fontPrimaryColor : undefined
-                        palette.window: theme ? theme.popupColor : undefined
-                        palette.windowText: theme ? theme.fontPrimaryColor : undefined
-                        palette.text: theme ? theme.fontPrimaryColor : undefined
-                        palette.highlight: theme ? theme.accentColor : undefined
-                        palette.highlightedText: theme ? theme.whiteColor : undefined
-                        background: Rectangle {
-                            implicitWidth: 120
-                            implicitHeight: 32
-                            radius: theme ? theme.radius : 3
-                            color: theme ? theme.textFieldColor : "white"
-                            border.width: theme ? theme.borderWidth : 1
-                            border.color: theme ? theme.strokeColor : "gray"
-                        }
-                        contentItem: Text {
-                            leftPadding: 8
-                            rightPadding: readingCombo.indicator.width + 12
-                            text: readingCombo.displayText
-                            font: readingCombo.font
-                            color: theme ? theme.fontPrimaryColor : "black"
-                            verticalAlignment: Text.AlignVCenter
-                            elide: Text.ElideRight
-                        }
-                        indicator: Text {
-                            x: readingCombo.width - width - 8
-                            y: (readingCombo.height - height) / 2
-                            text: "▾"
-                            font: readingCombo.font
-                            color: theme ? theme.fontSecondaryColor : "gray"
-                        }
+                        Layout.topMargin: Sh.Theme.space0_5
+                        Layout.bottomMargin: Sh.Theme.space0_5
                         model: ["Kana", "R\u014dmaji (Hepburn)", "Romaji (Kunrei)"]
                     }
                     Item { Layout.fillHeight: true }
                 }
                 ColumnLayout {
-                    CheckBox {
+                    Sh.Checkbox {
                         id: updatesBox
                         text: "Check for updates automatically"
-                        font: theme ? theme.bodyFont : undefined
-                        palette.windowText: theme ? theme.fontPrimaryColor : undefined
-                        palette.buttonText: theme ? theme.fontPrimaryColor : undefined
-                        palette.window: theme ? theme.popupColor : undefined
-                        palette.base: theme ? theme.textFieldColor : undefined
-                        palette.highlight: theme ? theme.accentColor : undefined
                         ToolTip.text: "Check on startup and every hour; uncheck to opt out"
                         ToolTip.visible: hovered
                     }
@@ -325,44 +230,37 @@ Window {
                 }
             }
         }
+    }
 
-        Rectangle {
-            // Button-box divider above OK/Apply/Cancel.
-            Layout.fillWidth: true
-            height: 1
-            color: theme ? theme.strokeColor : "gray"
+    footerContent: RowLayout {
+        spacing: Sh.Theme.space2
+        Item { Layout.fillWidth: true }
+        Sh.Button {
+            variant: Sh.Button.Default
+            text: "✓ OK"
+            implicitWidth: Math.max(132, contentItem.implicitWidth + leftPadding + rightPadding)
+            implicitHeight: 36
+            onClicked: { root.applySettings(); root.visible = false }
         }
-        RowLayout {
-            Layout.fillWidth: true
-            Item { Layout.fillWidth: true }
-            MButton {
-                theme: root.theme
-                text: "✓ OK"
-                primary: true
-                minWidth: theme ? theme.dialogButtonMinWidth : 132
-                buttonHeight: theme ? theme.dialogButtonHeight : 36
-                onClicked: { root.applySettings(); root.visible = false }
-            }
-            MButton {
-                theme: root.theme
-                text: "Apply"
-                minWidth: theme ? theme.dialogButtonMinWidth : 132
-                buttonHeight: theme ? theme.dialogButtonHeight : 36
-                enabled: backend ? backend.dirty : false
-                onClicked: root.applySettings()
-            }
-            MButton {
-                theme: root.theme
-                text: "✕ Cancel"
-                minWidth: theme ? theme.dialogButtonMinWidth : 132
-                buttonHeight: theme ? theme.dialogButtonHeight : 36
-                onClicked: root.visible = false
-            }
+        Sh.Button {
+            variant: Sh.Button.Secondary
+            text: "Apply"
+            implicitWidth: Math.max(132, contentItem.implicitWidth + leftPadding + rightPadding)
+            implicitHeight: 36
+            enabled: backend ? backend.dirty : false
+            onClicked: root.applySettings()
+        }
+        Sh.Button {
+            variant: Sh.Button.Secondary
+            text: "✕ Cancel"
+            implicitWidth: Math.max(132, contentItem.implicitWidth + leftPadding + rightPadding)
+            implicitHeight: 36
+            onClicked: root.visible = false
         }
     }
 
     Component.onCompleted: {
-        scaleSlider.onMoved.connect(() => { if (backend) backend.scale = scaleSlider.value; if (theme) theme.fontScale = scaleSlider.value / 100 })
+        scaleSlider.onMoved.connect(() => { if (backend) backend.scale = scaleSlider.value; Sh.Theme.uiScale = scaleSlider.value / 100 })
         readingCombo.onActivated.connect(i => backend.reading = ["kana", "hepburn", "kunrei"][i])
         updatesBox.onToggled.connect(() => backend.checkUpdates = updatesBox.checked)
     }

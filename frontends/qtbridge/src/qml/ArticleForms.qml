@@ -5,16 +5,16 @@
 // caption and content are separate labels so the hover
 // resolver only sees kanji-bearing text. `host` is the
 // ArticlePane root; `flick` is its article Flickable;
-// `theme` mirrors the host theme. The inner item/label are
+// The inner item/label are
 // aliased as `formsWrap`/`formsLabel` for the pane's
 // segment geometry and hover resolution.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Shadcn as Sh
 
 RowLayout {
     property var host
-    property var theme
     property var flick
     property alias formsWrap: formsItem
     property alias formsLabel: formsText
@@ -22,12 +22,12 @@ RowLayout {
     visible: host.article !== null && host.article.kanji.length > 0
     Layout.fillWidth: true
 
-    FontMetrics { id: bodyFm; font: theme ? theme.bodyFont : undefined }
+    FontMetrics { id: bodyFm; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale}) }
 
     Label {
         text: "Forms:"
-        font: theme ? theme.bodyFont : undefined
-        color: theme ? theme.fontSecondaryColor : undefined
+        font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+        color: Sh.Theme.mutedForeground
     }
     // Substring-selectable forms text (global-range
     // tint slice, body-font measure).
@@ -41,15 +41,15 @@ RowLayout {
             width: host.xForIndex(formsLabel.text, host.localRangeFor("forms", 0).to, bodyFm) - x
             y: 0
             height: parent.height
-            color: theme ? theme.accentColor : "transparent"
+            color: Sh.Theme.primary
             opacity: 0.35
         }
         Label {
             id: formsText
             width: parent.width
             text: host.article ? host.article.kanji.join("、") : ""
-            font: theme ? theme.bodyFont : undefined
-            color: theme ? theme.fontSecondaryColor : undefined
+            font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+            color: Sh.Theme.mutedForeground
             wrapMode: Text.Wrap
         }
         MouseArea {

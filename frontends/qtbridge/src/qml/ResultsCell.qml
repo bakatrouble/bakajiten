@@ -3,9 +3,9 @@
 // wash, drag text selection in the heading/reading columns,
 // meaning-tag tooltips, and double-click kanji/word opening.
 // `host` is the ResultsTable root (model, selection state,
-// tag-tip helpers, kanjiAtGlobal, openKanji/openWord);
-// `theme` mirrors the host theme.
+// tag-tip helpers, kanjiAtGlobal, openKanji/openWord).
 import QtQuick
+import Shadcn as Sh
 
 Item {
     id: cell
@@ -13,15 +13,14 @@ Item {
     required property int column
     required property var model
     property var host
-    property var theme
-    property var shaped: host.shaper.shape_for(model.idx, host.queryText, host.scopeIndex, model.inflection || "", model.matched || "", host.prefixOn, host.suffixOn, host.dark, row === host.currentRow, theme.whiteColor.toString())
+    property var shaped: host.shaper.shape_for(model.idx, host.queryText, host.scopeIndex, model.inflection || "", model.matched || "", host.prefixOn, host.suffixOn, Sh.Theme.dark, row === host.currentRow, Sh.Theme.primaryForeground.toString())
 
     // Gridlines (QTableView parity).
     Rectangle {
         anchors.right: parent.right
         width: 1
         height: parent.height
-        color: theme.strokeColor
+        color: Sh.Theme.border
         opacity: 0.6
         visible: column < 2
     }
@@ -29,18 +28,18 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         height: 1
-        color: theme.strokeColor
+        color: Sh.Theme.border
         opacity: 0.6
     }
     Rectangle {
         anchors.fill: parent
         color: {
             if (row === host.currentRow)
-                return theme.accentColor
+                return Sh.Theme.primary
             if (row === host.hoverRow)
-                return theme.buttonHoverColor
+                return Sh.Theme.muted
             if (model.deinflected)
-                return host.dark ? "#26926BFF" : "#1AA09EEF"
+                return Sh.Theme.dark ? "#26926BFF" : "#1AA09EEF"
             return "transparent"
         }
     }
@@ -66,7 +65,7 @@ Item {
         width: cellText.positionToRectangle(cellText.selectionEnd).x - cellText.positionToRectangle(cellText.selectionStart).x
         y: 0
         height: parent.height
-        color: row === host.currentRow ? theme.whiteColor : theme.accentColor
+        color: row === host.currentRow ? "white" : Sh.Theme.primary
     }
     // Column resize grip (the default delegate's handle is
     // replaced along with the default delegate).
@@ -96,16 +95,18 @@ Item {
         selectByMouse: false
         cursorVisible: false
         activeFocusOnPress: false
-        font: theme.bodyFont
-        color: row === host.currentRow ? theme.whiteColor : theme.fontPrimaryColor
+        font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
+        color: row === host.currentRow ? Sh.Theme.primaryForeground : Sh.Theme.foreground
         // Text-selection fill inverts on the current row
         // (Widgets selectionFill parity): the row fill is
         // already the accent, so a plain accent selection
         // would be invisible there. The visible fill is
         // the full-height overlay rect above; the native
-        // selection paint stays transparent.
+        // selection paint stays transparent. Glyphs use
+        // primaryForeground, readable on both the primary
+        // selection fill and the white inverse fill above.
         selectionColor: "transparent"
-        selectedTextColor: row === host.currentRow ? theme.accentColor : theme.whiteColor
+        selectedTextColor: Sh.Theme.primaryForeground
         textFormat: TextEdit.RichText
         // Single-line cells (Widgets delegate parity):
         // overflow clips, the article pane has the full text.

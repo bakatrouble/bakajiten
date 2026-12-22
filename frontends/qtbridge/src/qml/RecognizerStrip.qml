@@ -4,6 +4,7 @@
 // click-to-accept. Used only by RecognizerPanel.
 import QtQuick
 import QtQuick.Controls
+import Shadcn as Sh
 
 ListView {
     id: root
@@ -14,7 +15,6 @@ ListView {
     // toolbar rhythm); indexAt still resolves (gaps hit no cell).
     spacing: 2
 
-    property var theme
     signal accepted(string text)
     // Press starts selection/drag: the hover card must not trail.
     signal pressed()
@@ -62,7 +62,7 @@ ListView {
 
     onContentXChanged: contentMoved()
 
-    // Plain-Item chips (not MButton): buttons swallow wheel
+    // Plain-Item chips (not a button): buttons swallow wheel
     // events, which kept the strip from wheel-scrolling. The
     // MouseArea below owns press/hover; clicks never take focus
     // (focus-out would drop the field selection the pick must
@@ -83,19 +83,19 @@ ListView {
         }
         Rectangle {
             anchors.fill: parent
-            radius: root.theme.radius
-            border.width: root.theme.borderWidth
-            border.color: root.theme.strokeColor
-            color: chipMouse.pressed ? root.theme.accentColor
-                : chipMouse.containsMouse ? root.theme.buttonHoverColor
-                : root.theme.buttonColor
+            radius: Sh.Theme.radius
+            border.width: 1
+            border.color: Sh.Theme.border
+            color: chipMouse.pressed ? Sh.Theme.primary
+                : chipMouse.containsMouse ? Sh.Theme.accent
+                : Sh.Theme.secondary
         }
         Label {
             id: chipLabel
             anchors.centerIn: parent
             text: cellText
-            font: root.theme.recognizerCandidateFont
-            color: chipMouse.pressed ? root.theme.whiteColor : root.theme.fontPrimaryColor
+            font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: 20 * Sh.Theme.uiScale })
+            color: chipMouse.pressed ? "white" : Sh.Theme.foreground
         }
         MouseArea {
             id: chipMouse

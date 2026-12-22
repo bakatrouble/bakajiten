@@ -5,11 +5,11 @@
 // double-click opens the kanji dialog for the run's first kanji.
 import QtQuick
 import QtQuick.Controls
+import Shadcn as Sh
 
 Column {
     id: root
     property var runs: []
-    property var theme
     property var kanji
     signal linkActivated(string query)
     signal openKanji(string ch)
@@ -51,19 +51,19 @@ Column {
     // Tag runs render small but share the body baseline
     // (RunLabelLayout parity): the top padding compensates the
     // ascent difference so small text sits on the same line.
-    FontMetrics { id: bodyMetrics; font: Qt.font({pointSize: 10 * theme.fontScale}) }
-    FontMetrics { id: smallMetrics; font: Qt.font({pointSize: 8 * theme.fontScale}) }
+    FontMetrics { id: bodyMetrics; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale}) }
+    FontMetrics { id: smallMetrics; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 8 * Sh.Theme.uiScale}) }
 
     function inkColor(ink) {
         if (ink === "dim")
-            return theme.fontSecondaryColor
+            return Sh.Theme.mutedForeground
         if (ink === "green")
-            return theme.dark ? "#81C47F" : "#2E7D32"
+            return Sh.Theme.dark ? "#81C47F" : "#2E7D32"
         if (ink === "red")
-            return theme.dark ? "#E57373" : "#C62828"
+            return Sh.Theme.dark ? "#E57373" : "#C62828"
         if (ink === "link")
-            return theme.linkColor
-        return theme.fontPrimaryColor
+            return Sh.Theme.link
+        return Sh.Theme.foreground
     }
 
     // Sense plain-text index nearest a RunFlow-local point:
@@ -209,13 +209,13 @@ Column {
                         width: parent.xForLocalIndex(Math.min(Array.from(modelData.text).length, root.selTo - parent.partOff)) - x
                         y: 0
                         height: parent.height
-                        color: theme ? theme.accentColor : "transparent"
+                        color: Sh.Theme.primary
                         opacity: 0.35
                     }
                     Label {
                         id: runLabel
                         text: modelData.text
-                        font: Qt.font({pointSize: (modelData.run.small ? 8 : 10) * theme.fontScale, bold: modelData.run.bold, underline: modelData.run.href !== ""})
+                        font: Qt.font({family: Sh.Theme.fontSans, pointSize: (modelData.run.small ? 8 : 10) * Sh.Theme.uiScale, bold: modelData.run.bold, underline: modelData.run.href !== ""})
                         topPadding: modelData.run.small ? Math.max(0, bodyMetrics.ascent - smallMetrics.ascent) : 0
                         color: root.inkColor(modelData.run.ink)
                     }

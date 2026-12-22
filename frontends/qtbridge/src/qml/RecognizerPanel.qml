@@ -8,6 +8,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Effects
+import Shadcn as Sh
 
 Item {
     id: root
@@ -20,7 +21,6 @@ Item {
     property var backend
     property var dict
     property var shaper
-    property var theme
     property var hover
     property alias strip: candidatesList
     signal accepted(string text)
@@ -39,7 +39,7 @@ Item {
     }
 
     function ink() {
-        return theme.fontPrimaryColor.toString()
+        return Sh.Theme.foreground.toString()
     }
 
     function toggleUnder(pos) {
@@ -66,7 +66,7 @@ Item {
     // spill outside the panel at minimum size.
     function minBodyW() {
         // 8px inner padding on each side.
-        return 200 + (theme ? theme.toolButtonBox : 40) + 16
+        return 200 + 40 + 16
     }
     function minBodyH() {
         // 8px inner padding top/bottom (16) + four 8px column gaps
@@ -93,10 +93,10 @@ Item {
         // Clip: at minimum size the contents truncate inside the
         // chrome instead of painting over the window.
         clip: true
-        color: theme.backgroundPrimary
-        border.width: theme.borderWidth
-        border.color: theme.strokeColor
-        radius: theme.radius
+        color: Sh.Theme.background
+        border.width: 1
+        border.color: Sh.Theme.border
+        radius: Sh.Theme.radius
 
         ColumnLayout {
             // Breeze-like inner padding: 8px around the content,
@@ -122,9 +122,9 @@ Item {
                     Layout.minimumWidth: 200
                     Layout.minimumHeight: 200
                     color: "transparent"
-                    border.width: theme.borderWidth
-                    border.color: theme.strokeColor
-                    radius: theme.radius
+                    border.width: 1
+                    border.color: Sh.Theme.border
+                    radius: Sh.Theme.radius
                     clip: true
 
                     HandwritingCanvas {
@@ -145,37 +145,35 @@ Item {
                     // Pinned to exactly one toolbar box: the panel
                     // width is canvas + this column, no gap/overhang.
                     Layout.fillHeight: true
-                    Layout.preferredWidth: theme.toolButtonBox
-                    Layout.minimumWidth: theme.toolButtonBox
-                    Layout.maximumWidth: theme.toolButtonBox
-                    MButton {
-                        theme: root.theme
-                        flat: true
-                        iconSource: root.shaper.icon("close", root.ink())
+                    Layout.preferredWidth: 40
+                    Layout.minimumWidth: 40
+                    Layout.maximumWidth: 40
+                    Sh.Button {
+                        variant: Sh.Button.Ghost
+                        iconName: root.shaper.icon("close", root.ink())
                         ToolTip.text: "Close"
                         ToolTip.visible: hovered
-                        Layout.preferredWidth: theme.toolButtonBox
-                        Layout.preferredHeight: theme.toolButtonBox
-                        Layout.minimumWidth: theme.toolButtonBox
-                        Layout.minimumHeight: theme.toolButtonBox
-                        minWidth: theme.toolButtonBox
-                        buttonHeight: theme.toolButtonBox
+                        implicitWidth: 40
+                        implicitHeight: 40
+                        Layout.preferredWidth: 40
+                        Layout.preferredHeight: 40
+                        Layout.minimumWidth: 40
+                        Layout.minimumHeight: 40
                         onClicked: root.visible = false
                     }
-                    MButton {
-                        theme: root.theme
-                        flat: true
-                        iconSource: root.shaper.icon("grid", root.ink())
+                    Sh.Button {
+                        variant: Sh.Button.Ghost
+                        iconName: root.shaper.icon("grid", root.ink())
                         checkable: true
                         checked: true
                         ToolTip.text: "Grid"
                         ToolTip.visible: hovered
-                        Layout.preferredWidth: theme.toolButtonBox
-                        Layout.preferredHeight: theme.toolButtonBox
-                        Layout.minimumWidth: theme.toolButtonBox
-                        Layout.minimumHeight: theme.toolButtonBox
-                        minWidth: theme.toolButtonBox
-                        buttonHeight: theme.toolButtonBox
+                        implicitWidth: 40
+                        implicitHeight: 40
+                        Layout.preferredWidth: 40
+                        Layout.preferredHeight: 40
+                        Layout.minimumWidth: 40
+                        Layout.minimumHeight: 40
                         onToggled: if (root.backend) root.backend.gridEnabled = checked
                     }
                     Item { Layout.fillHeight: true }
@@ -196,46 +194,43 @@ Item {
                             }
                         }
                     }
-                    MButton {
-                        theme: root.theme
-                        flat: true
-                        iconSource: root.shaper.icon("undo", root.ink())
+                    Sh.Button {
+                        variant: Sh.Button.Ghost
+                        iconName: root.shaper.icon("undo", root.ink())
                         ToolTip.text: "Undo"
                         ToolTip.visible: hovered
-                        Layout.preferredWidth: theme.toolButtonBox
-                        Layout.preferredHeight: theme.toolButtonBox
-                        Layout.minimumWidth: theme.toolButtonBox
-                        Layout.minimumHeight: theme.toolButtonBox
-                        minWidth: theme.toolButtonBox
-                        buttonHeight: theme.toolButtonBox
+                        implicitWidth: 40
+                        implicitHeight: 40
+                        Layout.preferredWidth: 40
+                        Layout.preferredHeight: 40
+                        Layout.minimumWidth: 40
+                        Layout.minimumHeight: 40
                         onClicked: canvas.setStrokes(root.backend.undo())
                     }
-                    MButton {
-                        theme: root.theme
-                        flat: true
-                        iconSource: root.shaper.icon("redo", root.ink())
+                    Sh.Button {
+                        variant: Sh.Button.Ghost
+                        iconName: root.shaper.icon("redo", root.ink())
                         ToolTip.text: "Redo"
                         ToolTip.visible: hovered
-                        Layout.preferredWidth: theme.toolButtonBox
-                        Layout.preferredHeight: theme.toolButtonBox
-                        Layout.minimumWidth: theme.toolButtonBox
-                        Layout.minimumHeight: theme.toolButtonBox
-                        minWidth: theme.toolButtonBox
-                        buttonHeight: theme.toolButtonBox
+                        implicitWidth: 40
+                        implicitHeight: 40
+                        Layout.preferredWidth: 40
+                        Layout.preferredHeight: 40
+                        Layout.minimumWidth: 40
+                        Layout.minimumHeight: 40
                         onClicked: canvas.setStrokes(root.backend.redo())
                     }
-                    MButton {
-                        theme: root.theme
-                        flat: true
-                        iconSource: root.shaper.icon("erase", root.ink())
+                    Sh.Button {
+                        variant: Sh.Button.Ghost
+                        iconName: root.shaper.icon("erase", root.ink())
                         ToolTip.text: "Clear"
                         ToolTip.visible: hovered
-                        Layout.preferredWidth: theme.toolButtonBox
-                        Layout.preferredHeight: theme.toolButtonBox
-                        Layout.minimumWidth: theme.toolButtonBox
-                        Layout.minimumHeight: theme.toolButtonBox
-                        minWidth: theme.toolButtonBox
-                        buttonHeight: theme.toolButtonBox
+                        implicitWidth: 40
+                        implicitHeight: 40
+                        Layout.preferredWidth: 40
+                        Layout.preferredHeight: 40
+                        Layout.minimumWidth: 40
+                        Layout.minimumHeight: 40
                         onClicked: { root.backend.clear(); canvas.clear() }
                     }
                 }
@@ -244,7 +239,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                color: theme.strokeColor
+                color: Sh.Theme.border
             }
 
             RecognizerStrip {
@@ -253,7 +248,6 @@ Item {
                 Layout.preferredHeight: 44
                 Layout.minimumHeight: 44
                 Layout.minimumWidth: 44
-                theme: root.theme
                 model: root.backend
                 onAccepted: text => root.accepted(text)
                 onPressed: if (root.hover) root.hover.hideNow()
@@ -263,7 +257,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                color: theme.strokeColor
+                color: Sh.Theme.border
             }
 
             RowLayout {
@@ -272,20 +266,19 @@ Item {
                 Label {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 40
-                    font: theme.bodyFont
-                    color: theme.fontSecondaryColor
+                    font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
+                    color: Sh.Theme.mutedForeground
                     elide: Text.ElideRight
                     text: root.backend ? root.backend.statusText : ""
                 }
                 // First use fetches Google's Japanese pack (15 MB)
                 // over the network — nothing downloads without a tap.
-                MButton {
-                    theme: root.theme
-                    flat: true
+                Sh.Button {
+                    variant: Sh.Button.Ghost
                     text: "Download"
                     visible: root.backend ? !root.backend.modelReady : false
-                    minWidth: 96
-                    buttonHeight: 30
+                    implicitWidth: 96
+                    implicitHeight: 30
                     ToolTip.text: "Fetch the handwriting model (15 MB)"
                     ToolTip.visible: hovered
                     onClicked: if (root.backend) root.backend.download_model()
@@ -303,7 +296,7 @@ Item {
                         anchors.centerIn: parent
                         text: "◢"
                         font.pixelSize: 12
-                        color: theme.fontSecondaryColor
+                        color: Sh.Theme.mutedForeground
                     }
                     property int startW: 0
                     property int startH: 0

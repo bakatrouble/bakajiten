@@ -2,6 +2,7 @@
 // square cells, click-to-accept. Used by the kanji dialog.
 import QtQuick
 import QtQuick.Controls
+import Shadcn as Sh
 
 ListView {
     id: root
@@ -12,7 +13,6 @@ ListView {
     // toolbar rhythm); indexAt still resolves (gaps hit no cell).
     spacing: 2
 
-    property var theme
     property int cellSize: 44
     signal accepted(string text)
     // Press starts selection/drag: the hover card must not trail.
@@ -61,10 +61,9 @@ ListView {
 
     onContentXChanged: contentMoved()
 
-    delegate: MButton {
+    delegate: Item {
         required property var model
         required property int index
-        theme: root.theme
         width: root.cellSize
         height: root.height
         property string cellText: {
@@ -74,12 +73,30 @@ ListView {
                 return modelData
             return ""
         }
-        text: cellText
-        labelFont: theme.candidateFont
-        ToolTip.text: "score"
-        ToolTip.visible: hovered
-        onPressed: root.pressed()
-        onClicked: root.accepted(cellText)
+        Rectangle {
+            anchors.fill: parent
+            radius: Sh.Theme.radius
+            border.width: 1
+            border.color: Sh.Theme.border
+            color: chipMouse.pressed ? Sh.Theme.primary
+                : chipMouse.containsMouse ? Sh.Theme.accent
+                : Sh.Theme.secondary
+        }
+        Label {
+            anchors.centerIn: parent
+            text: cellText
+            font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: 24 * Sh.Theme.uiScale })
+            color: chipMouse.pressed ? "white" : Sh.Theme.foreground
+        }
+        MouseArea {
+            id: chipMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            ToolTip.text: "score"
+            ToolTip.visible: containsMouse
+            onPressed: root.pressed()
+            onClicked: root.accepted(cellText)
+        }
     }
 
 }

@@ -4,6 +4,7 @@
 // to pen space on submit only. Emits finished strokes after each
 // pen release; accepts whole text to insert.
 import QtQuick
+import Shadcn as Sh
 
 Canvas {
     id: root
@@ -27,7 +28,7 @@ Canvas {
     onPaint: {
         var ctx = getContext("2d")
         // Paper + grid + ink (Audacity tertiary surface roles).
-        ctx.fillStyle = "#23272B"
+        ctx.fillStyle = Sh.Theme.muted.toString()
         ctx.fillRect(0, 0, width, height)
         if (gridEnabled) {
             // Uniform lattice, refit every paint: as many 40px
@@ -38,7 +39,7 @@ Canvas {
             var rows = Math.max(1, Math.floor(height / m))
             var cell = Math.max(1, Math.floor(Math.min(width / cols, height / rows)))
             var ox = (width - cols * cell) / 2, oy = (height - rows * cell) / 2
-            ctx.strokeStyle = "#444A4F"
+            ctx.strokeStyle = Sh.Theme.border.toString()
             ctx.lineWidth = 1
             ctx.beginPath()
             for (var i = 0; i <= cols; i++) {
@@ -51,7 +52,7 @@ Canvas {
             }
             ctx.stroke()
         }
-        ctx.strokeStyle = "#F0F5FA"
+        ctx.strokeStyle = Sh.Theme.foreground.toString()
         ctx.lineWidth = 3
         ctx.lineCap = "round"
         function paintStroke(pts) {
@@ -69,7 +70,7 @@ Canvas {
         for (var i = 0; i < strokes.length; i++)
             paintStroke(strokes[i])
         // Open stroke reads amber (activeStroke parity).
-        ctx.strokeStyle = "#FFC55E"
+        ctx.strokeStyle = Sh.Theme.primary.toString()
         paintStroke(current)
     }
 

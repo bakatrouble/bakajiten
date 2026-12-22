@@ -3,16 +3,15 @@
 // article is shown; the label itself hides when reading ==
 // heading, so the senses below never jump between entries.
 // `host` is the ArticlePane root (global drag selection);
-// `flick` is its article Flickable; `theme` mirrors the host
-// theme. The TextEdit is aliased as `readingLabel` for the
+// `flick` is its article Flickable. The TextEdit is aliased as `readingLabel` for the
 // pane's manual selection drive and hover resolution.
 import QtQuick
 import QtQuick.Layouts
+import Shadcn as Sh
 
 Item {
     id: readWrap
     property var host
-    property var theme
     property var flick
     property alias readingLabel: readingEdit
 
@@ -25,8 +24,8 @@ Item {
         // Reading line parity: hidden when identical to the heading.
         visible: host.article !== null && host.article.reading !== host.article.heading
         text: host.article ? host.article.reading : ""
-        font: theme ? theme.bodyFont : undefined
-        color: theme ? theme.fontPrimaryColor : undefined
+        font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+        color: Sh.Theme.foreground
         opacity: 0.8
         wrapMode: Text.Wrap
         width: parent.width
@@ -40,8 +39,8 @@ Item {
         selectByMouse: false
         cursorVisible: false
         activeFocusOnPress: false
-        selectionColor: theme ? theme.accentColor : undefined
-        selectedTextColor: theme ? theme.whiteColor : undefined
+        selectionColor: Sh.Theme.primary
+        selectedTextColor: "white"
         // Overlay selection drive (copy parity): a drag
         // past threshold feeds the global range (spans
         // blocks; syncReading paints this line);

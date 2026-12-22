@@ -1,7 +1,7 @@
 // One article sense block (extracted from ArticlePane's
 // Repeater delegate): a RunFlow over the sense's runs with
 // the pane's global drag-selection slice. `host` is the
-// ArticlePane root (theme/kanji mirror through it, link and
+// ArticlePane root (kanji mirrors through it, link and
 // kanji signals are re-emitted on it exactly as the inline
 // delegate did); `flick` is the pane's article Flickable, so
 // drag points map into flickable content coords. `glossText`
@@ -18,7 +18,6 @@ RunFlow {
 
     Layout.fillWidth: true
     runs: modelData.runs
-    theme: host.theme
     kanji: host.kanji
     onLinkActivated: query => host.linkRequested(query)
     onOpenKanji: ch => { host.clearSelection(); host.openKanji(ch) }

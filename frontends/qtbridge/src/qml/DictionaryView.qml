@@ -6,6 +6,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Shadcn as Sh
 
 ColumnLayout {
     id: root
@@ -15,7 +16,6 @@ ColumnLayout {
     property var shaper
     property var recog
     property var kanji
-    property var theme
     property var hover
     property alias resultsTable: resultsTable
     property alias articlePane: articlePane
@@ -148,7 +148,7 @@ ColumnLayout {
         return recogButton.mapToGlobal(0, recogButton.height)
     }
     function ink() {
-        return theme.fontPrimaryColor.toString()
+        return Sh.Theme.foreground.toString()
     }
 
     // Toolbar strip paints the bar surface; the window behind it
@@ -158,7 +158,6 @@ ColumnLayout {
         host: root
         dict: root.dict
         shaper: root.shaper
-        theme: root.theme
     }
 
     // Table + article overlay host: the table always owns the
@@ -170,10 +169,10 @@ ColumnLayout {
         // Content margins (Breeze central-widget parity): the
         // table/pane sit inset from the window edges and the
         // toolbar above.
-        Layout.leftMargin: theme.spacingSmall
-        Layout.rightMargin: theme.spacingSmall
-        Layout.topMargin: theme.spacingSmall
-        Layout.bottomMargin: theme.spacingSmall / 2
+        Layout.leftMargin: Sh.Theme.space2
+        Layout.rightMargin: Sh.Theme.space2
+        Layout.topMargin: Sh.Theme.space2
+        Layout.bottomMargin: Sh.Theme.space2 / 2
 
     SplitView {
         anchors.fill: parent
@@ -187,7 +186,6 @@ ColumnLayout {
             Layout.fillHeight: true
             model: root.dict
             shaper: root.shaper
-            theme: root.theme
             queryText: root.dict ? root.dict.query : ""
             prefixOn: root.dict ? root.dict.prefixOn : true
             suffixOn: root.dict ? root.dict.suffixOn : false
@@ -216,7 +214,6 @@ ColumnLayout {
             width: parent.width * 0.4
             z: 10
             visible: hasArticle
-            theme: root.theme
             shaper: root.shaper
             kanji: root.kanji
             onOpenKanji: ch => root.openKanji(ch)
@@ -233,16 +230,16 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: 1
-        color: theme.strokeColor
+        color: Sh.Theme.border
     }
     Label {
         Layout.fillWidth: true
-        Layout.leftMargin: theme.spacingSmall
-        Layout.rightMargin: theme.spacingSmall
+        Layout.leftMargin: Sh.Theme.space2
+        Layout.rightMargin: Sh.Theme.space2
         Layout.topMargin: 4
         Layout.bottomMargin: 4
-        font: theme.bodyFont
-        color: theme.fontSecondaryColor
+        font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+        color: Sh.Theme.mutedForeground
         elide: Text.ElideRight
         text: root.dict ? root.dict.statusText : "Loading dictionaries…"
     }

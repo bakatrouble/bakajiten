@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Effects
+import Shadcn as Sh
 
 Item {
     id: root
@@ -20,7 +21,6 @@ Item {
     signal contentMoved()
     // Close button: DictionaryView clears row + article.
     signal closeRequested()
-    property var theme
     property var kanji
     property var shaper
     property var article: null
@@ -68,7 +68,7 @@ Item {
             }
         }
     }
-    function ink() { return theme.fontPrimaryColor.toString() }
+    function ink() { return Sh.Theme.foreground.toString() }
 
     // Global drag selection spanning blocks (copy parity):
     // one plain-text range over heading/reading/senses/forms
@@ -86,8 +86,8 @@ Item {
     property int dragAnchor: -1
     property var segments: []
     property string plainAll: ""
-    FontMetrics { id: headingFm; font: theme ? theme.headingFont : undefined }
-    FontMetrics { id: bodyFm; font: theme ? theme.bodyFont : undefined }
+    FontMetrics { id: headingFm; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 20 * Sh.Theme.uiScale, bold: true}) }
+    FontMetrics { id: bodyFm; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale}) }
 
     // Nearest boundary index for x in a plain single-font string.
     function indexAtX(text, x, fm) {
@@ -279,10 +279,10 @@ Item {
     Rectangle {
         id: paneBody
         x: 4; y: 4; width: parent.width - 8; height: parent.height - 8
-        color: theme ? theme.backgroundPrimary : "transparent"
-        border.width: theme ? theme.borderWidth : 1
-        border.color: theme ? theme.strokeColor : "transparent"
-        radius: theme ? theme.radius : 0
+        color: Sh.Theme.background
+        border.width: 1
+        border.color: Sh.Theme.border
+        radius: Sh.Theme.radius
         // Hidden by default: chrome only once a row is picked;
         // the card slides (root states) instead of fading.
         visible: root.article !== null
@@ -309,9 +309,9 @@ Item {
                 ColumnLayout {
                     id: articleCol; width: articleFlick.width; spacing: 6
 
-                    ArticleHeading { id: headingComp; host: root; theme: root.theme; flick: articleFlick }
-                    ArticleReading { id: readComp; host: root; theme: root.theme; flick: articleFlick }
-                    ArticleBadges { host: root; theme: root.theme }
+                    ArticleHeading { id: headingComp; host: root; flick: articleFlick }
+                    ArticleReading { id: readComp; host: root; flick: articleFlick }
+                    ArticleBadges { host: root }
                     // Senses render from widget runs (RunLabel
                     // parity) via ArticleSenseBlock delegates.
                     Repeater {
@@ -319,19 +319,18 @@ Item {
                         model: root.article ? root.article.senses : []
                         delegate: ArticleSenseBlock { host: root; flick: articleFlick }
                     }
-                    ArticleForms { id: formsComp; host: root; theme: root.theme; flick: articleFlick }
+                    ArticleForms { id: formsComp; host: root; flick: articleFlick }
                 }
             }
         }
         // Floating close (no header bar): pinned top-right.
-        MButton {
+        Sh.Button {
             anchors.top: parent.top; anchors.right: parent.right
             anchors.topMargin: 8; anchors.rightMargin: 8
-            width: 28; height: 28
-            theme: root.theme
-            iconSource: root.shaper ? root.shaper.icon("close", root.ink()) : null
-            iconSize: 20 // 28px box keeps the 20px glyph
-            minWidth: 28; buttonHeight: 28
+            implicitWidth: 40; implicitHeight: 40
+            variant: Sh.Button.Ghost
+            size: Sh.Button.IconLg
+            iconName: root.shaper ? root.shaper.icon("close", root.ink()) : ""
             ToolTip.text: "Close article"; ToolTip.visible: hovered
             onClicked: root.closeRequested()
         }
@@ -343,8 +342,8 @@ Item {
         opacity: root.hasArticle ? 0 : 1; visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 150 } }
         text: "Select a row to read the article."
-        font: theme ? theme.bodyFont : undefined
-        color: theme ? theme.fontSecondaryColor : undefined
+        font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+        color: Sh.Theme.mutedForeground
         wrapMode: Text.Wrap
     }
 

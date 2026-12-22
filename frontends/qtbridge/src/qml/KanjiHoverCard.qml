@@ -1,27 +1,30 @@
-// Kanji hover card port (KanjiTooltip + KanjiHover): glyph,
-// readings/meanings, ON/Kun, stroke count, grade/JLPT. Shown after
-// a 200 ms hover, dismissed 400 ms after leave.
+// Kanji hover card (KanjiTooltip + KanjiHover): glyph,
+// readings/meanings, ON/Kun, stroke count, grade/JLPT.
 //
-// A real tooltip window (Qt.ToolTip, like Widgets'
-// QToolTip::showText): frameless, focus-free, and allowed to
-// overflow the application window instead of being squeezed
-// inside it like a Popup would be.
+// The surface is a shadcn HoverCard (popover styling, fade/zoom)
+// anchored to a small trigger item the controller positions at
+// the cursor: KanjiHover resolves the character under the point
+// in global coordinates and calls showFor(ch, gx, gy); this card
+// maps the point into its parent and lets HoverCard own the
+// popup. Timing stays with the controller (200 ms show delay,
+// 400 ms grace), so HoverCard's own delay/closeDelay are zeroed
+// — it opens as soon as the (visible) trigger sits under the
+// resting pointer and closes when the controller hides it.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Shadcn as Sh
 
-Window {
+Item {
     id: root
-    flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+    width: 24
+    height: 24
     visible: false
-    color: "transparent"
-    width: 300
-    height: cardCol.implicitHeight + 16
+    z: 1000
 
     property var info: null
     property string glyph: ""
     property var cardBackend
-    property var theme
 
     // Kanji-only filter shared with the controller: kana, latin
     // and digits never open a card, even when the bank holds a
@@ -44,57 +47,59 @@ Window {
             return
         }
         glyph = ch
-        root.x = Math.round(gx + 12)
-        root.y = Math.round(gy + 12)
+        if (parent) {
+            var p = parent.mapFromGlobal(gx, gy)
+            root.x = Math.round(p.x)
+            root.y = Math.round(p.y)
+        }
         visible = true
+        shadcnCard.openCard()
     }
 
     function close() {
+        shadcnCard.closeCard()
         visible = false
     }
 
-    Rectangle {
-        anchors.fill: parent
-        radius: theme ? theme.radius : 3
-        border.width: theme ? theme.borderWidth : 1
-        border.color: theme ? theme.strokeColor : "gray"
-        color: theme ? theme.popupColor : "white"
+    Sh.HoverCard {
+        id: shadcnCard
+        delay: 0
+        closeDelay: 0
+        cardWidth: 300
+        side: Sh.HoverCard.Side.BottomEdge
 
         ColumnLayout {
-            id: cardCol
-            anchors.fill: parent
-            anchors.margins: 8
             spacing: 2
             Label {
                 text: root.glyph
                 font.pointSize: 28
-                color: theme ? theme.fontPrimaryColor : "black"
+                color: Sh.Theme.foreground
             }
             Label {
                 visible: root.info !== null
                 text: root.info ? root.info.meanings.slice(0, 3).join(", ") : ""
-                font: theme ? theme.bodyFont : undefined
-                color: theme ? theme.fontPrimaryColor : "black"
+                font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                color: Sh.Theme.foreground
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
             Label {
                 visible: root.info !== null
                 text: root.info ? ("ON: " + root.info.on.join("、")) : ""
-                font: theme ? theme.bodyFont : undefined
-                color: theme ? theme.fontSecondaryColor : "gray"
+                font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                color: Sh.Theme.mutedForeground
             }
             Label {
                 visible: root.info !== null
                 text: root.info ? ("Kun: " + root.info.kun.join("、")) : ""
-                font: theme ? theme.bodyFont : undefined
-                color: theme ? theme.fontSecondaryColor : "gray"
+                font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                color: Sh.Theme.mutedForeground
             }
             Label {
                 visible: root.info !== null
                 text: root.info ? ("Strokes: " + root.info.strokes + "  Grade: " + (root.info.grade > 0 ? root.info.grade : "-") + "  JLPT: " + (root.info.jlpt > 0 ? root.info.jlpt : "-")) : ""
-                font: theme ? theme.bodyFont : undefined
-                color: theme ? theme.fontSecondaryColor : "gray"
+                font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                color: Sh.Theme.mutedForeground
             }
         }
     }
