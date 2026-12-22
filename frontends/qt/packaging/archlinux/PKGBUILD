@@ -1,31 +1,22 @@
 # Maintainer: bakatrouble <bakatrouble@gmail.com>
 pkgname=bakajiten-git
 _pkgname=bakajiten
-pkgver=0.3.3.r3.ge344b67
+pkgver=0.3.4.r66.g599284d
 pkgrel=1
 pkgdesc='Japanese dictionary with handwriting recognition'
 arch=('x86_64')
 url="https://github.com/bakatrouble/$_pkgname"
-url_qt="https://github.com/bakatrouble/$_pkgname-qt"
 license=('MIT')
 depends=('qt6-base' 'qt6-svg' 'yaml-cpp' 'hicolor-icon-theme' 'noto-fonts-cjk')
 makedepends=('git' 'cmake' 'ninja' 'rust')
 provides=("$_pkgname")
 conflicts=("$_pkgname")
-source=("git+$url.git"
-        "git+$url-qt.git")
-sha256sums=('SKIP' 'SKIP')
+source=("git+$url.git")
+sha256sums=('SKIP')
 
 pkgver() {
-  cd "$_pkgname-qt"
-  git describe --long --tags | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
-}
-
-prepare() {
-    cd $_pkgname
-    git submodule init
-    git submodule set-url -- frontends/qt "$srcdir/$_pkgname-qt"
-    git -c protocol.file.allow=always submodule update frontends/qt
+  cd "$_pkgname"
+  git describe --long --tags --match 'qt-v[0-9]*' | sed 's/^qt-v//;s/\([^-]*-g\)/r\1/;s/-/./g'
 }
 
 build() {
