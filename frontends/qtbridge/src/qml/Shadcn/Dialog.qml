@@ -49,6 +49,11 @@ C.Dialog {
     */
     property bool showCloseButton: true
 
+    // bakajiten patch (see VENDORING.md): set false for
+    // top-level window dialogs, where the window manager's
+    // title bar already shows the title and close button.
+    property bool showHeader: true
+
     /*!
         \qmlproperty bool Dialog::clipContent
         Whether the body clips its content. Defaults to \c true, which keeps overflowing
@@ -132,7 +137,7 @@ C.Dialog {
     // Header: title + description + close button. The header sits outside the body
     // padding, so it carries its own space4 insets.
     header: Item {
-        visible: control.title !== "" || control.description !== "" || control.showCloseButton
+        visible: control.showHeader && (control.title !== "" || control.description !== "" || control.showCloseButton)
         implicitHeight: visible
             ? Math.max(headerCol.implicitHeight, control.showCloseButton ? 24 : 0) + Theme.space4
             : 0

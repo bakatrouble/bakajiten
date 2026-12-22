@@ -271,7 +271,7 @@ ApplicationWindow {
         modal: true
         popupType: Popup.Window
         cornerRadius: 0
-        showCloseButton: true
+        showHeader: false
         anchors.centerIn: parent
         Label { text: "bakajiten — Japanese dictionary (Qt Quick port)." }
     }
@@ -282,7 +282,7 @@ ApplicationWindow {
         modal: true
         popupType: Popup.Window
         cornerRadius: 0
-        showCloseButton: true
+        showHeader: false
         anchors.centerIn: parent
         Label { text: "Built with Qt Quick and Rust." }
     }

@@ -20,7 +20,7 @@ Sh.Dialog {
     popupType: Popup.Window
     anchors.centerIn: parent
     closePolicy: Popup.CloseOnEscape
-    showCloseButton: true
+    showHeader: false
     cornerRadius: 0
     // Surface follows bgColor (Main binds Sh.Theme.background);
     // chrome (radius/ring/shadow) mirrors Shadcn Dialog's own.

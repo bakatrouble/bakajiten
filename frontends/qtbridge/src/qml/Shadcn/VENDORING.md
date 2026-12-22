@@ -35,7 +35,9 @@ that component is unused).
   back to a text glyph in the delegate color.
 - `Dialog.qml`: added a per-dialog `cornerRadius` override
   (-1 = `Theme.radiusXl`); bakajiten dialogs set it to 0 for
-  square corners.
+  square corners. Added `showHeader` (default true); bakajiten
+  window dialogs set it false — the window manager title bar
+  already shows title + close button for top-level windows.
 - `HoverCard.qml`: added `openCard()`/`closeCard()` for
   externally positioned triggers (the kanji hover controller
   places the anchor under a stationary pointer, which its
