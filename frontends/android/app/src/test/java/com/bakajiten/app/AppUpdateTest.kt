@@ -9,6 +9,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -19,9 +21,9 @@ import org.robolectric.annotation.Config
 // parse uses org.json, an Android-framework class.
 
 private const val RELEASE_JSON = """
-{"tag_name":"v0.2.0","body":"Faster startup.","assets":[
-{"name":"bakajiten-android-v0.2.0.apk","browser_download_url":"https://example.invalid/b.apk","size":12345},
-{"name":"bakajiten-android-v0.2.0-debug.apk","browser_download_url":"https://example.invalid/d.apk","size":12347}]}
+[{"tag_name":"android-v0.2.0","body":"Faster startup.","assets":[
+{"name":"bakajiten-android-android-v0.2.0.apk","browser_download_url":"https://example.invalid/b.apk","size":12345},
+{"name":"bakajiten-android-android-v0.2.0-debug.apk","browser_download_url":"https://example.invalid/d.apk","size":12347}]}]
 """
 
 @RunWith(RobolectricTestRunner::class)
@@ -34,6 +36,7 @@ class AppUpdateTest {
 
   @Test fun newerTagIsNewer() {
     assertTrue(isAppNewer("0.1.0", "v0.2.0"))
+    assertTrue(isAppNewer("0.1.0", "android-v0.2.0"))
     assertTrue(isAppNewer("0.1.0", "0.1.10"))
     assertTrue(isAppNewer("0.2", "0.10"))
     assertTrue(isAppNewer("1.0", "1.0.1"))
@@ -57,6 +60,15 @@ class AppUpdateTest {
     assertEquals("bakajiten-android-v0.2.0.apk", matchedAppAsset(names, "v0.2.0"))
   }
 
+  @Test fun monorepoAssetNamesMatchReleaseWorkflow() {
+    val tag = "android-v0.2.0"
+    val signed = "bakajiten-android-android-v0.2.0.apk"
+    val debug = "bakajiten-android-android-v0.2.0-debug.apk"
+    assertEquals(signed, matchedAppAsset(listOf(debug, signed), tag))
+    assertEquals(debug, matchedAppAsset(listOf(debug), tag))
+    assertNull(matchedAppAsset(listOf("bakajiten-android-android-v0.2.0-release-unsigned.apk"), tag))
+  }
+
   @Test fun debugIsFallback() {
     assertEquals(
       "bakajiten-android-v0.2.0-debug.apk",
@@ -74,13 +86,13 @@ class AppUpdateTest {
     val available = result as UpdateCheck.Available
     assertEquals("0.2.0", available.release.version)
     assertEquals("Faster startup.", available.release.notes)
-    assertEquals("bakajiten-android-v0.2.0.apk", available.release.assetName)
+    assertEquals("bakajiten-android-android-v0.2.0.apk", available.release.assetName)
     assertEquals("https://example.invalid/b.apk", available.release.downloadUrl)
     assertEquals(12345, available.release.sizeBytes)
   }
 
   @Test fun checkWithoutApkIsNoArtifact() = runTest {
-    val json = """{"tag_name":"v0.2.0","body":"notes","assets":[{"name":"notes.txt","browser_download_url":"","size":0}]}"""
+    val json = """[{"tag_name":"android-v0.2.0","body":"notes","assets":[{"name":"notes.txt","browser_download_url":"","size":0}]}]"""
     val result = checkAppUpdate({ json }, "0.1.0", null)
     val noArtifact = result as UpdateCheck.NoArtifact
     assertEquals("0.2.0", noArtifact.version)
@@ -105,5 +117,31 @@ class AppUpdateTest {
   @Test fun garbageJsonReportsFailed() = runTest {
     assertTrue(checkAppUpdate({ "not json" }, "0.1.0", null) is UpdateCheck.Failed)
     assertTrue(checkAppUpdate({ "{}" }, "0.1.0", null) is UpdateCheck.Failed)
+  }
+
+  @Test fun selectsHighestStableAndroidReleaseAcrossPages() = runTest {
+    val first = JSONArray().apply {
+      put(JSONObject("""{"tag_name":"qt-v9.0.0","assets":[]}"""))
+      put(JSONObject("""{"tag_name":"android-v0.9.0","prerelease":true,"assets":[]}"""))
+      repeat(98) { put(JSONObject("""{"tag_name":"qt-v1.0.0","assets":[]}""")) }
+    }.toString()
+    val requests = mutableListOf<String>()
+    val result = checkAppUpdate({ url ->
+      requests += url
+      if (requests.size == 1) first else RELEASE_JSON
+    }, "0.1.0", null)
+    assertEquals(2, requests.size)
+    assertTrue(requests.last().endsWith("page=2"))
+    assertEquals("0.2.0", (result as UpdateCheck.Available).release.version)
+  }
+
+  @Test fun rejectsOtherPlatformsAndInvalidTags() = runTest {
+    val releases = """[
+      {"tag_name":"qt-v99.0.0","assets":[]},
+      {"tag_name":"android-v-1.0","assets":[]},
+      {"tag_name":"android-v0.4.0","draft":true,"assets":[]},
+      {"tag_name":"android-v0.5.0","prerelease":true,"assets":[]}
+    ]"""
+    assertTrue(checkAppUpdate({ releases }, "0.1.0", null) is UpdateCheck.Failed)
   }
 }

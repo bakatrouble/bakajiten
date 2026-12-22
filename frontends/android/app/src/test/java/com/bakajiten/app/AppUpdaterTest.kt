@@ -24,8 +24,8 @@ import org.robolectric.annotation.Config
 // under test (production passes nothing and gets Main).
 
 private const val UPDATER_JSON = """
-{"tag_name":"v0.2.0","body":"Notes.","assets":[
-{"name":"bakajiten-android-v0.2.0.apk","browser_download_url":"https://example.invalid/b.apk","size":10}]}
+[{"tag_name":"android-v0.2.0","body":"Notes.","assets":[
+{"name":"bakajiten-android-android-v0.2.0.apk","browser_download_url":"https://example.invalid/b.apk","size":10}]}]
 """
 
 @OptIn(ExperimentalCoroutinesApi::class)

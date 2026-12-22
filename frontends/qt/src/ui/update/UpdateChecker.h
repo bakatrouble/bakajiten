@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QObject>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QString>
 #include <QStringList>
 
@@ -25,6 +27,8 @@ public:
     /// Tag newer than current (`v` prefix tolerated; unparseable
     /// either side reads as not-newer, never as an update).
     static bool isNewer(const QString &current, const QString &tag);
+    /// Highest stable Qt release in a page, or empty when none match.
+    static QJsonObject selectRelease(const QJsonArray &releases);
     /// First asset name matching the artifact kind (`appimage` →
     /// `*.AppImage`, `win64` → `*.exe`), or empty.
     static QString matchedAsset(const QStringList &names, const QString &artifact);
@@ -43,6 +47,9 @@ private slots:
     void onReply();
 
 private:
+    void fetchPage(int page);
     QNetworkAccessManager *network = nullptr;
     bool manual = false;
+    quint64 checkGeneration = 0;
+    QJsonObject bestRelease;
 };

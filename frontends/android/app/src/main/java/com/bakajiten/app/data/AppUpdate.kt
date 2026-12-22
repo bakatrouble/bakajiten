@@ -8,6 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 // Self-update for the sideloaded APK (no Play): GitHub release
@@ -17,10 +18,17 @@ import org.json.JSONObject
 // checks also report up-to-date and failures. Skipped versions
 // (SettingsRepository) suppress even manual checks.
 
-// Latest app release (tags cut here own the Android releases, so
-// this never phones anywhere else).
+// The monorepo publishes releases for multiple frontends.
 const val APP_RELEASES_URL =
-  "https://api.github.com/repos/bakatrouble/bakajiten-android/releases/latest"
+  "https://api.github.com/repos/bakatrouble/bakajiten/releases"
+
+private const val RELEASE_PAGE_SIZE = 100
+
+private fun appVersion(tag: String): String? {
+  if (!tag.startsWith("android-v")) return null
+  val version = tag.removePrefix("android-v")
+  return version.takeIf { numericParts(it) != null }
+}
 
 /** Newer release with a downloadable build for this device. */
 data class AppRelease(
@@ -42,7 +50,7 @@ sealed interface UpdateCheck {
 
 /** Tag newer than current (`v` prefix tolerated; unparseable either side reads as not-newer). */
 fun isAppNewer(current: String, tag: String): Boolean {
-  val stripped = tag.removePrefix("v").removePrefix("V")
+  val stripped = tag.removePrefix("android-v").removePrefix("v").removePrefix("V")
   val have = numericParts(current) ?: return false
   val latest = numericParts(stripped) ?: return false
   val width = maxOf(have.size, latest.size)
@@ -58,7 +66,10 @@ private fun numericParts(version: String): List<Int>? {
   if (version.isEmpty()) return null
   val parts = version.split(".")
   if (parts.isEmpty()) return null
-  return parts.map { it.toIntOrNull() ?: return null }
+  return parts.map { part ->
+    if (part.isEmpty() || part.any { it !in '0'..'9' }) return null
+    part.toIntOrNull() ?: return null
+  }
 }
 
 /**
@@ -80,10 +91,9 @@ fun matchedAppAsset(names: List<String>, tag: String): String? {
   return null
 }
 
-private fun parseRelease(body: String): Triple<String, String, List<Pair<String, Pair<String, Long>>>>? {
-  val release = runCatching { JSONObject(body) }.getOrNull() ?: return null
+private fun parseRelease(release: JSONObject): Triple<String, String, List<Pair<String, Pair<String, Long>>>>? {
   val tag = release.optString("tag_name", "")
-  if (tag.isEmpty()) return null
+  if (appVersion(tag) == null || release.optBoolean("draft") || release.optBoolean("prerelease")) return null
   val notes = release.optString("body", "")
   val assets = release.optJSONArray("assets") ?: return null
   val files = (0 until assets.length()).mapNotNull { i ->
@@ -107,13 +117,26 @@ suspend fun checkAppUpdate(
   skipped: String?,
 ): UpdateCheck {
   val parsed = try {
-    parseRelease(fetch(APP_RELEASES_URL))
+    var page = 1
+    var latest: Triple<String, String, List<Pair<String, Pair<String, Long>>>>? = null
+    do {
+      val releases = JSONArray(fetch("$APP_RELEASES_URL?per_page=$RELEASE_PAGE_SIZE&page=$page"))
+      for (i in 0 until releases.length()) {
+        val candidate = releases.optJSONObject(i)?.let(::parseRelease) ?: continue
+        val previous = latest
+        if (previous == null || isAppNewer(appVersion(previous.first)!!, candidate.first)) {
+          latest = candidate
+        }
+      }
+      page++
+    } while (releases.length() == RELEASE_PAGE_SIZE)
+    latest
   } catch (e: Exception) {
     return UpdateCheck.Failed(e.message ?: "update check failed")
-  } ?: return UpdateCheck.Failed("could not read the app release")
+  } ?: return UpdateCheck.Failed("no Android release found")
   val (tag, notes, assets) = parsed
   if (!isAppNewer(current, tag)) return UpdateCheck.UpToDate
-  val version = tag.removePrefix("v").removePrefix("V")
+  val version = appVersion(tag)!!
   if (skipped == version) return UpdateCheck.Skipped
   val match = matchedAppAsset(assets.map { it.first }, tag)
   if (match == null) return UpdateCheck.NoArtifact(version, notes)

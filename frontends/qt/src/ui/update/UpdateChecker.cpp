@@ -13,7 +13,18 @@
 
 namespace {
 constexpr char releasesUrl[] =
-    "https://api.github.com/repos/bakatrouble/bakajiten-qt/releases/latest";
+    "https://api.github.com/repos/bakatrouble/bakajiten/releases";
+constexpr int pageSize = 100;
+
+QString qtVersion(const QString &tag) {
+    if (!tag.startsWith(QStringLiteral("qt-v"))) {
+        return {};
+    }
+    const QString version = tag.mid(4);
+    qsizetype end = 0;
+    const QVersionNumber parsed = QVersionNumber::fromString(version, &end);
+    return !parsed.isNull() && end == version.size() ? version : QString{};
+}
 } // namespace
 
 UpdateChecker::UpdateChecker(QObject *parent) : QObject(parent) {
@@ -28,21 +39,53 @@ void UpdateChecker::check(bool manual) {
         return;
     }
     this->manual = manual;
-    QNetworkRequest request(QUrl(QString::fromLatin1(releasesUrl)));
+    ++checkGeneration;
+    bestRelease = {};
+    fetchPage(1);
+}
+
+void UpdateChecker::fetchPage(int page) {
+    const QUrl url(QString::fromLatin1(releasesUrl) +
+                   QStringLiteral("?per_page=%1&page=%2").arg(pageSize).arg(page));
+    QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("bakajiten-update-check"));
     request.setRawHeader("Accept", "application/vnd.github+json");
-    connect(network->get(request), &QNetworkReply::finished, this, &UpdateChecker::onReply);
+    auto *reply = network->get(request);
+    reply->setProperty("releasePage", page);
+    reply->setProperty("checkGeneration", QVariant::fromValue(checkGeneration));
+    connect(reply, &QNetworkReply::finished, this, &UpdateChecker::onReply);
 }
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 bool UpdateChecker::isNewer(const QString &current, const QString &tag) {
     QString stripped = tag;
-    if (stripped.startsWith(QLatin1Char('v')) || stripped.startsWith(QLatin1Char('V'))) {
+    if (stripped.startsWith(QStringLiteral("qt-v"))) {
+        stripped = stripped.mid(4);
+    } else if (stripped.startsWith(QLatin1Char('v')) || stripped.startsWith(QLatin1Char('V'))) {
         stripped = stripped.mid(1);
     }
     const QVersionNumber have = QVersionNumber::fromString(current);
-    const QVersionNumber latest = QVersionNumber::fromString(stripped);
-    return !have.isNull() && !latest.isNull() && latest > have;
+    qsizetype end = 0;
+    const QVersionNumber latest = QVersionNumber::fromString(stripped, &end);
+    return !have.isNull() && !latest.isNull() && end == stripped.size() && latest > have;
+}
+
+QJsonObject UpdateChecker::selectRelease(const QJsonArray &releases) {
+    QJsonObject best;
+    for (const QJsonValue value : releases) {
+        const QJsonObject release = value.toObject();
+        const QString tag = release.value(QStringLiteral("tag_name")).toString();
+        const QString version = qtVersion(tag);
+        if (version.isEmpty() || release.value(QStringLiteral("draft")).toBool() ||
+            release.value(QStringLiteral("prerelease")).toBool()) {
+            continue;
+        }
+        if (best.isEmpty() ||
+            isNewer(qtVersion(best.value(QStringLiteral("tag_name")).toString()), tag)) {
+            best = release;
+        }
+    }
+    return best;
 }
 
 QString UpdateChecker::matchedAsset(const QStringList &names, const QString &artifact) {
@@ -79,6 +122,9 @@ void UpdateChecker::onReply() {
         return;
     }
     reply->deleteLater();
+    if (reply->property("checkGeneration").toULongLong() != checkGeneration) {
+        return;
+    }
     if (reply->error() != QNetworkReply::NoError) {
         // Offline, rate-limited, or no TLS in the bundle: only
         // manual checks report it.
@@ -87,7 +133,34 @@ void UpdateChecker::onReply() {
         }
         return;
     }
-    const QJsonObject release = QJsonDocument::fromJson(reply->readAll()).object();
+    const int page = reply->property("releasePage").toInt();
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(reply->readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isArray()) {
+        if (manual) {
+            emit checkFailed(QStringLiteral("Could not read the release list"));
+        }
+        return;
+    }
+    const QJsonArray releases = document.array();
+    const QJsonObject candidate = selectRelease(releases);
+    if (!candidate.isEmpty() &&
+        (bestRelease.isEmpty() ||
+         isNewer(qtVersion(bestRelease.value(QStringLiteral("tag_name")).toString()),
+                 candidate.value(QStringLiteral("tag_name")).toString()))) {
+        bestRelease = candidate;
+    }
+    if (releases.size() == pageSize) {
+        fetchPage(page + 1);
+        return;
+    }
+    const QJsonObject release = bestRelease;
+    if (release.isEmpty()) {
+        if (manual) {
+            emit checkFailed(QStringLiteral("No Qt release found"));
+        }
+        return;
+    }
     const QString tag = release.value(QStringLiteral("tag_name")).toString();
     const QString current = QCoreApplication::applicationVersion();
     if (!isNewer(current, tag)) {
@@ -96,10 +169,7 @@ void UpdateChecker::onReply() {
         }
         return;
     }
-    QString version = tag;
-    if (version.startsWith(QLatin1Char('v')) || version.startsWith(QLatin1Char('V'))) {
-        version = version.mid(1);
-    }
+    const QString version = qtVersion(tag);
     // "Do not notify about this version" survives restarts; even
     // manual checks respect it (uncheck via... checking again never
     // re-arms — the next version notifies fresh).

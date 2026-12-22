@@ -32,6 +32,20 @@ void TestMainWindow::updaterVersionCompare() {
     QVERIFY(!UpdateChecker::isNewer(QStringLiteral(""), QStringLiteral("v0.2.0")));
     QVERIFY(!UpdateChecker::isNewer(QStringLiteral("0.1.0"), QStringLiteral("nightly")));
     QVERIFY(UpdateChecker::isNewer(QStringLiteral("0.1.0"), QStringLiteral("0.10.0")));
+    QVERIFY(UpdateChecker::isNewer(QStringLiteral("0.1.0"), QStringLiteral("qt-v0.2.0")));
+    QVERIFY(!UpdateChecker::isNewer(QStringLiteral("0.1.0"), QStringLiteral("qt-v0.2.0-rc1")));
+    const QJsonArray releases = {
+        QJsonObject{{QStringLiteral("tag_name"), QStringLiteral("android-v9.0.0")}},
+        QJsonObject{{QStringLiteral("tag_name"), QStringLiteral("qt-v0.2.0")}},
+        QJsonObject{{QStringLiteral("tag_name"), QStringLiteral("qt-v0.9.0")},
+                    {QStringLiteral("prerelease"), true}},
+        QJsonObject{{QStringLiteral("tag_name"), QStringLiteral("qt-v0.10.0")}},
+        QJsonObject{{QStringLiteral("tag_name"), QStringLiteral("qt-v0.11.0")},
+                    {QStringLiteral("draft"), true}},
+    };
+    QCOMPARE(UpdateChecker::selectRelease(releases).value(QStringLiteral("tag_name")).toString(),
+             QStringLiteral("qt-v0.10.0"));
+    QVERIFY(UpdateChecker::selectRelease(QJsonArray{}).isEmpty());
 }
 
 void TestMainWindow::updaterAssetMatch() {
