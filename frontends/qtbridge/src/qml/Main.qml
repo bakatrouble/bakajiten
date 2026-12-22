@@ -293,6 +293,11 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        // Pre-shadcn window background (Audacity-derived Theme
+        // surfaces): dark #2C2C2C / light #F8F8F9, kept over the
+        // shadcn defaults (#0a0a0a / #ffffff).
+        Sh.Theme.setToken("background", "#2C2C2C", true)
+        Sh.Theme.setToken("background", "#F8F8F9", false)
         settingsBackend.reload()
         Sh.Theme.uiScale = settingsBackend.appliedScale > 0 ? settingsBackend.appliedScale : 1.0
         dictBackend.submit_search("")
