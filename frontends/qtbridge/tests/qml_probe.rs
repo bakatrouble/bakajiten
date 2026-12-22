@@ -169,6 +169,11 @@ fn check_notes(notes: &HashMap<String, String>) {
             "{key} must be a top-level window popup (Popup.Window=1), notes: {notes:?}"
         );
     }
+    assert_eq!(
+        notes.get("overlayBlur").map(String::as_str),
+        Some("0"),
+        "modal backdrop blur must stay off (unvendored shaders), notes: {notes:?}"
+    );
     for key in ["dictModal", "settingsModal", "aboutModal"] {
         assert_eq!(
             notes.get(key).map(String::as_str),

@@ -5,6 +5,7 @@
 // back. Idle (invisible, timer stopped) in production.
 import QtQuick
 import QtTest
+import Shadcn as Sh
 
 Item {
     id: driver
@@ -140,6 +141,7 @@ Item {
             probe.note("dictWindow", String(dd && dd.popupType))
             probe.note("settingsWindow", String(driver.settingsDialog && driver.settingsDialog.popupType))
             probe.note("aboutWindow", String(driver.aboutDialog && driver.aboutDialog.popupType))
+            probe.note("overlayBlur", String(Sh.Theme.overlayBlur))
             if (dd)
                 dd.visible = false
             Qt.quit()

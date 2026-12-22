@@ -298,6 +298,12 @@ ApplicationWindow {
         // shadcn defaults (#0a0a0a / #ffffff).
         Sh.Theme.setToken("background", "#2C2C2C", true)
         Sh.Theme.setToken("background", "#F8F8F9", false)
+        // The shadcn modal backdrop replaces captured content
+        // with a shader blur; the blur .qsb shaders are not
+        // vendored, so the capture renders nothing and the
+        // hidden original leaves a blank window. Blur off keeps
+        // the plain scrim dim (capture skipped entirely).
+        Sh.Theme.overlayBlur = 0
         settingsBackend.reload()
         Sh.Theme.uiScale = settingsBackend.appliedScale > 0 ? settingsBackend.appliedScale : 1.0
         dictBackend.submit_search("")
