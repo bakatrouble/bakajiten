@@ -1,33 +1,27 @@
-name: Android
+name: Android CI
 
-# The app lives in its own repo (like qt/web own theirs), but the
-# Rust backend stays in bakatrouble/bakajiten: CI checks that repo
-# out underneath and builds the nested layout the Gradle scripts
-# expect (repoRoot resolves to app/../..). Bindings and device .so
-# files always generate from that workspace at build time — nothing
-# generated is ever checked in (same never-drift rule as the other
-# frontends).
+# Builds the Android frontend from the monorepo root. Bindings and
+# device .so files generate at build time; nothing generated is
+# checked in.
 #
-# Tags (v*) cut here own the Android releases, mirroring
-# bakajiten-qt: pushing a tag publishes a GitHub Release with the
-# APKs. A debug APK is always attached (installable); a signed
+# Tags (android-v*) cut Android releases; pushing a tag publishes
+# a GitHub Release with the APKs. A debug APK is always attached (installable); a signed
 # release APK is attached when the ANDROID_KEYSTORE_* secrets are
 # set, otherwise the unsigned release APK is attached as-is.
 
 on:
   push:
     branches: ['**']
-    tags: ['v*']
+    tags: ['android-v*']
+    paths:
+      - 'frontends/android/**'
+      - 'lib/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
   pull_request:
   workflow_dispatch:
-    inputs:
-      backend_ref:
-        description: 'bakatrouble/bakajiten ref for lib/ + the Cargo workspace'
-        default: 'master'
 
 env:
-  BACKEND_REPO: bakatrouble/bakajiten
-  BACKEND_REF: ${{ github.event.inputs.backend_ref || 'master' }}
   NDK_VERSION: 27.0.12077973
   UNIFFI_VERSION: 0.31.2
 
@@ -37,19 +31,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Check out the backend workspace.
+      - name: Check out monorepo.
         uses: actions/checkout@v7
-        with:
-          repository: ${{ env.BACKEND_REPO }}
-          ref: ${{ env.BACKEND_REF }}
-          path: ws
-
-      - name: Check out the app.
-        uses: actions/checkout@v7
-        with:
-          # Nested under the workspace: Gradle resolves repoRoot to
-          # app/../.., i.e. ws/ with lib/ + Cargo.* beside it.
-          path: ws/frontends/android
 
       - name: Set up JDK 17.
         uses: actions/setup-java@v6
@@ -79,7 +62,7 @@ jobs:
       - name: Cache Rust (registry + workspace target).
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: ws
+          workspaces: .
 
       - name: Cache cargo-installed tools.
         id: cargo-bin-cache
@@ -98,7 +81,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Test + build APKs.
-        working-directory: ws/frontends/android
+        working-directory: frontends/android
         # gradle.properties pins org.gradle.java.home to a local
         # path; the CLI flag wins over it so CI uses setup-java's JDK.
         run: >
@@ -112,12 +95,12 @@ jobs:
         with:
           name: apks
           path: |
-            ws/frontends/android/app/build/outputs/apk/debug/app-debug.apk
-            ws/frontends/android/app/build/outputs/apk/release/app-release-unsigned.apk
+            frontends/android/app/build/outputs/apk/debug/app-debug.apk
+            frontends/android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/android-v')
     needs: build
     runs-on: ubuntu-24.04
     permissions:

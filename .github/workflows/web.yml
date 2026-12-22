@@ -1,9 +1,6 @@
-# Build the bakajiten web frontend and publish it to the repo's
-# project page (https://bakatrouble.github.io/bakajiten-web/).
-# The WASM/TypeScript bindings regenerate from the backend
-# workspace, so CI checks out bakatrouble/bakajiten as the layout
-# root and this repo into its frontends/web slot (the same shape
-# local dev uses). Dictionary artifacts ship inside the deploy
+# Build the bakajiten web frontend from the monorepo and publish it to
+# the repo's project page (https://bakatrouble.github.io/bakajiten-web/).
+# The WASM/TypeScript bindings regenerate from the root workspace. Dictionary artifacts ship inside the deploy
 # (fetched from the data release into public/data/, served
 # same-origin at /bakajiten-web/data) — no CORS proxy for
 # dictionaries, nothing vendored into git (only the handwriting
@@ -19,6 +16,11 @@ name: web-pages
 on:
   push:
     branches: [master]
+    paths:
+      - 'frontends/web/**'
+      - 'lib/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
   workflow_dispatch:
   repository_dispatch:
     types: [data-updated]
@@ -33,15 +35,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out backend workspace
+      - name: Check out monorepo
         uses: actions/checkout@v7
-        with:
-          repository: bakatrouble/bakajiten
-          path: main
-      - name: Check out frontend
-        uses: actions/checkout@v7
-        with:
-          path: main/frontends/web
       - name: Rust toolchain (wasm target)
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -49,7 +44,7 @@ jobs:
       - name: Cargo cache (registry, target, installed binaries)
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: main
+          workspaces: .
       - name: Install uniffi-bindgen-js
         run: |
           if ! command -v uniffi-bindgen-js >/dev/null; then
@@ -64,15 +59,15 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: main/frontends/web/pnpm-lock.yaml
+          cache-dependency-path: ./frontends/web/pnpm-lock.yaml
       - name: Build backend WASM artifacts
-        working-directory: main
+        working-directory: .
         run: cargo build --release -p libdict -p librecognizer --target wasm32-unknown-unknown
       - name: Install frontend dependencies
-        working-directory: main/frontends/web
+        working-directory: frontends/web
         run: pnpm install --frozen-lockfile
       - name: Fetch dictionary artifacts
-        working-directory: main/frontends/web
+        working-directory: frontends/web
         run: |
           # Bundle the triggering data release when dispatched from
           # the data repo's pack job, else the current latest. Lands
@@ -84,7 +79,7 @@ jobs:
           echo "data base: ${BAKAJITEN_DATA_BASE:-<latest release>}"
           pnpm fetch-data
       - name: Build frontend
-        working-directory: main/frontends/web
+        working-directory: frontends/web
         run: pnpm build
         env:
           PAGES_BASE: /bakajiten-web/
@@ -94,7 +89,7 @@ jobs:
       - name: Upload pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: main/frontends/web/dist
+          path: frontends/web/dist
 
   deploy:
     needs: build
