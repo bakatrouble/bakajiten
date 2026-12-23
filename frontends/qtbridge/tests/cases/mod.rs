@@ -8,6 +8,7 @@ pub mod search;
 pub mod settings;
 pub mod shape_backend;
 pub mod store;
+pub mod ui_state;
 pub mod update;
 pub mod checksum;
 pub mod unpack;

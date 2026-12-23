@@ -36,6 +36,10 @@ Sh.Dialog {
     signal acceptedSettings
 
     function openDialog() {
+        ui.open_dialog("settings")
+    }
+    // Load the backend values into the controls each time it opens.
+    onAboutToShow: {
         backend.reload()
         scaleSlider.value = backend.scale
         if (backend)
@@ -44,7 +48,6 @@ Sh.Dialog {
         themeCombo.currentIndex = Math.max(0, ["system", "light", "dark"].indexOf(backend.theme))
         readingCombo.currentIndex = Math.max(0, ["kana", "hepburn", "kunrei"].indexOf(backend.reading))
         updatesBox.checked = backend.checkUpdates
-        visible = true
     }
 
     function applySettings() {
@@ -74,7 +77,13 @@ Sh.Dialog {
     cornerRadius: 0
     showHeader: false
     anchors.centerIn: parent
-    visible: false
+    // Visibility is owned by the Rust UiState (single source of truth).
+    property var ui
+    UiDialog {
+        popup: root
+        ui: root.ui
+        name: "settings"
+    }
     onVisibleChanged: {
         // Live theme preview (and released scale) reverts when the dialog closes
         // without saving (OK/Apply persist first via backend.save(),
@@ -93,11 +102,6 @@ Sh.Dialog {
         updatesBox.onToggled.connect(() => {
             return backend.checkUpdates = updatesBox.checked
         })
-    }
-
-    Shortcut {
-        sequences: ["Esc"]
-        onActivated: root.visible = false
     }
 
     ColumnLayout {
@@ -334,7 +338,7 @@ Sh.Dialog {
             text: "✓ OK"
             onClicked: {
                 root.applySettings()
-                root.visible = false
+                ui.close_dialog("settings")
             }
         }
 
@@ -348,7 +352,7 @@ Sh.Dialog {
         Sh.Button {
             variant: Sh.Button.Secondary
             text: "✕ Cancel"
-            onClicked: root.visible = false
+            onClicked: ui.close_dialog("settings")
         }
     }
 }

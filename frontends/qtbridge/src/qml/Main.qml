@@ -85,6 +85,9 @@ ApplicationWindow {
     DataBackend {
         id: dataBackend
     }
+    UiState {
+        id: uiState
+    }
     KanjiBackend {
         id: kanjiBackend
     }
@@ -125,8 +128,8 @@ ApplicationWindow {
         updateChecksEnabled: updateBackend.artifact_enabled()
         onSettingsRequested: settingsDialog.openDialog()
         onDictionariesRequested: dictsDialog.openDialog()
-        onAboutRequested: aboutDialog.open()
-        onAboutQtRequested: aboutQtDialog.open()
+        onAboutRequested: uiState.open_dialog("about")
+        onAboutQtRequested: uiState.open_dialog("aboutQt")
         onCheckUpdatesRequested: updateBackend.check(true)
         onTestReplacementRequested: updateBackend.test_replace()
     }
@@ -198,6 +201,7 @@ ApplicationWindow {
 
     SettingsDialog {
         id: settingsDialog
+        ui: uiState
         objectName: "settingsDialog"
         backend: settingsBackend
         fonts: fontBackend
@@ -209,11 +213,13 @@ ApplicationWindow {
     }
     DictionariesDialog {
         id: dictsDialogObj
+        ui: uiState
         objectName: "dictionariesDialog"
         backend: dataBackend
     }
     KanjiDialog {
         id: kanjiDialog
+        ui: uiState
         objectName: "kanjiDialog"
         kanji: kanjiBackend
         dict: dictBackend
@@ -227,6 +233,11 @@ ApplicationWindow {
     Sh.Dialog {
         id: aboutDialog
         objectName: "aboutDialog"
+        UiDialog {
+            popup: aboutDialog
+            ui: uiState
+            name: "about"
+        }
         title: "About bakajiten"
         modal: true
         popupType: Popup.Window
@@ -268,13 +279,18 @@ ApplicationWindow {
             Sh.Button {
                 variant: Sh.Button.Default
                 text: "OK"
-                onClicked: aboutDialog.close()
+                onClicked: uiState.close_dialog("about")
             }
         }
     }
     Sh.Dialog {
         id: aboutQtDialog
         objectName: "aboutQtDialog"
+        UiDialog {
+            popup: aboutQtDialog
+            ui: uiState
+            name: "aboutQt"
+        }
         title: "About Qt"
         modal: true
         popupType: Popup.Window
@@ -315,7 +331,7 @@ ApplicationWindow {
             Sh.Button {
                 variant: Sh.Button.Default
                 text: "OK"
-                onClicked: aboutQtDialog.close()
+                onClicked: uiState.close_dialog("aboutQt")
             }
         }
     }

@@ -22,6 +22,7 @@ pub mod settings;
 pub mod settings_backend;
 pub mod shape_backend;
 pub mod store;
+pub mod ui_state;
 pub mod update_backend;
 pub mod words_backend;
 
@@ -40,6 +41,7 @@ pub fn prepare_app(app: &mut QApp) {
     app.register::<words_backend::backend::WordsBackend>();
     app.register::<data_backend::backend::DataBackend>();
     app.register::<kanji_backend::backend::KanjiBackend>();
+    app.register::<ui_state::backend::UiState>();
     app.register::<update_backend::backend::UpdateBackend>();
     app.register::<font_backend::backend::FontBackend>();
     app.add_import_path("qrc:/qt/qml");

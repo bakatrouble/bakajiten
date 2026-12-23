@@ -175,7 +175,7 @@ Item {
                 probe.note("partOfScrollX", String(strip.contentX))
             }
             if (dlg)
-                dlg.visible = false
+                dlg.close()
             const dd = driver.dictsDialog
             if (dd)
                 dd.openDialog()
@@ -263,10 +263,10 @@ Item {
                 sd.width = 10
                 probe.note("settingsMinClamp", String(Math.round(sd.width)))
                 probe.note("settingsMinFloor", String(Math.round(sd.contentMinWidth)))
-                sd.visible = false
+                sd.close()
             }
             if (dd)
-                dd.visible = false
+                dd.close()
         }
     }
 }

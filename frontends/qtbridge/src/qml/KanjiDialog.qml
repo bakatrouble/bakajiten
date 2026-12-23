@@ -14,14 +14,11 @@ Sh.Dialog {
     id: root
     // KanjiDialog::setCharacter title (stroke count + radical).
     title: info ? ("Kanji information - Stroke count: " + info.strokes + " Radical: " + (info.radical > 0 ? (info.radical + " (" + info.radicalGlyph + ")") : "-")) : "Kanji"
-    // Minimum width follows the content (diagram/details row
-    // and playback controls) at the UI scale, like the other
-    // dialogs: fonts and button sizes grow with uiScale and
-    // would overflow a fixed 800px width.
+    // Minimum width follows the content (diagram/details row and
+    // playback controls) at the UI scale, like the other dialogs.
     readonly property real contentMinWidth: dialogLayout.implicitWidth + 2 * Sh.Theme.space4
     width: contentMinWidth
-    // A manual resize breaks the width binding; reassert the
-    // floor so the popup cannot collapse below its content.
+    // A manual resize breaks the width binding; reassert the floor.
     onWidthChanged: {
         if (width < contentMinWidth)
             width = contentMinWidth
@@ -29,7 +26,6 @@ Sh.Dialog {
     height: 570
     modal: false
     popupType: Popup.Window
-    closePolicy: Popup.CloseOnEscape
     showHeader: false
     cornerRadius: 0
     // Surface follows bgColor (Main binds Sh.Theme.background);
@@ -63,11 +59,14 @@ Sh.Dialog {
     property var shaper
     property color bgColor: Sh.Theme.background
     signal wordRequested(string text)
-
-    onVisibleChanged: {
-        if (!visible)
-            dialogHover.hideNow()
+    // Visibility is owned by the Rust UiState.
+    property var ui
+    UiDialog {
+        popup: root
+        ui: root.ui
+        name: "kanji"
     }
+    onClosed: dialogHover.hideNow()
 
     property var info: null
 
@@ -81,11 +80,6 @@ Sh.Dialog {
     KanjiHoverCard {
         id: dialogHoverCard
         cardBackend: root.kanji
-    }
-
-    Shortcut {
-        sequences: ["Esc"]
-        onActivated: root.visible = false
     }
 
     function openFor(ch) {
@@ -113,13 +107,11 @@ Sh.Dialog {
             root.x = Math.round((parent.width - width) / 2)
             root.y = Math.round((parent.height - height) / 2)
         }
-        visible = true
+        ui.open_dialog("kanji")
     }
 
-    // Info block (KanjiDialog parity): one rich-text block,
-    // caption run (dim, bold) plus value run per detail row;
-    // rows compiled in Rust (kanji_details), captions mapped
-    // here by key like the C++ switch.
+    // Info block: one rich-text block, caption run (dim, bold) plus
+    // value run per row; rows come from Rust (kanji_details).
     function captionFor(key) {
         switch (key) {
         case "Meaning":

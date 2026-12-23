@@ -12,41 +12,34 @@ import Shadcn as Sh
 Sh.Dialog {
     id: root
     title: "Dictionaries"
-    // Minimum width is exactly the visible footer buttons row
-    // (the widest part): the dialog fits the buttons it shows,
-    // with no reserved space for hidden bulk buttons.
-    readonly property real contentMinWidth: footerRow.implicitWidth + 2 * Sh.Theme.space4
-    width: contentMinWidth
-    // A manual resize breaks the width binding; reassert the
-    // floor so the popup cannot collapse below its content.
-    // The visible guard matters: adjusting width during close
-    // teardown recreates the popup window and re-shows it.
-    onWidthChanged: {
-        if (visible && width < contentMinWidth)
-            width = contentMinWidth
-    }
-    // The popup window is created at open from the current
-    // (possibly pre-polish) width and breaks the binding, so
-    // reassert the floor on open — and whenever the floor
-    // grows after polish/fonts settle (closed popups are not
-    // polished, so the first open reads implicit widths ~0).
-    onOpened: width = contentMinWidth
-    onContentMinWidthChanged: {
-        if (visible && width < contentMinWidth)
-            width = contentMinWidth
-    }
+    // Fixed at the UI scale: resizing while open makes Qt re-show
+    // the popup window right after Close.
+    implicitWidth: 640 * Sh.Theme.uiScale
     height: 440
     modal: true
     popupType: Popup.Window
     cornerRadius: 0
     showHeader: false
     anchors.centerIn: parent
-    visible: false
+    // Visibility is owned by the Rust UiState (single source of truth).
+    property var ui
+    UiDialog {
+        popup: root
+        ui: root.ui
+        name: "dictionaries"
+        escCloses: false
+    }
     // While required files are missing, any close path exits
     // the app instead (the app is unusable without them).
     onClosed: {
         if (backend && backend.requiredMissing)
             Qt.quit()
+    }
+    // Fresh data and manifest on every open (C++ parity): sizes and
+    // stale markers are known without a manual check first.
+    onAboutToShow: {
+        backend.refresh()
+        backend.check_remote()
     }
 
     property var backend
@@ -102,11 +95,7 @@ Sh.Dialog {
     }
 
     function openDialog() {
-        backend.refresh()
-        // Fresh manifest on every open (C++ parity): sizes and
-        // stale markers are known without a manual check first.
-        backend.check_remote()
-        visible = true
+        ui.open_dialog("dictionaries")
     }
 
     function clearCachedFiles() {
@@ -124,7 +113,7 @@ Sh.Dialog {
             if (root.backend && root.backend.requiredMissing)
                 Qt.quit()
             else
-                root.visible = false
+                ui.close_dialog("dictionaries")
         }
     }
 
@@ -324,7 +313,7 @@ Sh.Dialog {
                 if (root.backend && root.backend.requiredMissing)
                     Qt.quit()
                 else
-                    root.visible = false
+                    ui.close_dialog("dictionaries")
             }
         }
     }
