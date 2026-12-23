@@ -10,7 +10,11 @@ import Shadcn as Sh
 Sh.Dialog {
     id: root
     title: "Settings"
-    width: 600
+    // Minimum width follows the content (page + footer buttons):
+    // the scale slider applies live on release, and its wider
+    // fonts/spacing would otherwise squeeze the page and push
+    // the footer buttons out of the fixed 600px design width.
+    width: Math.max(600 * Sh.Theme.uiScale, contentCol.implicitWidth + 2 * Sh.Theme.space4, footerRow.implicitWidth + 2 * Sh.Theme.space4)
     modal: true
     popupType: Popup.Window
     cornerRadius: 0
@@ -74,8 +78,8 @@ Sh.Dialog {
             spacing: Sh.Theme.space4
             ListView {
                 id: categoryList
-                Layout.preferredWidth: 160
-                Layout.maximumWidth: 160
+                Layout.preferredWidth: 160 * Sh.Theme.uiScale
+                Layout.maximumWidth: 160 * Sh.Theme.uiScale
                 Layout.fillHeight: true
                 clip: true
                 model: ["Appearance", "Updates"]
@@ -243,6 +247,7 @@ Sh.Dialog {
     }
 
     footerContent: RowLayout {
+        id: footerRow
         spacing: Sh.Theme.space2
         Item {
             Layout.fillWidth: true

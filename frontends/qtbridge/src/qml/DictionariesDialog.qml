@@ -12,7 +12,10 @@ import Shadcn as Sh
 Sh.Dialog {
     id: root
     title: "Dictionaries"
-    width: 680
+    // Minimum width follows the footer buttons: at higher UI
+    // scales their implicit widths outgrow the fixed 680px
+    // design width and would clip at the right edge.
+    width: Math.max(680 * Sh.Theme.uiScale, footerRow.implicitWidth + 2 * Sh.Theme.space4)
     height: 440
     modal: true
     popupType: Popup.Window
@@ -165,6 +168,7 @@ Sh.Dialog {
     }
 
     footerContent: RowLayout {
+        id: footerRow
         spacing: Sh.Theme.space1_5
         Sh.Button {
             variant: Sh.Button.Secondary

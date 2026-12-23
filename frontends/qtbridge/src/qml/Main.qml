@@ -11,6 +11,11 @@ ApplicationWindow {
     id: root
     width: 1100
     height: 750
+    // Minimum width follows the design width at the UI scale
+    // (dialogs use the same floor): toolbar controls and fonts
+    // grow with uiScale, so a fixed 1100px floor would squeeze
+    // the search row at high scale.
+    minimumWidth: 1100 * Sh.Theme.uiScale
     visible: true
     title: "bakajiten"
     color: Sh.Theme.background
@@ -187,10 +192,13 @@ ApplicationWindow {
         cornerRadius: 0
         showHeader: false
         anchors.centerIn: parent
+        width: Math.max(360 * Sh.Theme.uiScale, aboutLabel.implicitWidth + 2 * Sh.Theme.space4, aboutFooterRow.implicitWidth + 2 * Sh.Theme.space4)
         Label {
+            id: aboutLabel
             text: "bakajiten — Japanese dictionary (Qt Quick port)."
         }
         footerContent: RowLayout {
+            id: aboutFooterRow
             Item {
                 Layout.fillWidth: true
             }
@@ -210,10 +218,13 @@ ApplicationWindow {
         cornerRadius: 0
         showHeader: false
         anchors.centerIn: parent
+        width: Math.max(360 * Sh.Theme.uiScale, aboutQtLabel.implicitWidth + 2 * Sh.Theme.space4, aboutQtFooterRow.implicitWidth + 2 * Sh.Theme.space4)
         Label {
+            id: aboutQtLabel
             text: "Built with Qt Quick and Rust."
         }
         footerContent: RowLayout {
+            id: aboutQtFooterRow
             Item {
                 Layout.fillWidth: true
             }

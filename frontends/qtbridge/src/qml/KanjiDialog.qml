@@ -14,7 +14,11 @@ Sh.Dialog {
     id: root
     // KanjiDialog::setCharacter title (stroke count + radical).
     title: info ? ("Kanji information - Stroke count: " + info.strokes + " Radical: " + (info.radical > 0 ? (info.radical + " (" + info.radicalGlyph + ")") : "-")) : "Kanji"
-    width: 800
+    // Minimum width follows the content (diagram/details row
+    // and playback controls) at the UI scale, like the other
+    // dialogs: fonts and button sizes grow with uiScale and
+    // would overflow a fixed 800px width.
+    width: Math.max(800 * Sh.Theme.uiScale, dialogLayout.implicitWidth + 2 * Sh.Theme.space4)
     height: 570
     modal: false
     popupType: Popup.Window
@@ -230,7 +234,7 @@ Sh.Dialog {
                             objectName: "strokeView"
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            Layout.preferredWidth: 320
+                            Layout.preferredWidth: 320 * Sh.Theme.uiScale
                             Layout.preferredHeight: 320
                             strokes: kanji.strokes
                             speed: speedSlider.value
@@ -241,7 +245,7 @@ Sh.Dialog {
                             // Without a preferred width the flickable
                             // collapses to zero in the row (the stroke
                             // view's preferred width wins everything).
-                            Layout.preferredWidth: 280
+                            Layout.preferredWidth: 280 * Sh.Theme.uiScale
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
                             contentWidth: width
@@ -341,7 +345,7 @@ Sh.Dialog {
                         Sh.Slider {
                             id: speedSlider
                             objectName: "speedSlider"
-                            Layout.preferredWidth: 180
+                            Layout.preferredWidth: 180 * Sh.Theme.uiScale
                             from: 1
                             to: 10
                             value: 5
