@@ -268,6 +268,7 @@ ApplicationWindow {
         modal: true
         popupType: Popup.Window
         cornerRadius: 0
+        enter: Transition {}
         exit: Transition {}
         showHeader: false
         anchors.centerIn: parent
@@ -281,6 +282,7 @@ ApplicationWindow {
         modal: true
         popupType: Popup.Window
         cornerRadius: 0
+        enter: Transition {}
         exit: Transition {}
         showHeader: false
         anchors.centerIn: parent
