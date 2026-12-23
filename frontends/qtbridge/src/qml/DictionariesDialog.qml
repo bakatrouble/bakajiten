@@ -130,7 +130,7 @@ Sh.Dialog {
 
     Connections {
         target: root.backend
-        function onDownloadFailed(message) {
+        function onDownload_failed(message) {
             errorDialog.message = message
             errorDialog.open()
         }
