@@ -89,13 +89,41 @@ ApplicationWindow {
     WordsBackend {
         id: wordsBackend
     }
+    UpdateBackend {
+        id: updateBackend
+    }
+    UpdateDialogs {
+        backend: updateBackend
+    }
+
+    // Automatic update checks (C++ parity): shortly after
+    // startup and hourly, only when the opt-out is off and this
+    // build has an artifact kind. The startup timer is armed in
+    // onCompleted, after settings reload.
+    Timer {
+        id: updateStartupTimer
+        interval: 30000
+        onTriggered: {
+            if (settingsBackend.checkUpdates)
+                updateBackend.check(false)
+        }
+    }
+    Timer {
+        interval: 3600000
+        repeat: true
+        running: updateBackend.artifact_enabled() && settingsBackend.checkUpdates
+        onTriggered: updateBackend.check(false)
+    }
 
     menuBar: AppMenuBar {
         id: appMenuBar
+        updateChecksEnabled: updateBackend.artifact_enabled()
         onSettingsRequested: settingsDialog.openDialog()
         onDictionariesRequested: dictsDialog.openDialog()
         onAboutRequested: aboutDialog.open()
         onAboutQtRequested: aboutQtDialog.open()
+        onCheckUpdatesRequested: updateBackend.check(true)
+        onTestReplacementRequested: updateBackend.test_replace()
     }
 
     // Window-level kanji hover (KanjiHover parity): one shared
@@ -310,6 +338,8 @@ ApplicationWindow {
         // the plain scrim dim (capture skipped entirely).
         Sh.Theme.overlayBlur = 0
         settingsBackend.reload()
+        if (updateBackend.artifact_enabled() && settingsBackend.checkUpdates)
+            updateStartupTimer.start()
         Sh.Theme.uiScale = settingsBackend.appliedScale > 0 ? settingsBackend.appliedScale : 1.0
         dictBackend.submit_search("")
         let w = paletteProbe.palette.window

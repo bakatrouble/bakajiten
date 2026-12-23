@@ -179,13 +179,14 @@ impl Settings {
 }
 
 /// Memorized UI state (separate `state.yaml`, like `MemorizedState`):
-/// fixed results-column widths, 0 when never memorized.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// fixed results-column widths, panel size, skipped update version.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Memorized {
     pub col0: u32,
     pub col1: u32,
     pub panel_w: u32,
     pub panel_h: u32,
+    pub skipped_update_version: String,
 }
 
 impl Default for Memorized {
@@ -195,6 +196,7 @@ impl Default for Memorized {
             col1: 140,
             panel_w: 266,
             panel_h: 300,
+            skipped_update_version: String::new(),
         }
     }
 }
@@ -209,13 +211,20 @@ impl Memorized {
             let Some((key, value)) = line.split_once(':') else {
                 continue;
             };
-            let parsed = value.trim().parse::<u32>().unwrap_or(0);
             match key.trim() {
-                "col0" => out.col0 = parsed.max(40),
-                "col1" => out.col1 = parsed.max(40),
-                "panelW" => out.panel_w = parsed.clamp(200, 1200),
-                "panelH" => out.panel_h = parsed.clamp(200, 1200),
-                _ => {}
+                "skippedUpdateVersion" => {
+                    out.skipped_update_version = value.trim().to_string();
+                }
+                key => {
+                    let parsed = value.trim().parse::<u32>().unwrap_or(0);
+                    match key {
+                        "col0" => out.col0 = parsed.max(40),
+                        "col1" => out.col1 = parsed.max(40),
+                        "panelW" => out.panel_w = parsed.clamp(200, 1200),
+                        "panelH" => out.panel_h = parsed.clamp(200, 1200),
+                        _ => {}
+                    }
+                }
             }
         }
         out
@@ -228,8 +237,8 @@ impl Memorized {
         let _ = std::fs::write(
             memorized_path(),
             format!(
-                "col0: {}\ncol1: {}\npanelW: {}\npanelH: {}\n",
-                self.col0, self.col1, self.panel_w, self.panel_h
+                "col0: {}\ncol1: {}\npanelW: {}\npanelH: {}\nskippedUpdateVersion: {}\n",
+                self.col0, self.col1, self.panel_w, self.panel_h, self.skipped_update_version
             ),
         );
     }
@@ -239,6 +248,13 @@ impl Memorized {
         let mut mem = Self::load();
         mem.panel_w = width.clamp(200, 1200);
         mem.panel_h = height.clamp(200, 1200);
+        mem.save();
+    }
+
+    /// Persist the skipped update version ("do not notify").
+    pub fn save_skipped_update_version(version: &str) {
+        let mut mem = Self::load();
+        mem.skipped_update_version = version.to_string();
         mem.save();
     }
 }

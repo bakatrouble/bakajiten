@@ -13,7 +13,7 @@
 
 use crate::store::{OPTIONAL_FILES, REQUIRED_FILES, data_dir, data_file, display_name};
 
-mod fetch;
+pub(crate) mod fetch;
 mod row;
 mod status;
 

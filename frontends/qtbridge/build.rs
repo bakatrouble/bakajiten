@@ -91,6 +91,11 @@ fn main() {
         "cargo::rustc-env=BAKAJITEN_QT_VERSION={}",
         qmake_query("QT_VERSION").display()
     );
+    // Self-update artifact kind (appimage/win64/…; empty = the
+    // build never checks for updates, like the C++ define).
+    let artifact = std::env::var("BAKAJITEN_UPDATE_ARTIFACT").unwrap_or_default();
+    println!("cargo::rerun-if-env-changed=BAKAJITEN_UPDATE_ARTIFACT");
+    println!("cargo::rustc-env=BAKAJITEN_UPDATE_ARTIFACT={artifact}");
 
     // qmltypes for qmllint (scripts/check-qmllint.sh); no effect
     // on the shipped binary.

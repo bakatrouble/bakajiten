@@ -7,3 +7,4 @@ pub mod search;
 pub mod settings;
 pub mod shape_backend;
 pub mod store;
+pub mod update;

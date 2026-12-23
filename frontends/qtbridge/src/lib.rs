@@ -19,6 +19,7 @@ pub mod settings;
 pub mod settings_backend;
 pub mod shape_backend;
 pub mod store;
+pub mod update_backend;
 pub mod words_backend;
 
 use qtbridge::{QApp, QVariantConvertible};
@@ -37,6 +38,7 @@ pub fn prepare_app(app: &mut QApp) {
     app.register::<words_backend::backend::WordsBackend>();
     app.register::<data_backend::backend::DataBackend>();
     app.register::<kanji_backend::backend::KanjiBackend>();
+    app.register::<update_backend::backend::UpdateBackend>();
     app.add_import_path("qrc:/qt/qml");
     // Parent of the vendored Shadcn module directory (the bundle
     // packs src/qml/** under /qt/qml/bakajiten/qml/).

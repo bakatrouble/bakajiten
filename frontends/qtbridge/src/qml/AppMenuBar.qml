@@ -14,6 +14,12 @@ MenuBar {
     signal dictionariesRequested
     signal aboutRequested
     signal aboutQtRequested
+    signal checkUpdatesRequested
+    signal testReplacementRequested
+
+    // Artifact builds only (C++ parity): unset builds hide the
+    // manual update check instead of a dead menu item.
+    property bool updateChecksEnabled: false
 
     property alias fileMenu: fileMenu
     readonly property font bodyFont: Qt.font({
@@ -172,6 +178,9 @@ MenuBar {
         }
         delegate: MenuItem {
             id: helpItem
+            // QML Action has no visible property: hide the manual
+            // update check at the delegate for unset builds.
+            visible: helpItem.text.indexOf("Updates") === -1 || root.updateChecksEnabled
             implicitHeight: 28 * Sh.Theme.uiScale
             leftPadding: Sh.Theme.space2
             rightPadding: Sh.Theme.space2
@@ -212,6 +221,14 @@ MenuBar {
         Action {
             text: "About &Qt"
             onTriggered: root.aboutQtRequested()
+        }
+        Action {
+            text: "Check for &Updates…"
+            onTriggered: root.checkUpdatesRequested()
+        }
+        Action {
+            text: "Test Update &Replacement…"
+            onTriggered: root.testReplacementRequested()
         }
     }
 }
