@@ -134,7 +134,9 @@ ApplicationWindow {
                     }
                 }
                 background: Rectangle {
-                    radius: Sh.Theme.radiusMd
+                    radius: Math.max(0, Sh.Theme.radiusLg - Sh.Theme.space1 - 1)
+                    border.width: 0
+                    antialiasing: true
                     color: fileItem.highlighted ? Sh.Theme.accent : "transparent"
                 }
             }
@@ -184,7 +186,9 @@ ApplicationWindow {
                     }
                 }
                 background: Rectangle {
-                    radius: Sh.Theme.radiusMd
+                    radius: Math.max(0, Sh.Theme.radiusLg - Sh.Theme.space1 - 1)
+                    border.width: 0
+                    antialiasing: true
                     color: helpItem.highlighted ? Sh.Theme.accent : "transparent"
                 }
             }
