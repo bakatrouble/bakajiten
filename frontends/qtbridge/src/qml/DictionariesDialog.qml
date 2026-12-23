@@ -115,6 +115,7 @@ Sh.Dialog {
                     }
                     Label {
                         Layout.fillWidth: true
+                        Layout.leftMargin: Sh.Theme.space2
                         Layout.topMargin: section === "true" ? 0 : Sh.Theme.space1
                         text: section === "true" ? "Optional" : "Required"
                         font: root.largeBodyBoldFont
