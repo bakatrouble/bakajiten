@@ -44,8 +44,16 @@ Item {
             if (ch !== "")
                 break
         }
-        if (ch === lastChar)
+        if (ch === lastChar) {
+            // Track the latest point within the glyph so the
+            // pending card anchors at the resting position, not
+            // the entry point (bigger article glyphs made the
+            // offset vary by surface). Already-shown cards are
+            // unaffected: showFor only fires from showTimer.
+            if (ch !== "")
+                pendingPos = {x: g.x, y: g.y}
             return
+        }
         // Non-kanji under the cursor (kana/latin/digit in a cell):
         // drop any card at once instead of leaving it up through
         // the grace period while the user hovers non-kanji text.
