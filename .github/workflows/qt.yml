@@ -5,8 +5,8 @@
 # checksum entry).
 #
 # Static Qt comes from the published builder images (Linux, Windows
-# cross-build) or, on macOS, from a prefix built on the runner and
-# cached. Test data comes
+# cross-build). macOS is a separate manual workflow (qt-macos.yml)
+# that adds its archive to the release. Test data comes
 # from the separate data repository's releases (this tree never
 # packs data in CI); archives carry only the binary.
 name: Qt CI
@@ -252,72 +252,6 @@ jobs:
           path: bakajiten-win-x86_64.zip
           retention-days: 7
 
-  macos:
-    name: qtbridge (macOS arm64, static Qt)
-    needs: guard
-    runs-on: macos-26
-    env:
-      PKG: frontends/qtbridge/packaging/static-qt
-      QT_PREFIX: ${{ github.workspace }}/../qt6-static
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Stamp version from tag.
-        run: |
-          VER="${GITHUB_REF_NAME#qt-v}"
-          sed -i.bak "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/qtbridge/Cargo.toml
-          rm -f frontends/qtbridge/Cargo.toml.bak
-
-      - name: Rust toolchain.
-        run: rustup toolchain install stable --profile minimal && rustup default stable
-
-      - name: Build tools.
-        run: brew install cmake ninja
-
-      # Static Qt takes about an hour: cache the install prefix,
-      # keyed on the recipe.
-      - name: Static Qt cache.
-        id: cache-qt
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ${{ env.QT_PREFIX }}
-          key: static-qt-mac-${{ hashFiles('frontends/qtbridge/packaging/static-qt-mac/build-qt.sh') }}
-
-      - name: Build static Qt.
-        if: steps.cache-qt.outputs.cache-hit != 'true'
-        run: frontends/qtbridge/packaging/static-qt-mac/build-qt.sh "$QT_PREFIX"
-
-      - name: Release build.
-        env:
-          QT_STATIC_PREFIX: ${{ env.QT_PREFIX }}
-          QMAKE: ${{ env.QT_PREFIX }}/bin/qmake
-          BAKAJITEN_UPDATE_ARTIFACT: macos-arm64
-          BAKAJITEN_STATIC_LINK_ARGS: ${{ github.workspace }}/target/static/link-args.txt
-          CARGO_PROFILE_RELEASE_LTO: 'true'
-          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
-          CARGO_PROFILE_RELEASE_STRIP: symbols
-        run: |
-          mkdir -p target/static
-          "$PKG/gen-link-args.sh" target/static/link-args.txt "$RUNNER_TEMP/stub"
-          cargo build --release -p bakajiten-qtbridge
-
-      - name: Check no Qt is linked dynamically.
-        run: |
-          otool -L target/release/bakajiten-qtbridge
-          ! otool -L target/release/bakajiten-qtbridge | grep -i 'Qt'
-
-      - name: Package.
-        run: |
-          mkdir dist
-          cp target/release/bakajiten-qtbridge dist/
-          (cd dist && zip -q -9 "../bakajiten-macos-aarch64.zip" bakajiten-qtbridge)
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: dist-macos
-          path: bakajiten-macos-aarch64.zip
-          retention-days: 7
-
   arch:
     name: qtbridge (arch package)
     needs: guard
@@ -354,7 +288,7 @@ jobs:
 
   publish:
     name: Publish release
-    needs: [test, linux, macos, windows, arch]
+    needs: [test, linux, windows, arch]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

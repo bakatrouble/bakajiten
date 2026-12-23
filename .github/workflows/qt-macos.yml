@@ -1,0 +1,93 @@
+# macOS arm64 release archive, built by hand (hosted macOS runners
+# can queue for a long time, so this is not part of the tag run).
+# Run it after qt.yml has published the release for the tag:
+#   gh workflow run qt-macos.yml -f tag=qt-v0.4.0
+# Static Qt is built on the runner and cached.
+name: Qt macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the macOS archive to
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: qtbridge (macOS arm64, static Qt)
+    runs-on: macos-26
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      PKG: frontends/qtbridge/packaging/static-qt
+      QT_PREFIX: ${{ github.workspace }}/../qt6-static
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Stamp version from tag.
+        run: |
+          VER="${TAG#qt-v}"
+          sed -i.bak "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/qtbridge/Cargo.toml
+          rm -f frontends/qtbridge/Cargo.toml.bak
+
+      - name: Rust toolchain.
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Build tools.
+        run: brew install cmake ninja
+
+      # Static Qt takes about an hour: cache the install prefix,
+      # keyed on the recipe.
+      - name: Static Qt cache.
+        id: cache-qt
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.QT_PREFIX }}
+          key: static-qt-mac-${{ hashFiles('frontends/qtbridge/packaging/static-qt-mac/build-qt.sh') }}
+
+      - name: Build static Qt.
+        if: steps.cache-qt.outputs.cache-hit != 'true'
+        run: frontends/qtbridge/packaging/static-qt-mac/build-qt.sh "$QT_PREFIX"
+
+      - name: Release build.
+        env:
+          QT_STATIC_PREFIX: ${{ env.QT_PREFIX }}
+          QMAKE: ${{ env.QT_PREFIX }}/bin/qmake
+          BAKAJITEN_UPDATE_ARTIFACT: macos-arm64
+          BAKAJITEN_STATIC_LINK_ARGS: ${{ github.workspace }}/target/static/link-args.txt
+          CARGO_PROFILE_RELEASE_LTO: 'true'
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+          CARGO_PROFILE_RELEASE_STRIP: symbols
+        run: |
+          mkdir -p target/static
+          "$PKG/gen-link-args.sh" target/static/link-args.txt "$RUNNER_TEMP/stub"
+          cargo build --release -p bakajiten-qtbridge
+
+      - name: Check no Qt is linked dynamically.
+        run: |
+          otool -L target/release/bakajiten-qtbridge
+          ! otool -L target/release/bakajiten-qtbridge | grep -i 'Qt'
+
+      - name: Package.
+        run: |
+          mkdir dist
+          cp target/release/bakajiten-qtbridge dist/
+          (cd dist && zip -q -9 "../bakajiten-macos-aarch64.zip" bakajiten-qtbridge)
+
+      # Add the archive to the tag's release and refresh SHA256SUMS
+      # (the in-app updater needs a checksum entry per asset).
+      - name: Attach to the release.
+        run: |
+          gh release download "$TAG" --pattern SHA256SUMS --dir . --clobber || : > SHA256SUMS
+          grep -v ' bakajiten-macos-aarch64.zip$' SHA256SUMS > SHA256SUMS.new || true
+          shasum -a 256 bakajiten-macos-aarch64.zip >> SHA256SUMS.new
+          mv SHA256SUMS.new SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$TAG" bakajiten-macos-aarch64.zip SHA256SUMS --clobber
