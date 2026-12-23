@@ -90,6 +90,7 @@ fn main() {
     generate_qmltypes(&manifest, &out_dir);
 
     link_static_qt();
+    build_font_shim();
 }
 
 /// Static Qt: the Qt libraries pulled in by qtbridge only carry
@@ -199,4 +200,20 @@ fn bundle_hash(blob: &[u8]) -> u64 {
         hash = hash.wrapping_mul(0x0100_0000_01b3);
     }
     hash
+}
+
+/// Compile `cpp/fontshim.cpp` (QFontDatabase script fallbacks).
+fn build_font_shim() {
+    const MODULES: [&str; 2] = ["Core", "Gui"];
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("cpp/fontshim.cpp");
+    println!("cargo::rerun-if-changed={}", source.display());
+    let qt = qtbridge_build_utils::qt_build::QtInstallation::default();
+    let mut build = cc::Build::new();
+    build.cpp(true).pic(true).file(&source);
+    qt.configure_builder(&mut build);
+    for dir in qt.include_dirs(MODULES, false) {
+        build.include(dir);
+    }
+    build.compile("bakajiten_font_shim");
+    qt.link_modules(MODULES);
 }

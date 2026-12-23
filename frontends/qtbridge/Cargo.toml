@@ -32,6 +32,10 @@ sha2 = "0.11"
 dirs = "6"
 
 [build-dependencies]
+# C++ font-fallback shim (cpp/fontshim.cpp); Qt discovery through
+# the same helper qtbridge itself uses.
+cc = "1"
+qtbridge-build-utils = "=0.4.1"
 syn = { version = "2", features = ["full"] }
 webfont-generator = "0.12"
 

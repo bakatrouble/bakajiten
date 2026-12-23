@@ -148,3 +148,37 @@ pub fn download(spec: &FontSpec, progress: impl FnMut(u64, u64)) -> Result<(), S
     }
     std::fs::rename(&part, &dest).map_err(|e| format!("could not save font: {e}"))
 }
+
+unsafe extern "C" {
+    fn bj_set_script_fallbacks(japanese: *const std::ffi::c_char, hangul: *const std::ffi::c_char);
+}
+
+/// Family lists the shim installs: Japanese scripts fall back to
+/// the selected family; Hangul to Noto Sans KR when installed,
+/// else the selection. Empty selection = no override (system
+/// fallbacks). Pure, for tests.
+pub fn fallback_lists(selected: &str) -> (String, String) {
+    let Some(spec) = find(selected).filter(|f| is_installed(f)) else {
+        return (String::new(), String::new());
+    };
+    let mut hangul = Vec::new();
+    if let Some(kr) = find("noto-sans-kr").filter(|f| is_installed(f)) {
+        hangul.push(kr.family);
+    }
+    if spec.id != "noto-sans-kr" {
+        hangul.push(spec.family);
+    }
+    (spec.family.to_string(), hangul.join("\n"))
+}
+
+/// Install the script fallbacks for `selected` (GUI thread, after
+/// the application exists).
+pub fn apply_fallbacks(selected: &str) {
+    let (ja, hangul) = fallback_lists(selected);
+    let (Ok(ja), Ok(hangul)) = (std::ffi::CString::new(ja), std::ffi::CString::new(hangul)) else {
+        return;
+    };
+    // SAFETY: both pointers are valid NUL-terminated strings for
+    // the call; the shim copies them and touches only Qt statics.
+    unsafe { bj_set_script_fallbacks(ja.as_ptr(), hangul.as_ptr()) };
+}

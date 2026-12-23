@@ -41,12 +41,11 @@ ApplicationWindow {
         source: "qrc:/qt/qml/bakajiten/qml/fonts/bakajiten-icons.ttf"
     }
     // Downloadable fonts (src/fonts.rs): every installed file is
-    // registered so non-selected ones still serve as glyph
-    // fallbacks (e.g. Hangul); the selected family becomes the
-    // Shadcn body font. No selection = system fonts.
+    // registered; Rust installs the selected family as the
+    // app-wide glyph fallback for kana/kanji/Hangul (the UI keeps
+    // its own font). No selection = system fallbacks.
     FontBackend {
         id: fontBackend
-        onSelectedFamilyChanged: root.applyBodyFont()
     }
     Repeater {
         model: fontBackend
@@ -56,15 +55,10 @@ ApplicationWindow {
                 source: model.url
                 onStatusChanged: {
                     if (status === FontLoader.Ready)
-                        root.applyBodyFont()
+                        fontBackend.reapply_fallbacks()
                 }
             }
         }
-    }
-    function applyBodyFont() {
-        // Family names carry spaces (Canvas 2D rejects the
-        // spaceless FontLoader.name).
-        Sh.Theme.fontBodyOverride = fontBackend.selectedFamily
     }
 
     DictionaryBackend {

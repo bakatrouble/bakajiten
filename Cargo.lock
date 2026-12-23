@@ -176,12 +176,14 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 name = "bakajiten-qtbridge"
 version = "0.3.4"
 dependencies = [
+ "cc",
  "dirs",
  "flate2",
  "libdict",
  "librecognizer",
  "memmap2",
  "qtbridge",
+ "qtbridge-build-utils",
  "rkyv",
  "serde",
  "serde_json",

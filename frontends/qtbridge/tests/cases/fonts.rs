@@ -34,3 +34,11 @@ fn find_and_paths() {
     assert!(path_of(spec).starts_with(font_dir()));
     assert!(file_url(spec).starts_with("file:///"));
 }
+
+#[test]
+fn fallback_lists_are_empty_without_an_installed_selection() {
+    assert_eq!(fallback_lists(""), (String::new(), String::new()));
+    assert_eq!(fallback_lists("nope"), (String::new(), String::new()));
+    // Catalog font that is not installed in the test data dir.
+    assert_eq!(fallback_lists("kiwi-maru"), (String::new(), String::new()));
+}

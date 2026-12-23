@@ -117,10 +117,26 @@ pub mod backend {
                 .find(|r| r.selected)
                 .map(|r| r.family.clone())
                 .unwrap_or_default();
+            fonts::apply_fallbacks(
+                self.rows.iter().find(|r| r.selected).map_or("", |r| r.id.as_str()),
+            );
             if family != self.selected_family {
                 self.selected_family = family;
                 self.selected_family_changed();
             }
+        }
+
+        /// Re-install the script fallbacks (QML calls this once a
+        /// `FontLoader` registered its file: Qt resolves fallback
+        /// families lazily, so late registration needs a re-apply).
+        #[qslot]
+        fn reapply_fallbacks(&mut self) {
+            let id = self
+                .rows
+                .iter()
+                .find(|r| r.selected)
+                .map_or(String::new(), |r| r.id.clone());
+            fonts::apply_fallbacks(&id);
         }
 
         /// Persist and apply a selection ("" = system fonts).
