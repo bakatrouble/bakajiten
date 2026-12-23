@@ -51,7 +51,10 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
 - `Dialog.qml`: added a per-dialog `cornerRadius` override
   (-1 = `Theme.radiusXl`); bakajiten dialogs set it to 0 for
   square corners. Enter/exit zoom transitions removed
-  (dialogs appear/disappear instantly). Added `showHeader`
+  (dialogs appear/disappear instantly); the surface
+  MultiEffect shadow is disabled (its padding strip was
+  transparent at the window bottom; toplevel windows get
+  the compositor shadow). Added `showHeader`
   (default true); bakajiten
   window dialogs set it false — the window manager title bar
   already shows title + close button for top-level windows.
