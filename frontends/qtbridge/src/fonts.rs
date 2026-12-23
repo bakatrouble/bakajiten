@@ -158,6 +158,44 @@ unsafe extern "C" {
 /// query), sorted as Qt returns them. GUI thread, after the
 /// application exists.
 pub fn japanese_families() -> Vec<String> {
+    collapse_faces(raw_japanese_families())
+}
+
+/// Words that name a weight/width/slant, not a different family.
+const STYLE_WORDS: &[&str] = &[
+    "thin", "hairline", "extralight", "ultralight", "light", "demilight", "semilight",
+    "regular", "book", "normal", "medium", "semibold", "demibold", "bold", "extrabold",
+    "ultrabold", "heavy", "black", "italic", "oblique", "condensed", "narrow", "semi", "demi",
+    "extra", "ultra",
+];
+
+/// Drop family names that are another listed family plus only style
+/// words ("Noto Sans CJK JP Black" under "Noto Sans CJK JP"): Qt
+/// lists each weight as a family of its own. Order is preserved.
+pub fn collapse_faces(names: Vec<String>) -> Vec<String> {
+    let bases: std::collections::HashSet<&str> = names.iter().map(String::as_str).collect();
+    let is_face = |name: &str| {
+        // Strip trailing style words one at a time; a face when the
+        // remaining prefix is itself a listed family.
+        let mut end = name.len();
+        let mut stripped = false;
+        while let Some(space) = name[..end].rfind(' ') {
+            let word = name[space + 1..end].to_lowercase();
+            if !STYLE_WORDS.contains(&word.as_str()) {
+                break;
+            }
+            end = space;
+            stripped = true;
+            if bases.contains(&name[..end]) {
+                return true;
+            }
+        }
+        stripped && bases.contains(&name[..end])
+    };
+    names.iter().filter(|n| !is_face(n)).cloned().collect()
+}
+
+fn raw_japanese_families() -> Vec<String> {
     // SAFETY: a null buffer asks for the length only.
     let need = unsafe { bj_japanese_families(std::ptr::null_mut(), 0) };
     let mut buf = vec![0u8; need];

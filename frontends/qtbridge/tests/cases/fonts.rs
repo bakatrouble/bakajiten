@@ -52,3 +52,35 @@ fn system_selection_feeds_both_fallback_lists() {
     assert_eq!(fallback_lists("system:  "), (String::new(), String::new()));
     assert_eq!(fallback_lists(SYSTEM_PREFIX), (String::new(), String::new()));
 }
+
+#[test]
+fn collapse_faces_keeps_one_entry_per_family() {
+    let names = [
+        "Noto Sans CJK HK",
+        "Noto Sans CJK HK Black",
+        "Noto Sans CJK JP",
+        "Noto Sans CJK JP Black",
+        "Noto Sans CJK JP Semi Light",
+        "Noto Sans CJK JP DemiLight",
+        "Noto Sans Mono CJK JP",
+        "Kosugi Maru",
+        "Zen Maru Gothic",
+        "Zen Maru Gothic Bold",
+        "Source Han Sans Heavy",
+    ]
+    .map(String::from)
+    .to_vec();
+    let kept = collapse_faces(names);
+    assert_eq!(
+        kept,
+        [
+            "Noto Sans CJK HK",
+            "Noto Sans CJK JP",
+            "Noto Sans Mono CJK JP",
+            "Kosugi Maru",
+            "Zen Maru Gothic",
+            // No base family listed: a lone "Heavy" face stays.
+            "Source Han Sans Heavy",
+        ]
+    );
+}
