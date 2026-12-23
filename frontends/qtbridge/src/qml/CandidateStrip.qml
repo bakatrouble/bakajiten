@@ -1,6 +1,7 @@
-// Shared horizontal candidate strip: click-to-accept,
-// content-width cells. Used by the kanji dialog strips and
-// the recognizer panel.
+// Shared horizontal candidate strip: click-to-accept cells.
+// Fixed square cells (cellSize) by default (kanji dialog
+// strips); content-width cells when fixedCellSize is false
+// (recognizer panel candidates).
 import QtQuick
 import QtQuick.Controls
 import Shadcn as Sh
@@ -14,6 +15,8 @@ ListView {
     // toolbar rhythm); indexAt still resolves (gaps hit no cell).
     spacing: 2
 
+    property int cellSize: 44
+    property bool fixedCellSize: true
     signal accepted(string text)
     // Press starts selection/drag: the hover card must not trail.
     signal pressed
@@ -70,14 +73,15 @@ ListView {
 
     onContentXChanged: contentMoved()
 
-    // Vertical wheel scrolls horizontally, directly: no
-    // momentum (stops with the wheel, high-res deltas move
-    // proportionally little and often).
+    // Vertical wheel scrolls horizontally via Flickable.flick
+    // at absolute velocity (dy * 5): each event flings a
+    // bounded distance like the table's native wheel scroll,
+    // no accumulated momentum. Hi-res small deltas give small
+    // velocities that still move while events stream.
     function scrollByWheel(dy) {
         if (dy === 0)
             return false
-        let maxX = Math.max(0, contentWidth - width)
-        contentX = Math.max(0, Math.min(maxX, contentX - dy * 0.5))
+        flick(dy * 5, 0)
         return true
     }
 
@@ -98,7 +102,7 @@ ListView {
         required property var model
         required property var modelData
         required property int index
-        width: Math.max(22, chipLabel.implicitWidth + 24)
+        width: root.fixedCellSize ? root.cellSize : Math.max(22, chipLabel.implicitWidth + 24)
         height: root.height
         property string cellText: {
             if (model !== undefined && model !== null && model.text !== undefined)
@@ -120,7 +124,7 @@ ListView {
             text: cellText
             font: Qt.font({
                 family: Sh.Theme.fontSans,
-                pixelSize: 24 * Sh.Theme.uiScale
+                pixelSize: (root.fixedCellSize ? 24 : 20) * Sh.Theme.uiScale
             })
             color: chipMouse.pressed ? "white" : Sh.Theme.foreground
         }

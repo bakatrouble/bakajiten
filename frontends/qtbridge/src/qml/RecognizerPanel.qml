@@ -272,6 +272,7 @@ Item {
 
             CandidateStrip {
                 id: candidatesList
+                fixedCellSize: false
                 Layout.fillWidth: true
                 Layout.preferredHeight: 44
                 Layout.minimumHeight: 44
