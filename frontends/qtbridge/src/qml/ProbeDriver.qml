@@ -116,8 +116,7 @@ Item {
         } else if (phase === 17) {
             probe.note("hoverChar", driver.hoverCard.info ? driver.hoverCard.info.character : "")
             probe.note("hoverVisible", String(driver.hoverCard.visible))
-            const hc = driver.hoverCard.children.length > 0 ? driver.hoverCard.children[0] : null
-            probe.note("hoverOpened", hc ? String(hc.opened) : "nochild")
+            probe.note("hoverSized", String(driver.hoverCard.visible && driver.hoverCard.width > 0 && driver.hoverCard.height > 0))
             driver.hoverCard.close()
         } else if (phase === 18) {
             const cell = findCell(findByName(table, "resultsTableView"), 9, 0)
