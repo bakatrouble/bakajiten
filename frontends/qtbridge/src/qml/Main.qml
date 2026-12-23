@@ -47,6 +47,12 @@ ApplicationWindow {
     FontBackend {
         id: fontBackend
     }
+    // Primary (Latin) UI family; empty keeps the theme default.
+    Binding {
+        target: Sh.Theme
+        property: "fontBodyOverride"
+        value: fontBackend.latinFamily
+    }
     Repeater {
         model: fontBackend
         delegate: Item {

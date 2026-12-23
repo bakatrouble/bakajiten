@@ -36,6 +36,7 @@ pub mod backend {
         rows: Vec<FontRow>,
         selected_family: String,
         system_family: String,
+        latin_family: String,
         info_text: String,
     }
 
@@ -69,6 +70,8 @@ pub mod backend {
         );
         // Family picked from the system fonts ("" = none).
         qproperty!("systemFamily", Member = system_family, Notify = system_family_changed);
+        // Primary (Latin) UI family ("" = built-in default).
+        qproperty!("latinFamily", Member = latin_family, Notify = latin_family_changed);
         qproperty!("infoText", Member = info_text, Notify = info_text_changed);
 
         #[qsignal]
@@ -76,6 +79,9 @@ pub mod backend {
 
         #[qsignal]
         fn system_family_changed(&mut self);
+
+        #[qsignal]
+        fn latin_family_changed(&mut self);
 
         #[qsignal]
         fn info_text_changed(&mut self);
@@ -144,6 +150,11 @@ pub mod backend {
                 self.system_family = system;
                 self.system_family_changed();
             }
+            let latin = Settings::load().latin_font;
+            if latin != self.latin_family {
+                self.latin_family = latin;
+                self.latin_family_changed();
+            }
             if family != self.selected_family {
                 self.selected_family = family;
                 self.selected_family_changed();
@@ -183,6 +194,21 @@ pub mod backend {
         #[qslot]
         fn japanese_families(&self) -> Vec<String> {
             fonts::japanese_families()
+        }
+
+        /// Every installed family, for the primary-font picker.
+        #[qslot]
+        fn all_families(&self) -> Vec<String> {
+            fonts::all_families()
+        }
+
+        /// Persist the primary (Latin) UI family ("" = default).
+        #[qslot]
+        fn select_latin(&mut self, family: String) {
+            let mut stored = Settings::load();
+            stored.latin_font = family.trim().to_string();
+            stored.save();
+            self.refresh();
         }
 
         /// Pick an installed system family ("" = none).

@@ -152,6 +152,12 @@ pub fn download(spec: &FontSpec, progress: impl FnMut(u64, u64)) -> Result<(), S
 unsafe extern "C" {
     fn bj_set_script_fallbacks(japanese: *const std::ffi::c_char, hangul: *const std::ffi::c_char);
     fn bj_japanese_families(buf: *mut std::ffi::c_char, cap: usize) -> usize;
+    fn bj_all_families(buf: *mut std::ffi::c_char, cap: usize) -> usize;
+}
+
+/// Every installed family, per-weight names collapsed.
+pub fn all_families() -> Vec<String> {
+    collapse_faces(read_list(bj_all_families))
 }
 
 /// Installed font families covering Japanese (Qt's writing-system
@@ -196,12 +202,17 @@ pub fn collapse_faces(names: Vec<String>) -> Vec<String> {
 }
 
 fn raw_japanese_families() -> Vec<String> {
+    read_list(bj_japanese_families)
+}
+
+/// Run a shim list query (null buffer = length, then fill).
+fn read_list(query: unsafe extern "C" fn(*mut std::ffi::c_char, usize) -> usize) -> Vec<String> {
     // SAFETY: a null buffer asks for the length only.
-    let need = unsafe { bj_japanese_families(std::ptr::null_mut(), 0) };
+    let need = unsafe { query(std::ptr::null_mut(), 0) };
     let mut buf = vec![0u8; need];
     // SAFETY: `buf` is writable for `need` bytes; the shim writes at
     // most `cap` bytes.
-    let got = unsafe { bj_japanese_families(buf.as_mut_ptr().cast(), need) };
+    let got = unsafe { query(buf.as_mut_ptr().cast(), need) };
     buf.truncate(got.min(need));
     String::from_utf8_lossy(&buf)
         .lines()

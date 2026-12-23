@@ -21,6 +21,13 @@ QStringList families(const char *newlineSeparated) {
     return text.isEmpty() ? QStringList() : text.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
 }
 
+size_t writeList(const QStringList &list, char *buf, size_t cap) {
+    const QByteArray out = list.join(QLatin1Char('\n')).toUtf8();
+    if (buf && cap >= size_t(out.size()))
+        std::memcpy(buf, out.constData(), size_t(out.size()));
+    return size_t(out.size());
+}
+
 } // namespace
 
 extern "C" {
@@ -38,10 +45,12 @@ size_t bj_japanese_families(char *buf, size_t cap) {
         if (metrics.inFontUcs4(0x3042) && metrics.inFontUcs4(0x30A2) && metrics.inFontUcs4(0x65E5))
             covering.append(family);
     }
-    const QByteArray out = covering.join(QLatin1Char('\n')).toUtf8();
-    if (buf && cap >= size_t(out.size()))
-        std::memcpy(buf, out.constData(), size_t(out.size()));
-    return size_t(out.size());
+    return writeList(covering, buf, cap);
+}
+
+// Every installed family (same buffer protocol).
+size_t bj_all_families(char *buf, size_t cap) {
+    return writeList(QFontDatabase::families(), buf, cap);
 }
 
 // `japanese` and `hangul` are UTF-8, newline-separated family lists

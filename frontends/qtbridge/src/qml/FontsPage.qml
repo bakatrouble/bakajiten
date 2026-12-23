@@ -29,6 +29,8 @@ ColumnLayout {
 
     // Combobox rows: "System default" + Japanese-capable families.
     property var families: []
+    // Primary-font rows: "Default" + every installed family.
+    property var latinFamilies: []
 
     function reloadFamilies() {
         let rows = [
@@ -45,6 +47,20 @@ ColumnLayout {
                 })
         }
         families = rows
+        let all = [
+            {
+                "value": "",
+                "label": "Default"
+            }
+        ]
+        if (fonts) {
+            for (const f of fonts.all_families())
+                all.push({
+                    "value": f,
+                    "label": f
+                })
+        }
+        latinFamilies = all
     }
 
     // The set changes when a font is downloaded or removed.
@@ -62,14 +78,38 @@ ColumnLayout {
     // downloadable list scrolls.
     Label {
         Layout.fillWidth: true
-        text: root.fonts ? root.fonts.infoText || "Used for kana, kanji and Hangul only; the interface keeps its own font." : ""
+        text: root.fonts ? root.fonts.infoText || "The primary font is the interface and Latin text; the system and downloadable fonts below fill in kana, kanji and Hangul." : ""
         font: root.bodyFont
         color: Sh.Theme.mutedForeground
         wrapMode: Text.Wrap
     }
 
     Label {
-        text: "System font"
+        text: "Primary font"
+        font: root.bodyBoldFont
+        color: Sh.Theme.foreground
+    }
+
+    Sh.Combobox {
+        Layout.fillWidth: true
+        placeholder: "Default"
+        emptyText: "No matching font"
+        model: root.latinFamilies
+        currentValue: root.fonts ? root.fonts.latinFamily : ""
+        onActivated: value => root.fonts.select_latin(value)
+
+        // Rows draw the family name in the family itself.
+        labelDelegate: Text {
+            text: parent.label
+            font.family: parent.value !== "" ? parent.value : Qt.application.font.family
+            font.pointSize: 11 * Sh.Theme.uiScale
+            color: parent.highlighted ? Sh.Theme.accentForeground : Sh.Theme.foreground
+            elide: Text.ElideRight
+        }
+    }
+
+    Label {
+        text: "System font (kana, kanji, Hangul)"
         font: root.bodyBoldFont
         color: Sh.Theme.foreground
     }

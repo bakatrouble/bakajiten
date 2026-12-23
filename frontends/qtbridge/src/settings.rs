@@ -129,6 +129,8 @@ pub struct Settings {
     pub check_updates: bool,
     /// Selected downloadable font id (empty = system fonts).
     pub font: String,
+    /// Primary (Latin) UI font family (empty = built-in default).
+    pub latin_font: String,
 }
 
 impl Default for Settings {
@@ -141,6 +143,7 @@ impl Default for Settings {
             reading: Reading::Kana,
             check_updates: true,
             font: String::new(),
+            latin_font: String::new(),
         }
     }
 }
@@ -171,6 +174,7 @@ impl Settings {
                 "icons" => out.icons = Icons::parse(value),
                 "reading" => out.reading = Reading::parse(value),
                 "font" => out.font = value.trim().to_string(),
+                "latinFont" => out.latin_font = value.trim().to_string(),
                 "checkUpdates" => out.check_updates = !matches!(value.trim(), "false" | "0" | "no"),
                 _ => {}
             }
@@ -180,7 +184,7 @@ impl Settings {
 
     pub fn save(&self) {
         let text = format!(
-            "scale: {}\nstyle: {}\ntheme: {}\nicons: {}\nreading: {}\ncheckUpdates: {}\nfont: {}\n",
+            "scale: {}\nstyle: {}\ntheme: {}\nicons: {}\nreading: {}\ncheckUpdates: {}\nfont: {}\nlatinFont: {}\n",
             Self::snap_scale(self.scale),
             self.style.trim(),
             self.theme.render(),
@@ -188,6 +192,7 @@ impl Settings {
             self.reading.render(),
             if self.check_updates { "true" } else { "false" },
             self.font.trim(),
+            self.latin_font.trim(),
         );
         write_atomic(&settings_path(), &text);
     }

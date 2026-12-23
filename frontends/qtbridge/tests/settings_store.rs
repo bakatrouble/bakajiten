@@ -52,6 +52,7 @@ fn settings_roundtrip_with_temp_dir() {
         s.icons = Icons::Dark;
         s.reading = Reading::Kunrei;
         s.check_updates = false;
+        s.latin_font = "Inter Tight".into();
         s.save();
         let back = Settings::load();
         assert_eq!(back.scale, 175);
@@ -59,6 +60,7 @@ fn settings_roundtrip_with_temp_dir() {
         assert_eq!(back.icons, Icons::Dark);
         assert_eq!(back.reading, Reading::Kunrei);
         assert!(!back.check_updates);
+        assert_eq!(back.latin_font, "Inter Tight");
     });
     std::fs::remove_dir_all(&dir).ok();
 }
