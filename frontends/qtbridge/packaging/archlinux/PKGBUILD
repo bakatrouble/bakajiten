@@ -23,6 +23,7 @@ build() {
   # Isolated cargo home so the builder's own registry stays
   # untouched; build.rs finds rcc via qmake6 (qt6-base).
   export CARGO_HOME="$srcdir/cargo-home"
+  unset SOURCE_DATE_EPOCH
   cd "$_pkgname"
   QMAKE=qmake6 cargo build --release -p bakajiten-qtbridge --locked
 }
