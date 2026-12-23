@@ -63,13 +63,6 @@ jobs:
             qt-dir: macos
             artifact: macos-arm64
             asset: bakajiten-macos-aarch64.zip
-          - os: macos-x64
-            runner: macos-15-intel
-            qt-host: mac
-            qt-arch: clang_64
-            qt-dir: macos
-            artifact: macos-x64
-            asset: bakajiten-macos-x86_64.zip
     defaults:
       run:
         shell: bash
