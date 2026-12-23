@@ -101,6 +101,9 @@ Sh.Dialog {
 
     function openDialog() {
         backend.refresh()
+        // Fresh manifest on every open (C++ parity): sizes and
+        // stale markers are known without a manual check first.
+        backend.check_remote()
         visible = true
     }
 
