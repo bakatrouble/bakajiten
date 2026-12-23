@@ -148,6 +148,16 @@ fn check_notes(notes: &HashMap<String, String>) {
         "part-of strip first cell must render text, notes: {notes:?}"
     );
     assert_eq!(
+        notes.get("recogVisible").map(String::as_str),
+        Some("true"),
+        "recognizer panel must open from the pen button, notes: {notes:?}"
+    );
+    assert_eq!(
+        notes.get("tableY2").map(String::as_str),
+        notes.get("tableY0").map(String::as_str),
+        "wheel over the recognizer panel must not scroll the main table, notes: {notes:?}"
+    );
+    assert_eq!(
         notes.get("tableY1").map(String::as_str),
         notes.get("tableY0").map(String::as_str),
         "wheel over the article pane must not scroll the covered table, notes: {notes:?}"

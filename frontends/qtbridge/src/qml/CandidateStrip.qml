@@ -59,6 +59,21 @@ ListView {
         return (e.text !== undefined) ? e.text : String(e)
     }
 
+    // Vertical wheel scrolls horizontally (strip convention).
+    WheelHandler {
+        acceptedDevices: PointerDevice.Mouse
+        onWheel: wheel => {
+            let d = wheel.angleDelta.y
+            if (d === 0)
+                d = wheel.angleDelta.x
+            if (d !== 0) {
+                let maxX = Math.max(0, contentWidth - width)
+                contentX = Math.max(0, Math.min(maxX, contentX - d * 0.5))
+                wheel.accepted = true
+            }
+        }
+    }
+
     onContentXChanged: contentMoved()
 
     delegate: Item {

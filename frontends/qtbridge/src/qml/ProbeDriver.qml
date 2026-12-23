@@ -151,10 +151,24 @@ Item {
             // areas the flickable does not cover).
             probeTester.mouseWheel(pane, 60, Math.round(pane.height * 0.9), 0, -240)
         } else if (phase === 25) {
+            const rb = findByName(driver.target, "recogButton")
+            if (rb)
+                probeTester.mouseClick(rb, Math.round(rb.width / 2), Math.round(rb.height / 2))
+        } else if (phase === 26) {
+            const panel = findByName(driver.target, "recognizerPanel")
+            probe.note("recogVisible", String(panel && panel.visible))
+            const cv = findByName(driver.target, "handwritingCanvas")
+            if (cv) {
+                probeTester.mouseWheel(cv, Math.round(cv.width / 2), Math.round(cv.height / 2), 0, -240)
+                probeTester.mouseWheel(cv, Math.round(cv.width / 2), Math.round(cv.height / 2), 0, -240)
+            }
+            const view2 = findByName(table, "resultsTableView")
+            probe.note("tableY2", String(view2 ? view2.contentY : -1))
+        } else if (phase === 27) {
             probe.note("menuImplicitW", String(Math.round(driver.fileMenu.implicitWidth)))
             probe.note("menuImplicitH", String(Math.round(driver.fileMenu.implicitHeight)))
             driver.fileMenu.open()
-        } else if (phase === 26) {
+        } else if (phase === 28) {
             probe.note("menuOpened", String(driver.fileMenu.visible && driver.fileMenu.width > 0 && driver.fileMenu.height > 0))
             driver.fileMenu.close()
             const view = findByName(table, "resultsTableView")

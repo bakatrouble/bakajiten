@@ -18,6 +18,18 @@ Item {
     height: Math.max(backend ? backend.panelHeight : 300, minBodyH()) + 16
     visible: false
 
+    objectName: "recognizerPanel"
+
+    // Wheel guard: the floating panel consumes wheel events
+    // (strips deeper in the tree scroll first); leftover
+    // wheel over panel chrome must not scroll the main window.
+    WheelHandler {
+        acceptedDevices: PointerDevice.Mouse
+        onWheel: wheel => {
+            wheel.accepted = true
+        }
+    }
+
     property var backend
     property var dict
     property var shaper
@@ -129,6 +141,7 @@ Item {
 
                     HandwritingCanvas {
                         id: canvas
+                        objectName: "handwritingCanvas"
                         anchors.fill: parent
                         anchors.margins: 1
                         gridEnabled: root.backend ? root.backend.gridEnabled : true

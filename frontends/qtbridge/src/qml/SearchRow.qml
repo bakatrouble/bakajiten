@@ -72,6 +72,7 @@ Item {
         }
         Sh.Button {
             id: recogButton
+            objectName: "recogButton"
             variant: Sh.Button.Outline
             size: Sh.Button.IconLg
             iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
