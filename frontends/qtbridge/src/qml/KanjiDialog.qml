@@ -18,7 +18,6 @@ Sh.Dialog {
     height: 570
     modal: false
     popupType: Popup.Window
-    anchors.centerIn: parent
     closePolicy: Popup.CloseOnEscape
     showHeader: false
     cornerRadius: 0
@@ -90,6 +89,12 @@ Sh.Dialog {
         dialogLists.partOfModel.refresh()
         if (kanji.character !== "")
             words.load(kanji.character, 50, dict ? dict.scopeIndex : 0)
+        // Centered on open (was anchors.centerIn); explicit
+        // position lets strip bumps extend downward only.
+        if (parent) {
+            root.x = Math.round((parent.width - width) / 2)
+            root.y = Math.round((parent.height - height) / 2)
+        }
         visible = true
     }
 
