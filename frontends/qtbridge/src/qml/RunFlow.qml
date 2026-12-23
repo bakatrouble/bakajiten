@@ -121,24 +121,42 @@ Column {
         let flow2 = lineRepeater.itemAt(bestLine)
         if (flow2 === null || flow2.runs.count === 0)
             return 0
+        // Flow rows (wrapped lines): the run containing the point;
+        // else the nearest row by y, clamped to its first/last run
+        // by x.
         let pick = -1
-        let firstX = 0
-        let lastEnd = 0
+        let rowY = 0
+        let rowDist = 1e9
         for (let r = 0; r < flow2.runs.count; r++) {
             let item = flow2.runs.itemAt(r)
             if (item === null)
                 continue
             let o = item.mapToItem(root, 0, 0)
-            if (r === 0)
-                firstX = o.x
-            lastEnd = o.x + item.width
-            if (px >= o.x && px < o.x + item.width) {
+            if (px >= o.x && px < o.x + item.width && py >= o.y && py < o.y + item.height) {
                 pick = r
                 break
             }
+            let d = Math.abs(py - (o.y + item.height / 2))
+            if (d < rowDist) {
+                rowDist = d
+                rowY = o.y
+            }
         }
-        if (pick < 0)
-            pick = px < firstX ? 0 : flow2.runs.count - 1
+        if (pick < 0) {
+            let first = -1
+            let last = -1
+            for (let r2 = 0; r2 < flow2.runs.count; r2++) {
+                let it2 = flow2.runs.itemAt(r2)
+                if (it2 === null || Math.abs(it2.mapToItem(root, 0, 0).y - rowY) > 0.5)
+                    continue
+                if (first < 0)
+                    first = r2
+                last = r2
+                if (px < it2.mapToItem(root, 0, 0).x + it2.width)
+                    break
+            }
+            pick = first < 0 ? 0 : (px < flow2.runs.itemAt(first).mapToItem(root, 0, 0).x ? first : last)
+        }
         let chosen = flow2.runs.itemAt(pick)
         let co = chosen.mapToItem(root, 0, 0)
         return chosen.partOff + chosen.indexAtLocal(px - co.x)

@@ -223,7 +223,12 @@ pub fn sense_runs(sense: &ShapedSense) -> Vec<ArticleRun> {
         String::new(),
         String::new(),
     ));
+    let field_at = out.len();
     push_runs(&mut out, &sense.field, "link", "");
+    // Field tags follow the gloss: keep a space between them.
+    if let Some(first) = out.get_mut(field_at).filter(|_| !sense.field.is_empty()) {
+        first.text.insert(0, ' ');
+    }
     let mut meta = |title: &str, terms: &[String]| {
         if terms.is_empty() {
             return;
