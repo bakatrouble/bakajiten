@@ -9,14 +9,15 @@ use super::record::StrRef;
 
 use std::collections::HashMap;
 
-pub(crate) struct ToyBlob {
+#[derive(Default)]
+pub struct ToyBlob {
     blob: Vec<u8>,
     exact: HashMap<Vec<u8>, (u32, u32)>,
     table: Vec<StrRef>,
 }
 
 impl ToyBlob {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             blob: Vec::new(),
             exact: HashMap::new(),
@@ -24,7 +25,7 @@ impl ToyBlob {
         }
     }
 
-    pub(crate) fn intern_key(&mut self, s: &str) -> u32 {
+    pub fn intern_key(&mut self, s: &str) -> u32 {
         let (offset, len) = self.intern(s);
         if let Some(id) = self
             .table
@@ -38,12 +39,12 @@ impl ToyBlob {
         id
     }
 
-    pub(crate) fn intern_str(&mut self, s: &str) -> StrRef {
+    pub fn intern_str(&mut self, s: &str) -> StrRef {
         let (offset, len) = self.intern(s);
         StrRef { offset, len }
     }
 
-    pub(crate) fn gram_postings(
+    pub fn gram_postings(
         &mut self,
         key_sets: &[Vec<String>],
         normalize: fn(&str) -> String,
@@ -82,12 +83,12 @@ impl ToyBlob {
         (trigrams, offsets, postings)
     }
 
-    pub(crate) fn slice(&self, at: StrRef) -> &str {
+    pub fn slice(&self, at: StrRef) -> &str {
         let (o, l) = (at.offset as usize, at.len as usize);
-        std::str::from_utf8(&self.blob[o..o + l]).expect("toy blob holds whole strings")
+        std::str::from_utf8(&self.blob[o..o + l]).unwrap_or_default()
     }
 
-    pub(crate) fn finish(self) -> (Vec<StrRef>, Vec<u8>) {
+    pub fn finish(self) -> (Vec<StrRef>, Vec<u8>) {
         (self.table, self.blob)
     }
 

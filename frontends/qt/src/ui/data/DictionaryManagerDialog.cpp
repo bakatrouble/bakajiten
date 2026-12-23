@@ -316,7 +316,7 @@ void DictionaryManagerDialog::refreshStatuses(const DataStore::Snapshot &snapsho
         result.key = key;
         return result;
     }));
-}
+} // NOLINT(clang-analyzer-cplusplus.NewDeleteLeaks): Qt parent owns watcher; completion deletes it.
 
 void DictionaryManagerDialog::onStatusesDone(QFutureWatcher<FileStatusResult> *watcher) {
     const FileStatusResult result = watcher->result();

@@ -82,18 +82,24 @@ impl ClassBoost {
                         j += 1;
                     }
                     let hex: String = tail[i + 4..j].iter().collect();
-                    let (lo, hi) = if let Some(k) = hex.find('-') {
-                        (
-                            u32::from_str_radix(hex[..k].trim_start_matches("0x"), 16).unwrap(),
-                            u32::from_str_radix(hex[k + 1..].trim_start_matches("0x"), 16).unwrap(),
-                        )
+                    let range = if let Some(k) = hex.find('-') {
+                        match (
+                            u32::from_str_radix(hex[..k].trim_start_matches("0x"), 16),
+                            u32::from_str_radix(hex[k + 1..].trim_start_matches("0x"), 16),
+                        ) {
+                            (Ok(lo), Ok(hi)) => Some((lo, hi)),
+                            _ => None,
+                        }
                     } else {
-                        let v = u32::from_str_radix(hex.trim_start_matches("0x"), 16).unwrap();
-                        (v, v)
+                        u32::from_str_radix(hex.trim_start_matches("0x"), 16)
+                            .ok()
+                            .map(|v| (v, v))
                     };
-                    for cp in lo..=hi {
-                        if let Some(ch) = char::from_u32(cp) {
-                            class_of.insert(ch, cls);
+                    if let Some((lo, hi)) = range {
+                        for cp in lo..=hi {
+                            if let Some(ch) = char::from_u32(cp) {
+                                class_of.insert(ch, cls);
+                            }
                         }
                     }
                     i = j + 2; // skip ']]'
@@ -164,11 +170,18 @@ pub fn greedy(logits: &[Vec<f32>], vocab: &Vocab) -> (String, f32) {
     let mut n = 0;
     for row in logits {
         let probs = softmax(row);
-        let (best, &p) = probs.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).unwrap();
-        if best != crate::vocab::BLANK && best != prev {
-            if let Some(ch) = vocab.char_of_class(best) {
-                text.push_str(ch);
-            }
+        let Some((best, &p)) = probs
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
+        else {
+            continue;
+        };
+        if best != crate::vocab::BLANK
+            && best != prev
+            && let Some(ch) = vocab.char_of_class(best)
+        {
+            text.push_str(ch);
         }
         if best != crate::vocab::BLANK {
             conf += p;
@@ -226,7 +239,11 @@ pub fn beam_search_topk(
         let logp: Vec<f32> = probs.iter().map(|&p| p.max(1e-30).ln()).collect();
         // Per-frame pruning: blank + top_k classes.
         let mut order: Vec<usize> = (0..logp.len().min(crate::vocab::NUM_CLASSES)).filter(|&c| c != crate::vocab::BLANK).collect();
-        order.sort_by(|&a, &b| logp[b].partial_cmp(&logp[a]).unwrap());
+        order.sort_by(|&a, &b| {
+            logp[b]
+                .partial_cmp(&logp[a])
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         order.truncate(top_k);
         let mut next: HashMap<Key, (f32, f32, f32)> = HashMap::new();
         let blank_lp = logp[crate::vocab::BLANK];
@@ -260,7 +277,7 @@ pub fn beam_search_topk(
         items.sort_by(|a, b| {
             let sa = log_add(a.1 .0, a.1 .1) - a.1 .2;
             let sb = log_add(b.1 .0, b.1 .1) - b.1 .2;
-            sb.partial_cmp(&sa).unwrap()
+            sb.partial_cmp(&sa).unwrap_or(std::cmp::Ordering::Equal)
         });
         items.truncate(beam_width);
         beam = items.into_iter().collect();
@@ -283,7 +300,11 @@ pub fn beam_search_topk(
             Candidate { text, score: -(log_add(lb, lnb) - lmc - lm.final_cost(&k.labels)) }
         })
         .collect();
-    out.sort_by(|a, b| a.score.partial_cmp(&b.score).unwrap());
+    out.sort_by(|a, b| {
+        a.score
+            .partial_cmp(&b.score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     out.dedup_by(|a, b| a.text == b.text);
     out
 }
@@ -297,40 +318,4 @@ fn log_add(a: f32, b: f32) -> f32 {
     }
     let (m, d) = if a > b { (a, b - a) } else { (b, a - b) };
     m + (1.0 + d.exp()).ln()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn tiny_vocab() -> Vocab {
-        // class 0 = " " (space), matching the one_hot test below.
-        let mut cps = vec![String::from(" "), String::from("!")];
-        cps.resize(crate::vocab::BLANK, String::from("x"));
-        Vocab::new(cps).expect("test vocab")
-    }
-
-    fn one_hot(t: usize, class: usize, n: usize) -> Vec<Vec<f32>> {
-        let mut rows = vec![vec![-10.0f32; n]; t];
-        for (i, r) in rows.iter_mut().enumerate() {
-            r[if i % 2 == 0 { class } else { crate::vocab::BLANK }] = 10.0;
-        }
-        rows
-    }
-
-    #[test]
-    fn greedy_collapses_repeats_and_blanks() {
-        // class 0 = " " (space), frames alternate space/blank -> three spaces.
-        let (text, conf) = greedy(&one_hot(5, 0, crate::vocab::NUM_CLASSES), &tiny_vocab());
-        assert_eq!(text, "   ");
-        assert!(conf > 0.99);
-    }
-
-    #[test]
-    fn beam_matches_greedy_on_clear_input() {
-        let logits = one_hot(5, 0, crate::vocab::NUM_CLASSES);
-        let cands = beam_search(&logits, 5, &NoLm, &tiny_vocab());
-        assert!(!cands.is_empty());
-        assert_eq!(cands[0].text, "   ");
-    }
 }

@@ -1,0 +1,36 @@
+[package]
+name = "bakajiten-qtbridge"
+version = "0.3.4"
+edition.workspace = true
+rust-version = "1.88"
+license = "LGPL-3.0-only"
+description = "bakajiten Qt Quick frontend over qtbridge (Rust, no C++). One-to-one port of frontends/qt."
+
+[[bin]]
+name = "bakajiten-qtbridge"
+path = "src/main.rs"
+
+[lib]
+name = "bakajiten_qtbridge"
+path = "src/lib.rs"
+
+[dependencies]
+qtbridge = { version = "0.4.1", features = ["serde_json"] }
+libdict.workspace = true
+librecognizer.workspace = true
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.151" }
+sha1 = "0.11"
+thiserror = "2"
+memmap2 = "0.9"
+rkyv = "0.8"
+ureq = { version = "3.4", default-features = false, features = ["rustls"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+flate2 = "1"
+
+[build-dependencies]
+syn = { version = "2", features = ["full"] }
+webfont-generator = "0.12"
+
+[lints]
+workspace = true

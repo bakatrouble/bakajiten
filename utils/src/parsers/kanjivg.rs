@@ -18,6 +18,10 @@ use quick_xml::Reader;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+mod path;
+
+pub use path::parse_path_d;
+
 /// One KanjiVG character: Unicode codepoint + ordered strokes.
 ///
 /// Build-time intermediate — only `character` + `strokes` survive into
@@ -102,6 +106,10 @@ pub fn load_dir_with(dir: &Path, on_file: &mut dyn FnMut()) -> Result<Vec<KanjiV
 }
 
 /// Parse KanjiVG XML text (single glyph or full dump) into entries.
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "single-pass XML walker; branches are the KanjiVG element cases"
+)]
 pub fn parse_kanjivg_xml(xml: &str) -> Result<Vec<KanjiVgEntry>> {
     let mut reader = Reader::from_str(xml);
     reader.config_mut().trim_text(true);
@@ -193,14 +201,12 @@ pub fn parse_kanjivg_xml(xml: &str) -> Result<Vec<KanjiVgEntry>> {
                                 break;
                             }
                         }
-                        if owner.is_none() {
-                            if let Some(pid) = &pid {
-                                if let Some(stripped) = pid.strip_prefix("kvg:") {
+                        if owner.is_none()
+                            && let Some(pid) = &pid
+                                && let Some(stripped) = pid.strip_prefix("kvg:") {
                                     let base = stripped.split("-s").next().unwrap_or(stripped);
                                     owner = Some(base.to_string());
                                 }
-                            }
-                        }
                         if let Some(owner) = owner {
                             let order =
                                 stroke_order_from_path_id(pid.as_deref()).unwrap_or_else(|| {
@@ -234,8 +240,8 @@ pub fn parse_kanjivg_xml(xml: &str) -> Result<Vec<KanjiVgEntry>> {
         strokes.sort_by_key(|(o, _)| *o);
         let mut parsed = Vec::new();
         for (_, d) in strokes {
-            if let Some(s) = parse_path_d(&d) {
-                if !s.is_empty() {
+            if let Some(s) = parse_path_d(&d)
+                && !s.is_empty() {
                     // KanjiVG's native 109-box → pen space (0..255).
                     parsed.push(Stroke::new(
                         s.0.iter()
@@ -243,7 +249,6 @@ pub fn parse_kanjivg_xml(xml: &str) -> Result<Vec<KanjiVgEntry>> {
                             .collect(),
                     ));
                 }
-            }
         }
         if parsed.is_empty() {
             continue;
@@ -283,7 +288,7 @@ fn stroke_order_from_path_id(pid: Option<&str>) -> Option<usize> {
 /// Map a KanjiVG id to a char when it encodes a Unicode codepoint.
 /// Accepts 4-6 hex digits (`04e00` -> U+4E00). Decimal ids like `00001`
 /// (old JIS-style serials) return None.
-fn id_to_char(id: &str) -> Option<char> {
+pub fn id_to_char(id: &str) -> Option<char> {
     let base = id.split('-').next().unwrap_or(id);
     if base.len() < 4 || base.len() > 6 || !base.chars().all(|c| c.is_ascii_hexdigit()) {
         return None;
@@ -294,336 +299,4 @@ fn id_to_char(id: &str) -> Option<char> {
         return None;
     }
     u32::from_str_radix(base, 16).ok().and_then(char::from_u32)
-}
-
-/// Parse an SVG path `d` string into a polyline by sampling curves.
-///
-/// Supports M/L/H/V/C/S/Q/T/A (A approximated as line to endpoint) and
-/// relative variants. Numbers may be comma/space separated, including
-/// compact forms like `M10-20` (handled via tokenizer).
-pub fn parse_path_d(d: &str) -> Option<Stroke> {
-    let tokens = tokenize_path(d);
-    if tokens.is_empty() {
-        return None;
-    }
-    let mut pts: Vec<Point> = Vec::new();
-    let mut cx = 0.0f32;
-    let mut cy = 0.0f32;
-    let mut sx = 0.0f32; // subpath start
-    let mut sy = 0.0f32;
-    let mut i = 0;
-    let mut cmd = 'M';
-
-    while i < tokens.len() {
-        let t = &tokens[i];
-        if t.len() == 1 && t.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
-            cmd = t.chars().next().unwrap();
-            i += 1;
-            if cmd == 'Z' || cmd == 'z' {
-                // close: line back to subpath start
-                pts.push(Point::new(sx, sy));
-                cx = sx;
-                cy = sy;
-            }
-            continue;
-        }
-        let rel = cmd.is_ascii_lowercase();
-        match cmd.to_ascii_uppercase() {
-            'M' => {
-                if i + 1 >= tokens.len() {
-                    break;
-                }
-                let (x, y) = (num(&tokens[i]), num(&tokens[i + 1]));
-                i += 2;
-                let (x, y) = if rel { (cx + x, cy + y) } else { (x, y) };
-                cx = x;
-                cy = y;
-                sx = x;
-                sy = y;
-                pts.push(Point::new(x, y));
-                // subsequent implicit pairs are linetos
-                cmd = if rel { 'l' } else { 'L' };
-            }
-            'L' => {
-                if i + 1 >= tokens.len() {
-                    break;
-                }
-                let (x, y) = (num(&tokens[i]), num(&tokens[i + 1]));
-                i += 2;
-                let (x, y) = if rel { (cx + x, cy + y) } else { (x, y) };
-                cx = x;
-                cy = y;
-                pts.push(Point::new(x, y));
-            }
-            'H' => {
-                let x = num(&tokens[i]);
-                i += 1;
-                cx = if rel { cx + x } else { x };
-                pts.push(Point::new(cx, cy));
-            }
-            'V' => {
-                let y = num(&tokens[i]);
-                i += 1;
-                cy = if rel { cy + y } else { y };
-                pts.push(Point::new(cx, cy));
-            }
-            'C' => {
-                if i + 5 >= tokens.len() {
-                    break;
-                }
-                let mut c = [0.0f32; 6];
-                for k in 0..6 {
-                    c[k] = num(&tokens[i + k]);
-                }
-                i += 6;
-                let (x1, y1, x2, y2, x, y) = if rel {
-                    (
-                        cx + c[0],
-                        cy + c[1],
-                        cx + c[2],
-                        cy + c[3],
-                        cx + c[4],
-                        cy + c[5],
-                    )
-                } else {
-                    (c[0], c[1], c[2], c[3], c[4], c[5])
-                };
-                sample_cubic(&mut pts, (cx, cy), (x1, y1), (x2, y2), (x, y), 12);
-                cx = x;
-                cy = y;
-            }
-            'S' => {
-                // smooth cubic: reflect previous control point — we don't track
-                // it, so treat first control == current point.
-                if i + 3 >= tokens.len() {
-                    break;
-                }
-                let mut c = [0.0f32; 4];
-                for k in 0..4 {
-                    c[k] = num(&tokens[i + k]);
-                }
-                i += 4;
-                let (x2, y2, x, y) = if rel {
-                    (cx + c[0], cy + c[1], cx + c[2], cy + c[3])
-                } else {
-                    (c[0], c[1], c[2], c[3])
-                };
-                sample_cubic(&mut pts, (cx, cy), (cx, cy), (x2, y2), (x, y), 12);
-                cx = x;
-                cy = y;
-            }
-            'Q' => {
-                if i + 3 >= tokens.len() {
-                    break;
-                }
-                let mut c = [0.0f32; 4];
-                for k in 0..4 {
-                    c[k] = num(&tokens[i + k]);
-                }
-                i += 4;
-                let (x1, y1, x, y) = if rel {
-                    (cx + c[0], cy + c[1], cx + c[2], cy + c[3])
-                } else {
-                    (c[0], c[1], c[2], c[3])
-                };
-                sample_quad(&mut pts, (cx, cy), (x1, y1), (x, y), 10);
-                cx = x;
-                cy = y;
-            }
-            'T' => {
-                if i + 1 >= tokens.len() {
-                    break;
-                }
-                let (x, y) = (num(&tokens[i]), num(&tokens[i + 1]));
-                i += 2;
-                let (x, y) = if rel { (cx + x, cy + y) } else { (x, y) };
-                sample_quad(&mut pts, (cx, cy), (cx, cy), (x, y), 6);
-                cx = x;
-                cy = y;
-            }
-            'A' => {
-                // Arc: skip radii/rotation/flags, line to endpoint.
-                if i + 6 >= tokens.len() {
-                    break;
-                }
-                let (x, y) = (num(&tokens[i + 5]), num(&tokens[i + 6]));
-                i += 7;
-                let (x, y) = if rel { (cx + x, cy + y) } else { (x, y) };
-                cx = x;
-                cy = y;
-                pts.push(Point::new(x, y));
-            }
-            _ => {
-                i += 1; // unknown command: skip one token
-            }
-        }
-    }
-    if pts.is_empty() {
-        None
-    } else {
-        Some(Stroke(pts))
-    }
-}
-
-fn num(s: &str) -> f32 {
-    s.parse::<f32>().unwrap_or(0.0)
-}
-
-fn tokenize_path(d: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut cur = String::new();
-    let chars = d.chars().peekable();
-    let flush = |cur: &mut String, out: &mut Vec<String>| {
-        if !cur.is_empty() {
-            out.push(std::mem::take(cur));
-        }
-    };
-    for c in chars {
-        if c.is_ascii_alphabetic() {
-            flush(&mut cur, &mut out);
-            out.push(c.to_string());
-        } else if c == ',' || c.is_whitespace() {
-            flush(&mut cur, &mut out);
-        } else if c == '-' || c == '+' {
-            // sign starts a new number unless it directly follows e/E
-            // or is the first char of the current number
-            let is_exp = cur.ends_with('e') || cur.ends_with('E');
-            if !cur.is_empty() && !is_exp {
-                flush(&mut cur, &mut out);
-            }
-            cur.push(c);
-        } else if c == '.' {
-            if cur.contains('.') && !cur.to_lowercase().contains('e') {
-                flush(&mut cur, &mut out);
-            }
-            cur.push(c);
-        } else {
-            cur.push(c);
-        }
-    }
-    flush(&mut cur, &mut out);
-    out
-}
-
-fn sample_cubic(
-    pts: &mut Vec<Point>,
-    p0: (f32, f32),
-    p1: (f32, f32),
-    p2: (f32, f32),
-    p3: (f32, f32),
-    n: usize,
-) {
-    for k in 1..=n {
-        let t = k as f32 / n as f32;
-        let mt = 1.0 - t;
-        let x = mt * mt * mt * p0.0
-            + 3.0 * mt * mt * t * p1.0
-            + 3.0 * mt * t * t * p2.0
-            + t * t * t * p3.0;
-        let y = mt * mt * mt * p0.1
-            + 3.0 * mt * mt * t * p1.1
-            + 3.0 * mt * t * t * p2.1
-            + t * t * t * p3.1;
-        pts.push(Point::new(x, y));
-    }
-}
-
-fn sample_quad(pts: &mut Vec<Point>, p0: (f32, f32), p1: (f32, f32), p2: (f32, f32), n: usize) {
-    for k in 1..=n {
-        let t = k as f32 / n as f32;
-        let mt = 1.0 - t;
-        let x = mt * mt * p0.0 + 2.0 * mt * t * p1.0 + t * t * p2.0;
-        let y = mt * mt * p0.1 + 2.0 * mt * t * p1.1 + t * t * p2.1;
-        pts.push(Point::new(x, y));
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const SINGLE: &str = r#"<?xml version="1.0"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="109" height="109" viewBox="0 0 109 109">
-<g id="kvg:04e00">
-<path id="kvg:04e00-s1" d="M54.5,10 C60,30 65,50 63,99"/>
-<path id="kvg:04e00-s2" d="M10,54.5 L99,54.5"/>
-</g>
-</svg>"#;
-
-    #[test]
-    fn parses_single_glyph() {
-        let entries = parse_kanjivg_xml(SINGLE).unwrap();
-        assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0].character, Some('一'));
-        assert_eq!(entries[0].strokes.len(), 2);
-    }
-
-    #[test]
-    fn parses_path_commands() {
-        let s = parse_path_d("M10,10 L20,20 l5,0 H30 V40 z").unwrap();
-        assert!(s.len() >= 4);
-        let c = parse_path_d("M54.5,10 C60,30 65,50 63,99").unwrap();
-        assert!(c.len() > 5);
-        let q = parse_path_d("M0,0 Q10,10 20,0").unwrap();
-        assert!(q.len() > 2);
-    }
-
-    #[test]
-    fn id_to_char_mapping() {
-        assert_eq!(id_to_char("04e00"), Some('一'));
-        assert_eq!(id_to_char("00001"), None);
-    }
-
-    #[test]
-    fn parses_real_file_layout_with_wrappers_and_element() {
-        // Mirrors actual KanjiVG per-glyph files: StrokePaths_/StrokeNumbers_
-        // wrappers, nested -gN component groups, and the authoritative
-        // kvg:element label (incl. old decimal-serial ids).
-        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 109 109">
-<g id="kvg:StrokePaths_04e01">
-<g id="kvg:04e01" kvg:element="丁">
-<g id="kvg:04e01-g1" kvg:element="一">
-<path id="kvg:04e01-s1" d="M14,24 L90,20"/>
-</g>
-<g id="kvg:04e01-g2" kvg:element="亅">
-<path id="kvg:04e01-s2" d="M55,23 L55,88"/>
-</g>
-</g>
-</g>
-<g id="kvg:StrokeNumbers_04e01"><text>1</text></g>
-</svg>"#;
-        let entries = parse_kanjivg_xml(xml).unwrap();
-        assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0].id, "04e01");
-        assert_eq!(entries[0].character, Some('丁'));
-        assert_eq!(entries[0].strokes.len(), 2);
-    }
-
-    #[test]
-    fn parses_old_serial_id_via_element() {
-        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 109 109">
-<g id="kvg:StrokePaths_00021">
-<g id="kvg:00021" kvg:element="!">
-<path id="kvg:00021-s1" d="M54.5,15 L54.5,76"/>
-<path id="kvg:00021-s2" d="M54.5,88 c-0.83,0 -1.5,0.67 -1.5,1.5"/>
-</g>
-</g>
-</svg>"#;
-        let entries = parse_kanjivg_xml(xml).unwrap();
-        assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0].character, Some('!'));
-        assert_eq!(entries[0].strokes.len(), 2);
-    }
-
-    #[test]
-    fn parses_compact_relative_curves() {
-        // Real KanjiVG curve style: relative c with compact negatives.
-        let s = parse_path_d("M54.5,15.79c0,6.07-0.29,55.49-0.29,60.55").unwrap();
-        assert!(s.len() > 5);
-        let last = s.0.last().unwrap();
-        assert!((last.x - 54.21).abs() < 0.5, "x={}", last.x);
-        assert!((last.y - 76.34).abs() < 0.5, "y={}", last.y);
-    }
 }

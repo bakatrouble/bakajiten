@@ -1,0 +1,7 @@
+# Clippy config (see STYLE.md). Test code may unwrap/expect/panic;
+# production code may not (workspace lints in Cargo.toml).
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true
+cognitive-complexity-threshold = 15

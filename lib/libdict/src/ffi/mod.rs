@@ -34,8 +34,6 @@
 //! (strokes out, candidates in) trackside.
 pub mod objects;
 pub mod records;
-#[cfg(test)]
-mod tests;
 
 pub use crate::furigana::FuriganaSpan;
 pub use crate::kanji::display::GradeKind;

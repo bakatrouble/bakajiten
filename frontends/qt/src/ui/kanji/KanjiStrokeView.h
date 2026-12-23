@@ -77,6 +77,9 @@ private:
     /// Pen-space fit: origin plus scale into the fitted square.
     struct Fit {
         QPointF origin;
+        // Centering inset for the narrower ink dimension
+        // inside the square cell (grid stays on origin/cell).
+        QPointF inkInset;
         double scale = 1.0;
         double cell = 1.0;
         QRectF box;

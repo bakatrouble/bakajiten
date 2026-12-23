@@ -46,14 +46,14 @@ impl Ink {
         let t0: i64 = strokes
             .iter()
             .flat_map(|s| s.iter())
-            .map(|p| p.2.unwrap())
+            .filter_map(|p| p.2)
             .min()
             .unwrap_or(0);
         for s in strokes {
             ink.strokes.push(Stroke {
                 points: s
                     .into_iter()
-                    .map(|(x, y, t)| Point { x, y, t: (t.unwrap() - t0) as f32 })
+                    .map(|(x, y, t)| Point { x, y, t: (t.unwrap_or(t0) - t0) as f32 })
                     .collect(),
             });
         }
@@ -62,24 +62,5 @@ impl Ink {
 
     pub fn is_empty(&self) -> bool {
         self.strokes.iter().all(|s| s.points.is_empty())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn relative_timestamps() {
-        let ink = Ink::from_raw(vec![vec![(0.0, 0.0, Some(100)), (1.0, 1.0, Some(150))]]);
-        assert_eq!(ink.strokes[0].points[0].t, 0.0);
-        assert_eq!(ink.strokes[0].points[1].t, 50.0);
-    }
-
-    #[test]
-    fn synthetic_timestamps() {
-        let ink = Ink::from_raw(vec![vec![(0.0, 0.0, None), (1.0, 1.0, None)]]);
-        assert_eq!(ink.strokes[0].points[0].t, 0.0);
-        assert_eq!(ink.strokes[0].points[1].t, 20.0);
     }
 }

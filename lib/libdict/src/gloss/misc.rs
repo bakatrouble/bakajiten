@@ -114,7 +114,7 @@ pub enum Misc {
 
 /// Entity per discriminant, in order. Single source for both
 /// directions (fold + decode).
-const TABLE: [&str; 52] = [
+pub const TABLE: [&str; 52] = [
     "&abbr;",
     "&arch;",
     "&char;",
@@ -319,42 +319,5 @@ impl Misc {
             }
         }
         (out, unknown)
-    }
-}
-
-/// Decode archived index bytes to entity strings. Out-of-range bytes
-/// (only possible in hand-crafted files — pack writes valid indices)
-/// are skipped, never panicked on (required on the unchecked
-/// zero-copy path).
-#[cfg(test)]
-mod misc_tests {
-    use super::*;
-
-    #[test]
-    fn table_matches_discriminants_both_ways() {
-        assert_eq!(TABLE.len(), 52);
-        for (i, entity) in TABLE.iter().enumerate() {
-            let v = Misc::from_index(i as u8).expect("dense discriminants");
-            assert_eq!(v as u8, i as u8);
-            assert_eq!(v.entity(), *entity);
-            assert_eq!(Misc::from_entity(entity), Some(v));
-        }
-        assert_eq!(Misc::from_index(52), None);
-    }
-
-    #[test]
-    fn fold_decode_roundtrips() {
-        let (values, unknown) = Misc::from_strs(["&abbr;", "&arch;"]);
-        assert!(unknown.is_empty());
-        let back: Vec<Misc> =
-            postcard::from_bytes(&postcard::to_allocvec(&values).expect("encode")).expect("decode");
-        assert_eq!(back, values);
-    }
-
-    #[test]
-    fn unknown_tags_report_without_storing() {
-        let (bytes, unknown) = Misc::from_strs(["&abbr;", "&future-tag;"]);
-        assert_eq!(unknown, vec!["&future-tag;"]);
-        assert_eq!(bytes.len(), 1);
     }
 }

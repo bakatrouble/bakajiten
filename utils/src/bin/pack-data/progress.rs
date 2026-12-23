@@ -20,7 +20,7 @@ fn maybe_hide(bar: ProgressBar) -> ProgressBar {
 
 fn style(template: &str) -> ProgressStyle {
     ProgressStyle::with_template(template)
-        .unwrap()
+        .unwrap_or_else(|_| ProgressStyle::default_bar())
         .progress_chars("=>-")
         .tick_chars(r"/|\- ")
 }

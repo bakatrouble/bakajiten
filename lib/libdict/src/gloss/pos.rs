@@ -4,9 +4,14 @@
 //! (62.6% empty, 29.7% single) makes the 8-byte empty vec the whole
 //! story, and indices stay readable in dumps. Discriminants are
 //! declaration order, guaranteed sequential from 0 by the language;
-//! `TABLE` below must stay in the same order (pinned by test).
+//! `TABLE` (`pos/table.rs`) must stay in the same order (pinned by test).
 
 use serde::{Deserialize, Serialize};
+
+mod names;
+mod table;
+
+pub use table::TABLE;
 
 /// All `&...;` entities observed in JMdict `<pos>`, discriminant
 /// order. Unknown tags at pack time fail loudly (see `from_strs`) —
@@ -182,94 +187,6 @@ pub enum Pos {
     Vz,
 }
 
-/// Entity per discriminant, in order. Single source for both
-/// directions (fold + decode).
-const TABLE: [&str; 83] = [
-    "&adj-f;",
-    "&adj-i;",
-    "&adj-ix;",
-    "&adj-ku;",
-    "&adj-na;",
-    "&adj-nari;",
-    "&adj-no;",
-    "&adj-pn;",
-    "&adj-shiku;",
-    "&adj-t;",
-    "&adv-to;",
-    "&adv;",
-    "&aux-adj;",
-    "&aux-v;",
-    "&aux;",
-    "&conj;",
-    "&cop;",
-    "&ctr;",
-    "&exp;",
-    "&int;",
-    "&n-pref;",
-    "&n-suf;",
-    "&n;",
-    "&num;",
-    "&pn;",
-    "&pref;",
-    "&prt;",
-    "&suf;",
-    "&unc;",
-    "&v-unspec;",
-    "&v1-s;",
-    "&v1;",
-    "&v2a-s;",
-    "&v2b-k;",
-    "&v2d-s;",
-    "&v2g-k;",
-    "&v2g-s;",
-    "&v2h-k;",
-    "&v2h-s;",
-    "&v2k-k;",
-    "&v2k-s;",
-    "&v2m-s;",
-    "&v2n-s;",
-    "&v2r-k;",
-    "&v2r-s;",
-    "&v2s-s;",
-    "&v2t-k;",
-    "&v2t-s;",
-    "&v2w-s;",
-    "&v2y-k;",
-    "&v2y-s;",
-    "&v2z-s;",
-    "&v4b;",
-    "&v4g;",
-    "&v4h;",
-    "&v4k;",
-    "&v4m;",
-    "&v4r;",
-    "&v4s;",
-    "&v4t;",
-    "&v5aru;",
-    "&v5b;",
-    "&v5g;",
-    "&v5k-s;",
-    "&v5k;",
-    "&v5m;",
-    "&v5n;",
-    "&v5r-i;",
-    "&v5r;",
-    "&v5s;",
-    "&v5t;",
-    "&v5u-s;",
-    "&v5u;",
-    "&vi;",
-    "&vk;",
-    "&vn;",
-    "&vr;",
-    "&vs-c;",
-    "&vs-i;",
-    "&vs-s;",
-    "&vs;",
-    "&vt;",
-    "&vz;",
-];
-
 impl Pos {
     /// Entity to variant, via the table.
     pub fn from_entity(tag: &str) -> Option<Self> {
@@ -376,97 +293,6 @@ impl Pos {
         TABLE[self as usize]
     }
 
-    /// Human-readable description for tag tooltips (transcribed
-    /// from the variant docs above — keep in sync; the match is
-    /// exhaustive so new variants fail to compile here).
-    pub fn description(self) -> &'static str {
-        match self {
-            Self::AdjF => "noun or verb acting prenominally",
-            Self::AdjI => "adjective (keiyoushi)",
-            Self::AdjIx => "adjective (keiyoushi) - yoi/ii class",
-            Self::AdjKu => "'ku' adjective (archaic)",
-            Self::AdjNa => "adjectival nouns or quasi-adjectives (keiyodoshi)",
-            Self::AdjNari => "archaic/formal form of na-adjective",
-            Self::AdjNo => "nouns which may take the genitive case particle 'no'",
-            Self::AdjPn => "pre-noun adjectival (rentaishi)",
-            Self::AdjShiku => "'shiku' adjective (archaic)",
-            Self::AdjT => "'taru' adjective",
-            Self::AdvTo => "adverb taking the 'to' particle",
-            Self::Adv => "adverb (fukushi)",
-            Self::AuxAdj => "auxiliary adjective",
-            Self::AuxV => "auxiliary verb",
-            Self::Aux => "auxiliary",
-            Self::Conj => "conjunction",
-            Self::Cop => "copula",
-            Self::Ctr => "counter",
-            Self::Exp => "expressions (phrases, clauses, etc.)",
-            Self::Int => "interjection (kandoushi)",
-            Self::NPref => "noun, used as a prefix",
-            Self::NSuf => "noun, used as a suffix",
-            Self::N => "noun (common) (futsuumeishi)",
-            Self::Num => "numeric",
-            Self::Pn => "pronoun",
-            Self::Pref => "prefix",
-            Self::Prt => "particle",
-            Self::Suf => "suffix",
-            Self::Unc => "unclassified",
-            Self::VUnspec => "verb unspecified",
-            Self::V1S => "Ichidan verb - kureru special class",
-            Self::V1 => "Ichidan verb",
-            Self::V2aS => "Nidan verb with 'u' ending (archaic)",
-            Self::V2bK => "Nidan verb (upper class) with 'bu' ending (archaic)",
-            Self::V2dS => "Nidan verb (lower class) with 'dzu' ending (archaic)",
-            Self::V2gK => "Nidan verb (upper class) with 'gu' ending (archaic)",
-            Self::V2gS => "Nidan verb (lower class) with 'gu' ending (archaic)",
-            Self::V2hK => "Nidan verb (upper class) with 'hu/fu' ending (archaic)",
-            Self::V2hS => "Nidan verb (lower class) with 'hu/fu' ending (archaic)",
-            Self::V2kK => "Nidan verb (upper class) with 'ku' ending (archaic)",
-            Self::V2kS => "Nidan verb (lower class) with 'ku' ending (archaic)",
-            Self::V2mS => "Nidan verb (lower class) with 'mu' ending (archaic)",
-            Self::V2nS => "Nidan verb (lower class) with 'nu' ending (archaic)",
-            Self::V2rK => "Nidan verb (upper class) with 'ru' ending (archaic)",
-            Self::V2rS => "Nidan verb (lower class) with 'ru' ending (archaic)",
-            Self::V2sS => "Nidan verb (lower class) with 'su' ending (archaic)",
-            Self::V2tK => "Nidan verb (upper class) with 'tsu' ending (archaic)",
-            Self::V2tS => "Nidan verb (lower class) with 'tsu' ending (archaic)",
-            Self::V2wS => "Nidan verb (lower class) with 'u' ending and 'we' conjugation (archaic)",
-            Self::V2yK => "Nidan verb (upper class) with 'yu' ending (archaic)",
-            Self::V2yS => "Nidan verb (lower class) with 'yu' ending (archaic)",
-            Self::V2zS => "Nidan verb (lower class) with 'zu' ending (archaic)",
-            Self::V4b => "Yodan verb with 'bu' ending (archaic)",
-            Self::V4g => "Yodan verb with 'gu' ending (archaic)",
-            Self::V4h => "Yodan verb with 'hu/fu' ending (archaic)",
-            Self::V4k => "Yodan verb with 'ku' ending (archaic)",
-            Self::V4m => "Yodan verb with 'mu' ending (archaic)",
-            Self::V4r => "Yodan verb with 'ru' ending (archaic)",
-            Self::V4s => "Yodan verb with 'su' ending (archaic)",
-            Self::V4t => "Yodan verb with 'tsu' ending (archaic)",
-            Self::V5aru => "Godan verb - -aru special class",
-            Self::V5b => "Godan verb with 'bu' ending",
-            Self::V5g => "Godan verb with 'gu' ending",
-            Self::V5kS => "Godan verb - Iku/Yuku special class",
-            Self::V5k => "Godan verb with 'ku' ending",
-            Self::V5m => "Godan verb with 'mu' ending",
-            Self::V5n => "Godan verb with 'nu' ending",
-            Self::V5rI => "Godan verb with 'ru' ending (irregular verb)",
-            Self::V5r => "Godan verb with 'ru' ending",
-            Self::V5s => "Godan verb with 'su' ending",
-            Self::V5t => "Godan verb with 'tsu' ending",
-            Self::V5uS => "Godan verb with 'u' ending (special class)",
-            Self::V5u => "Godan verb with 'u' ending",
-            Self::Vi => "intransitive verb",
-            Self::Vk => "Kuru verb - special class",
-            Self::Vn => "irregular nu verb",
-            Self::Vr => "irregular ru verb, plain form ends with -ri",
-            Self::VsC => "su verb - precursor to the modern suru",
-            Self::VsI => "suru verb - included",
-            Self::VsS => "suru verb - special class",
-            Self::Vs => "noun or participle which takes the aux. verb suru",
-            Self::Vt => "transitive verb",
-            Self::Vz => "Ichidan verb - zuru verb (alternative form of -jiru verbs)",
-        }
-    }
-
     /// Fold raw entity strings into index bytes. Takes an iterator
     /// so callers never allocate a `Vec<String>` just to convert
     /// (borrow parser output or string literals directly). Returns
@@ -482,42 +308,5 @@ impl Pos {
             }
         }
         (out, unknown)
-    }
-}
-
-/// Decode archived index bytes to entity strings. Out-of-range bytes
-/// (only possible in hand-crafted files — pack writes valid indices)
-/// are skipped, never panicked on (required on the unchecked
-/// zero-copy path).
-#[cfg(test)]
-mod pos_tests {
-    use super::*;
-
-    #[test]
-    fn table_matches_discriminants_both_ways() {
-        assert_eq!(TABLE.len(), 83);
-        for (i, entity) in TABLE.iter().enumerate() {
-            let pos = Pos::from_index(i as u8).expect("dense 0..83");
-            assert_eq!(pos as u8, i as u8);
-            assert_eq!(pos.entity(), *entity);
-            assert_eq!(Pos::from_entity(entity), Some(pos));
-        }
-        assert_eq!(Pos::from_index(83), None);
-    }
-
-    #[test]
-    fn fold_decode_roundtrips() {
-        let (values, unknown) = Pos::from_strs(["&n;", "&v5r;"]);
-        assert!(unknown.is_empty());
-        let back: Vec<Pos> =
-            postcard::from_bytes(&postcard::to_allocvec(&values).expect("encode")).expect("decode");
-        assert_eq!(back, values);
-    }
-
-    #[test]
-    fn unknown_tags_report_without_storing() {
-        let (bytes, unknown) = Pos::from_strs(["&n;", "&future-tag;"]);
-        assert_eq!(unknown, vec!["&future-tag;"]);
-        assert_eq!(bytes, vec![Pos::N]);
     }
 }

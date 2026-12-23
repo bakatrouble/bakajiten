@@ -3,6 +3,3 @@
 
 pub mod convert;
 pub mod table;
-
-#[cfg(test)]
-mod tests;

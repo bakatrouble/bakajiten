@@ -37,6 +37,7 @@ pub struct KanjiFile {
 /// header plus an rkyv payload. The payload is position-independent,
 /// so the file can be mmapped and read without decoding (see
 /// [`kanji_view`]).
+#[allow(clippy::expect_used, reason = "rkyv encoding an owned archive cannot fail")]
 pub fn kanji_to_bytes(file: &KanjiFile) -> Vec<u8> {
     let payload = rkyv::to_bytes::<rkyv::rancor::Error>(file).expect("rkyv encode cannot fail");
     let mut out = Vec::with_capacity(HEADER_LEN + payload.len());
@@ -98,7 +99,9 @@ fn split_payload(bytes: &[u8]) -> Result<&[u8], String> {
             KANJI_VERSION
         ));
     }
-    let len = u64::from_le_bytes(bytes[8..16].try_into().expect("header checked")) as usize;
+    let mut len_bytes = [0u8; 8];
+    len_bytes.copy_from_slice(&bytes[8..16]);
+    let len = u64::from_le_bytes(len_bytes) as usize;
     if bytes.len() != HEADER_LEN + len {
         if bytes.len() < HEADER_LEN + len {
             return Err("kanji: truncated".into());

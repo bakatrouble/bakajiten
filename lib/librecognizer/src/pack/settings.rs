@@ -9,7 +9,7 @@
 //! below; the decoder-construction helpers further down are kept so
 //! the file stays a faithful port (they would warn as dead code
 //! otherwise).
-#![allow(dead_code)]
+#![allow(dead_code, reason = "faithful port helpers kept for parity (see above)")]
 
 use std::string::String;
 use std::vec::Vec;

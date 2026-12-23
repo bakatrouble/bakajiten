@@ -1,0 +1,10 @@
+pub mod icons;
+pub mod ime;
+pub mod kanji_backend;
+pub mod model_fetch;
+pub mod recognizer_backend;
+pub mod search;
+pub mod settings;
+pub mod shape_backend;
+pub mod store;
+pub mod update;

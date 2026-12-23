@@ -12,10 +12,7 @@ pub mod priority;
 pub mod rank;
 pub mod record;
 pub mod search;
-#[cfg(test)]
-pub(crate) mod testhelp;
-#[cfg(test)]
-mod tests;
+pub mod testhelp;
 pub mod view;
 
 pub use deinflect::{ClassSet, Deinflection, InflClass, deinflect, entry_classes};
