@@ -161,9 +161,15 @@ Sh.Dialog {
             StackLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                // Fixed page height (the tallest page, never the
+                // current one) so switching tabs doesn't resize
+                // the dialog.
+                Layout.preferredHeight: Math.max(generalPage.implicitHeight, 360 * Sh.Theme.uiScale)
                 currentIndex: categoryList.currentIndex
 
                 ColumnLayout {
+                    id: generalPage
+
                     spacing: Sh.Theme.space2
 
                     // Section: interface scale (headed sections with
