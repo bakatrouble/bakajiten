@@ -25,7 +25,12 @@ Item {
     Layout.preferredHeight: 34 * Sh.Theme.uiScale
     Layout.maximumHeight: 34 * Sh.Theme.uiScale
     Layout.topMargin: Sh.Theme.space1
+    // Stable intrinsic width for the main window's minimumWidth:
+    // the toolbar's fixed-size controls plus the field's fixed
+    // implicit width (below), independent of typed text.
+    implicitWidth: toolbarRow.implicitWidth + 2 * Sh.Theme.space2
     RowLayout {
+        id: toolbarRow
         anchors.fill: parent
         anchors.leftMargin: Sh.Theme.space2
         anchors.rightMargin: Sh.Theme.space2
@@ -99,6 +104,11 @@ Item {
             id: searchField
             objectName: "searchField"
             Layout.fillWidth: true
+            // Fixed implicit/minimum width so the toolbar (and the
+            // window minimum derived from it) does not grow with
+            // the typed query.
+            implicitWidth: 200 * Sh.Theme.uiScale
+            Layout.minimumWidth: 200 * Sh.Theme.uiScale
             // Same height as the toggle buttons.
             Layout.preferredHeight: 30 * Sh.Theme.uiScale
             Layout.maximumHeight: 30 * Sh.Theme.uiScale

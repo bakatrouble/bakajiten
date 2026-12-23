@@ -11,6 +11,10 @@ ApplicationWindow {
     id: root
     width: 1100
     height: 750
+    // Content-derived floor (toolbar intrinsic width via
+    // DictionaryView), so the window cannot collapse past its
+    // controls without reintroducing a fixed design-width floor.
+    minimumWidth: dictView.implicitWidth
     visible: true
     title: "bakajiten"
     color: Sh.Theme.background
