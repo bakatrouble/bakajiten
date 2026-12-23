@@ -35,7 +35,7 @@ Item {
             id: suffixButton
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(28 * Sh.Theme.uiScale)
+            iconGlyphSize: Math.round(22 * Sh.Theme.uiScale)
             iconName: shaper.icon("suffix", root.ink())
             checkable: true
             checked: dict.suffixOn
@@ -53,7 +53,7 @@ Item {
             id: prefixButton
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(28 * Sh.Theme.uiScale)
+            iconGlyphSize: Math.round(22 * Sh.Theme.uiScale)
             iconName: shaper.icon("prefix", root.ink())
             checkable: true
             checked: dict.prefixOn
@@ -71,7 +71,7 @@ Item {
             id: recogButton
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(28 * Sh.Theme.uiScale)
+            iconGlyphSize: Math.round(22 * Sh.Theme.uiScale)
             iconName: shaper.icon("pen", root.ink())
             checkable: true
             // Clicks must not steal the field (Qt parity: TabFocus
@@ -131,7 +131,7 @@ Item {
                 id: clearButton
                 variant: Sh.Button.Ghost
                 size: Sh.Button.Icon
-                iconGlyphSize: Math.round(20 * Sh.Theme.uiScale)
+                iconGlyphSize: Math.round(16 * Sh.Theme.uiScale)
                 iconName: shaper.icon("close", root.ink())
                 visible: searchField.text !== ""
                 ToolTip.text: "Clear search"
@@ -225,7 +225,7 @@ Item {
         Sh.Button {
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(28 * Sh.Theme.uiScale)
+            iconGlyphSize: Math.round(22 * Sh.Theme.uiScale)
             iconName: shaper.icon("kana", root.ink())
             checkable: true
             checked: dict.japanese
@@ -242,7 +242,7 @@ Item {
         Sh.Button {
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(28 * Sh.Theme.uiScale)
+            iconGlyphSize: Math.round(22 * Sh.Theme.uiScale)
             iconName: shaper.icon("latin", root.ink())
             checkable: true
             checked: !dict.japanese
