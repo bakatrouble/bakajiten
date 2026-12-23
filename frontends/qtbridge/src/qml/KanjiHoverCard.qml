@@ -61,18 +61,24 @@ Item {
         glyph = ch
         if (parent) {
             var p = parent.mapFromGlobal(gx, gy)
-            // Confine the card to the window: centered popup on
-            // a 24px anchor overhangs by (cardWidth-24)/2 each
-            // side; clamp the anchor, and flip above the
-            // trigger when the card would cross the bottom edge.
+            // Confine the card to the window with edge padding:
+            // centered popup on a 24px anchor overhangs by
+            // (cardWidth-24)/2 each side; clamp the anchor, and
+            // flip above the trigger when the card would cross
+            // the bottom padding edge.
+            var pad = 8 * Sh.Theme.uiScale
             var half = (shadcnCard.cardWidth - width) / 2
-            var lo = half
-            var hi = parent.width - half - width
+            var lo = half + pad
+            var hi = parent.width - half - width - pad
             root.x = Math.round(hi >= lo ? Math.max(lo, Math.min(p.x, hi)) : p.x)
             var cardH = cardCol.implicitHeight + 2 * Sh.Theme.space2_5
-            shadcnCard.side = (p.y + height + shadcnCard.sideOffset + cardH > parent.height)
-                              ? Sh.HoverCard.Side.TopEdge : Sh.HoverCard.Side.BottomEdge
-            root.y = Math.round(p.y)
+            if (p.y + height + shadcnCard.sideOffset + cardH + pad <= parent.height) {
+                shadcnCard.side = Sh.HoverCard.Side.BottomEdge
+                root.y = Math.round(p.y)
+            } else {
+                shadcnCard.side = Sh.HoverCard.Side.TopEdge
+                root.y = Math.round(Math.max(p.y, cardH + shadcnCard.sideOffset + pad))
+            }
         }
         visible = true
         shadcnCard.openCard()
@@ -85,6 +91,11 @@ Item {
 
     Sh.HoverCard {
         id: shadcnCard
+        // Tooltip must not receive mouse events: input passes
+        // through to the table/article beneath (the controller
+        // owns show/hide timing; the card's own hover probes
+        // are disabled with the subtree).
+        enabled: false
         delay: 0
         closeDelay: 0
         cardWidth: 400
