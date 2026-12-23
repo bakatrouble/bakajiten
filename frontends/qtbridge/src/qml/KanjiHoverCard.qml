@@ -1,16 +1,17 @@
-// Kanji hover card (KanjiTooltip + KanjiHover): glyph,
-// readings/meanings, ON/Kun, stroke count, grade/JLPT.
+// Kanji hover card (KanjiTooltip parity): big glyph left,
+// meanings/Kun/ON right, rule, Strokes/Radical row, grade/JLPT
+// foot row. Shown after a 200 ms hover, dismissed 400 ms after
+// leave (controller-owned timing).
 //
 // The surface is a shadcn HoverCard (popover styling, fade/zoom)
 // confined to the main window (item popup, clips at the window
 // edge), anchored to a small trigger item the controller
-// positions at the cursor: KanjiHover resolves the character under the point
-// in global coordinates and calls showFor(ch, gx, gy); this card
-// maps the point into its parent and lets HoverCard own the
-// popup. Timing stays with the controller (200 ms show delay,
-// 400 ms grace), so HoverCard's own delay/closeDelay are zeroed
-// — it opens as soon as the (visible) trigger sits under the
-// resting pointer and closes when the controller hides it.
+// positions at the cursor: KanjiHover resolves the character
+// under the point in global coordinates and calls
+// showFor(ch, gx, gy); this card maps the point into its parent
+// (clamped so the card fits the window) and lets HoverCard own
+// the popup. HoverCard's own delays are zeroed — it opens as
+// soon as the visible trigger sits under the resting pointer.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -36,6 +37,16 @@ Item {
         } catch (e) {
             return false
         }
+    }
+
+    // Grade caption (KanjiInfo::gradeName parity): category by
+    // number range, raw number kept; hyphens when ungraded.
+    function gradeText() {
+        if (!info || info.grade <= 0)
+            return "Grade: -"
+        var g = info.grade
+        var name = (g >= 1 && g <= 6) ? "Kyouiku" : g === 8 ? "Jouyou" : (g === 9 || g === 10) ? "Jinmeiyou" : "Grade"
+        return name + ": " + g
     }
 
     // Global screen point in (the controller already resolves in
@@ -76,46 +87,133 @@ Item {
         id: shadcnCard
         delay: 0
         closeDelay: 0
-        cardWidth: 300
+        cardWidth: 400
         side: Sh.HoverCard.Side.BottomEdge
 
         ColumnLayout {
             id: cardCol
-            spacing: 2
+            spacing: 0
             // Confined to the card: content width is the popup's
             // available width (cardWidth minus padding), so
             // long readings/meanings wrap instead of overflowing.
             width: shadcnCard.availableWidth
-            Label {
-                text: root.glyph
-                font.pointSize: 28
-                color: Sh.Theme.foreground
-            }
-            Label {
-                visible: root.info !== null
-                text: root.info ? root.info.meanings.slice(0, 3).join(", ") : ""
-                font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
-                color: Sh.Theme.foreground
-                wrapMode: Text.Wrap
+
+            RowLayout {
                 Layout.fillWidth: true
+                spacing: Sh.Theme.space3
+
+                Label {
+                    text: root.glyph
+                    font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 30 * Sh.Theme.uiScale })
+                    color: Sh.Theme.foreground
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    Layout.alignment: Qt.AlignCenter
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Sh.Theme.space0_5
+                    Label {
+                        visible: root.info !== null && root.info.meanings.length > 0
+                        text: root.info ? root.info.meanings.slice(0, 3).join(", ") : ""
+                        font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                        color: Sh.Theme.foreground
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+                    RowLayout {
+                        visible: root.info !== null && root.info.kun.length > 0
+                        Layout.fillWidth: true
+                        spacing: Sh.Theme.space1_5
+                        Label {
+                            text: "Kun:"
+                            font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                            color: Sh.Theme.mutedForeground
+                        }
+                        Label {
+                            text: root.info ? root.info.kun.join("、") : ""
+                            font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                            color: Sh.Theme.foreground
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                    }
+                    RowLayout {
+                        visible: root.info !== null && root.info.on.length > 0
+                        Layout.fillWidth: true
+                        spacing: Sh.Theme.space1_5
+                        Label {
+                            text: "ON:"
+                            font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                            color: Sh.Theme.mutedForeground
+                        }
+                        Label {
+                            text: root.info ? root.info.on.join("、") : ""
+                            font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                            color: Sh.Theme.foreground
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                    }
+                }
             }
-            Label {
-                visible: root.info !== null
-                text: root.info ? ("ON: " + root.info.on.join("、")) : ""
-                font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
-                color: Sh.Theme.mutedForeground
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.topMargin: Sh.Theme.space2
+                Layout.bottomMargin: Sh.Theme.space2
+                height: 1
+                color: Sh.Theme.border
             }
-            Label {
-                visible: root.info !== null
-                text: root.info ? ("Kun: " + root.info.kun.join("、")) : ""
-                font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
-                color: Sh.Theme.mutedForeground
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Sh.Theme.space1_5
+                Label {
+                    text: "Strokes:"
+                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    color: Sh.Theme.mutedForeground
+                }
+                Label {
+                    text: root.info ? String(root.info.strokes) : ""
+                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    color: Sh.Theme.foreground
+                }
+                Label {
+                    text: "Radical:"
+                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    color: Sh.Theme.mutedForeground
+                }
+                Label {
+                    text: root.info && root.info.radical > 0 ? String(root.info.radical) : "-"
+                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    color: Sh.Theme.foreground
+                }
+                Label {
+                    text: root.info ? root.info.radical_glyph : ""
+                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    color: Sh.Theme.foreground
+                }
+                Item { Layout.fillWidth: true }
             }
-            Label {
-                visible: root.info !== null
-                text: root.info ? ("Strokes: " + root.info.strokes + "  Grade: " + (root.info.grade > 0 ? root.info.grade : "-") + "  JLPT: " + (root.info.jlpt > 0 ? root.info.jlpt : "-")) : ""
-                font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
-                color: Sh.Theme.mutedForeground
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Sh.Theme.space1_5
+                Layout.topMargin: Sh.Theme.space0_5
+                Label {
+                    text: root.gradeText()
+                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    color: Sh.Theme.foreground
+                }
+                Label {
+                    text: "JLPT:"
+                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    color: Sh.Theme.mutedForeground
+                }
+                Label {
+                    text: root.info && root.info.jlpt > 0 ? String(root.info.jlpt) : "-"
+                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    color: Sh.Theme.foreground
+                }
+                Item { Layout.fillWidth: true }
             }
         }
     }
