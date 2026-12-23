@@ -377,7 +377,7 @@ Sh.Dialog {
             onKanjiRequested: text => root.openFor(text)
             onHideHoverRequested: dialogHover.hideNow()
             onStripToggled: checked => {
-                root.height += checked ? 70 : -70
+                root.height += checked ? 52 : -52
             }
         }
     }

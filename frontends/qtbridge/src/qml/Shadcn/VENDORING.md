@@ -72,6 +72,9 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
 - `MenuItem.qml` / `MenuCheckboxItem.qml` / `MenuRadioItem.qml`
   / `Select.qml` / `Combobox.qml`: popover item highlight is
   the ghost foreground-alpha wash instead of `accent`.
+- `AccordionItem.qml`: expanded body bottom padding is
+  `space2` only (upstream adds `space4` too — collapsed so
+  strips sit tighter in the kanji dialog).
 - `HoverCard.qml`: added `openCard()`/`closeCard()` for
   externally positioned triggers (the kanji hover controller
   places the anchor under a stationary pointer, which its

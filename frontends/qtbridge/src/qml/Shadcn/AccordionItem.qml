@@ -124,7 +124,7 @@ Item {
             objectName: "content"
             width: parent.width
             // Natural height plus bottom padding while open; 0 while closed.
-            height: item.expanded ? body.implicitHeight + Theme.space2 + Theme.space4 : 0
+            height: item.expanded ? body.implicitHeight + Theme.space2 : 0 // bakajiten patch: collapsed bottom padding
             clip: true
             Behavior on height { NumberAnimation { duration: Theme.durBase; easing.type: Easing.OutCubic } }
 
