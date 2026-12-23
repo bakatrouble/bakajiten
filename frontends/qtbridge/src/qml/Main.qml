@@ -34,6 +34,7 @@ ApplicationWindow {
     property alias aboutDialog: aboutDialog
     property alias aboutQtDialog: aboutQtDialog
     property alias hoverCard: hoverCard
+    property alias fileMenu: fileMenu
     // CJK face (OFL, see fonts/LICENSE-OFL.txt): embedded in
     // the bundle for release; debug/test builds load the
     // sidecar file instead (cjkFontUrl from Rust, empty =
@@ -109,6 +110,8 @@ ApplicationWindow {
             font: root.uiBodyFont
             padding: Sh.Theme.space1
             background: Rectangle {
+                implicitWidth: 200
+                implicitHeight: 40
                 color: Sh.Theme.popover
                 radius: Sh.Theme.radiusLg
                 border.width: 1
@@ -118,6 +121,15 @@ ApplicationWindow {
             // (blue) showed through our translucent item wash.
             contentItem: ListView {
                 implicitHeight: contentHeight
+                implicitWidth: { // widest delegate (list alone reports 0)
+                    var w = 0
+                    for (var i = 0; i < count; i++) {
+                        const it = itemAt(i)
+                        if (it && it.implicitWidth > w)
+                            w = it.implicitWidth
+                    }
+                    return w
+                }
                 model: fileMenu.contentModel
                 interactive: Window.window
                              ? contentHeight + fileMenu.topPadding + fileMenu.bottomPadding > fileMenu.height
@@ -175,6 +187,8 @@ ApplicationWindow {
             font: root.uiBodyFont
             padding: Sh.Theme.space1
             background: Rectangle {
+                implicitWidth: 200
+                implicitHeight: 40
                 color: Sh.Theme.popover
                 radius: Sh.Theme.radiusLg
                 border.width: 1
@@ -184,6 +198,15 @@ ApplicationWindow {
             // (blue) showed through our translucent item wash.
             contentItem: ListView {
                 implicitHeight: contentHeight
+                implicitWidth: { // widest delegate (list alone reports 0)
+                    var w = 0
+                    for (var i = 0; i < count; i++) {
+                        const it = itemAt(i)
+                        if (it && it.implicitWidth > w)
+                            w = it.implicitWidth
+                    }
+                    return w
+                }
                 model: helpMenu.contentModel
                 interactive: Window.window
                              ? contentHeight + helpMenu.topPadding + helpMenu.bottomPadding > helpMenu.height

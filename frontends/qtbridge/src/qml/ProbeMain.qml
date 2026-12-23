@@ -20,5 +20,6 @@ Main {
         aboutDialog: mainWin.aboutDialog
         aboutQtDialog: mainWin.aboutQtDialog
         hoverCard: mainWin.hoverCard
+        fileMenu: mainWin.fileMenu
     }
 }

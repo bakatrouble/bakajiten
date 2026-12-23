@@ -163,6 +163,17 @@ fn check_notes(notes: &HashMap<String, String>) {
         notes.get("tableY0").map(String::as_str),
         "wheel over the article pane must not scroll the covered table, notes: {notes:?}"
     );
+    let menu_w: i32 = notes.get("menuImplicitW").and_then(|v| v.parse().ok()).unwrap_or(0);
+    let menu_h: i32 = notes.get("menuImplicitH").and_then(|v| v.parse().ok()).unwrap_or(0);
+    assert!(
+        menu_w > 100 && menu_h > 50,
+        "File menu must have a real size, got {menu_w}x{menu_h}, notes: {notes:?}"
+    );
+    assert_eq!(
+        notes.get("menuOpened").map(String::as_str),
+        Some("true"),
+        "File menu must open with nonzero size, notes: {notes:?}"
+    );
     assert_eq!(
         notes.get("dictVisible").map(String::as_str),
         Some("true"),

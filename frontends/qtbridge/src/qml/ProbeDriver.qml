@@ -20,6 +20,7 @@ Item {
     property var aboutDialog: null
     property var aboutQtDialog: null
     property var hoverCard: null
+    property var fileMenu: null
 
     function findByName(item, name) {
         if (!item)
@@ -145,7 +146,13 @@ Item {
             // Wheel over the pane itself (card margins / empty
             // areas the flickable does not cover).
             probeTester.mouseWheel(pane, 60, Math.round(pane.height * 0.9), 0, -240)
+        } else if (phase === 25) {
+            probe.note("menuImplicitW", String(Math.round(driver.fileMenu.implicitWidth)))
+            probe.note("menuImplicitH", String(Math.round(driver.fileMenu.implicitHeight)))
+            driver.fileMenu.open()
         } else if (phase === 26) {
+            probe.note("menuOpened", String(driver.fileMenu.visible && driver.fileMenu.width > 0 && driver.fileMenu.height > 0))
+            driver.fileMenu.close()
             const view = findByName(table, "resultsTableView")
             probe.note("tableY1", String(view ? view.contentY : -1))
             Qt.quit()
