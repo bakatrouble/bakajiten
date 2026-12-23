@@ -134,16 +134,12 @@ Sh.Dialog {
                         variant: Sh.Button.Secondary
                         text: model.action
                         enabled: !model.busy && model.action !== "Up to date" && model.action !== "Downloading…"
-                        implicitWidth: Math.max(96, contentItem.implicitWidth + leftPadding + rightPadding)
-                        implicitHeight: 30
                         onClicked: root.backend.download(model.file, index)
                     }
                     Sh.Button {
                         variant: Sh.Button.Secondary
                         text: "Remove"
                         visible: model.present && model.optional
-                        implicitWidth: Math.max(96, contentItem.implicitWidth + leftPadding + rightPadding)
-                        implicitHeight: 30
                         onClicked: root.backend.remove_file(model.file)
                     }
                 }
@@ -187,8 +183,7 @@ Sh.Dialog {
         Item { Layout.fillWidth: true }
         Sh.Button {
             variant: Sh.Button.Secondary
-            text: "Close"
-            implicitWidth: Math.max(132 * Sh.Theme.uiScale, contentItem.implicitWidth + leftPadding + rightPadding)
+            text: "✕ Close"
             onClicked: root.visible = false
         }
     }

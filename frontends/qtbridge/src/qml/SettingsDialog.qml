@@ -246,20 +246,17 @@ Sh.Dialog {
         Sh.Button {
             variant: Sh.Button.Default
             text: "✓ OK"
-            implicitWidth: Math.max(132 * Sh.Theme.uiScale, contentItem.implicitWidth + leftPadding + rightPadding)
             onClicked: { root.applySettings(); root.visible = false }
         }
         Sh.Button {
             variant: Sh.Button.Secondary
             text: "Apply"
-            implicitWidth: Math.max(132 * Sh.Theme.uiScale, contentItem.implicitWidth + leftPadding + rightPadding)
             enabled: backend ? backend.dirty : false
             onClicked: root.applySettings()
         }
         Sh.Button {
             variant: Sh.Button.Secondary
             text: "✕ Cancel"
-            implicitWidth: Math.max(132 * Sh.Theme.uiScale, contentItem.implicitWidth + leftPadding + rightPadding)
             onClicked: root.visible = false
         }
     }
