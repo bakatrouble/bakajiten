@@ -72,13 +72,6 @@ Sh.Dialog {
             color: Sh.Theme.foreground
             wrapMode: Text.Wrap
         }
-        Label {
-            Layout.fillWidth: true
-            text: "English, Kanji and Handwriting are required; Names and Kokugo are optional."
-            font: root.bodyFont
-            color: Sh.Theme.mutedForeground
-            wrapMode: Text.Wrap
-        }
         ListView {
             id: rowList
             Layout.fillWidth: true
