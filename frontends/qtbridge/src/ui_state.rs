@@ -37,6 +37,7 @@ pub mod backend {
         track: WindowTrack,
         live: LiveSearch,
         raw: String,
+        current_row: i32,
     }
 
     impl UiState {
@@ -66,6 +67,31 @@ pub mod backend {
             Notify = about_qt_changed
         );
 
+        qproperty!(
+            "currentRow",
+            Member = current_row,
+            Notify = current_row_changed
+        );
+        /// Pick a result row (-1 clears).
+        #[qslot]
+        fn select_row(&mut self, row: i32) {
+            let row = row.max(-1);
+            if self.current_row != row {
+                self.current_row = row;
+                self.current_row_changed();
+            }
+        }
+        /// Arrow-key step within `count` rows; returns the row.
+        #[qslot]
+        fn step_row(&mut self, delta: i32, count: i32) -> i32 {
+            let next = self.current_row + delta;
+            if next >= 0 && next < count {
+                self.select_row(next);
+            }
+            self.current_row
+        }
+        #[qsignal]
+        fn current_row_changed(&mut self);
         qproperty!("rawInput", Member = raw, Notify = raw_input_changed);
         /// The field text changed by the user: remember it and
         /// schedule the debounced `search_due` (200 ms, SearchStore parity).

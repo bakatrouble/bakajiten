@@ -20,7 +20,8 @@ Item {
     // Parents (DictionaryView/KanjiDialog) still bind this; colors
     // now come from Sh.Theme, so it is kept only as a harmless prop.
     property bool dark: true
-    property int currentRow: -1
+    property var ui
+    readonly property int currentRow: ui ? ui.currentRow : -1
     // Single focused selection across cells: only the cell being
     // dragged keeps a highlight; any previous one is cleared.
     property var selectedCell: null
@@ -341,16 +342,12 @@ Item {
             }
 
             Keys.onUpPressed: {
-                if (root.currentRow > 0) {
-                    root.currentRow--
-                    root.rowSelected(root.currentRow)
-                }
+                if (root.currentRow > 0)
+                    root.rowSelected(root.ui.step_row(-1, table.rows))
             }
             Keys.onDownPressed: {
-                if (table.rows > 0 && root.currentRow + 1 < table.rows) {
-                    root.currentRow++
-                    root.rowSelected(root.currentRow)
-                }
+                if (table.rows > 0 && root.currentRow + 1 < table.rows)
+                    root.rowSelected(root.ui.step_row(1, table.rows))
             }
         }
     } // inner column: header + table

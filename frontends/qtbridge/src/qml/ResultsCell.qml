@@ -151,7 +151,7 @@ Item {
         // focuses it so Ctrl+C copies; double-click still
         // opens the kanji dialog.
         onPressed: mouse => {
-            host.currentRow = row
+            host.ui.select_row(row)
             host.saveWidths()
             host.rowSelected(row)
             host.pressed()
@@ -209,13 +209,13 @@ Item {
         }
         onExited: host.hideTagTip()
         onClicked: {
-            host.currentRow = row
+            host.ui.select_row(row)
             host.saveWidths()
             host.rowSelected(row)
             dragged = false
         }
         onDoubleClicked: mouse => {
-            host.currentRow = row
+            host.ui.select_row(row)
             host.rowSelected(row)
             cellText.deselect()
             if (host.wordMode) {

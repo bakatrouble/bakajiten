@@ -184,6 +184,7 @@ ColumnLayout {
 
             ResultsTable {
                 id: resultsTableObj
+                ui: root.ui
                 objectName: "resultsTable"
                 SplitView.preferredWidth: parent.width
                 SplitView.fillHeight: true
@@ -233,7 +234,7 @@ ColumnLayout {
             // Close unselects the row: selection highlight and
             // the shown article clear together.
             onCloseRequested: {
-                resultsTable.currentRow = -1
+                ui.select_row(-1)
                 articlePane.clearArticle()
             }
         }
