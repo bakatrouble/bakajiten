@@ -135,6 +135,7 @@ C.MenuItem {
         // focus:bg-accent / destructive focus:bg-destructive/10 (dark:/20)
         color: control.destructive
             ? (control._active ? Theme.alpha(Theme.destructive, Theme.dark ? 0.2 : 0.1) : "transparent")
-            : (control._active ? Theme.accent : "transparent")
+            : (control._active ? Theme.alpha(Theme.foreground, 0.16) : "transparent") // bakajiten patch: ghost hover
+
     }
 }

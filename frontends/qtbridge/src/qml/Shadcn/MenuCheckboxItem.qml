@@ -96,6 +96,6 @@ C.MenuItem {
 
     background: Rectangle {
         radius: Theme.radiusMd       // rounded-md
-        color: control._active ? Theme.accent : "transparent"  // focus:bg-accent
+        color: control._active ? Theme.alpha(Theme.foreground, 0.16) : "transparent"  // bakajiten patch: ghost hover
     }
 }

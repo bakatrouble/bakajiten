@@ -64,6 +64,9 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
 - `NativeSelect.qml`: option hover uses a foreground alpha
   wash, selected row uses orange `primary` (upstream `accent`
   collides with the brightened popover, same as menu items).
+- `MenuItem.qml` / `MenuCheckboxItem.qml` / `MenuRadioItem.qml`
+  / `Select.qml` / `Combobox.qml`: popover item highlight is
+  the ghost foreground-alpha wash instead of `accent`.
 - `HoverCard.qml`: added `openCard()`/`closeCard()` for
   externally positioned triggers (the kanji hover controller
   places the anchor under a stationary pointer, which its

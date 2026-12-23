@@ -571,7 +571,7 @@ C.Control {
                         anchors.fill: parent
                         visible: row._highlighted
                         radius: Theme.radiusMd
-                        color: Theme.accent
+                        color: Theme.alpha(Theme.foreground, 0.16) // bakajiten patch: ghost hover
                     }
                     Rectangle {
                         visible: row._isSep

@@ -263,7 +263,7 @@ C.ComboBox {
         background: Rectangle {
             visible: item._active
             radius: Theme.radiusMd                // rounded-md
-            color: Theme.accent                   // focus:bg-accent
+            color: Theme.alpha(Theme.foreground, 0.16) // bakajiten patch: ghost hover
         }
     }
 
