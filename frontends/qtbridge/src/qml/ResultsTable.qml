@@ -174,6 +174,13 @@ Item {
         Qt.callLater(function() { table.forceLayout() })
     }
 
+    // Table surface: dialog popover tone (darker than the
+    // window background cells would otherwise inherit).
+    Rectangle {
+        anchors.fill: parent
+        color: Sh.Theme.popover
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
