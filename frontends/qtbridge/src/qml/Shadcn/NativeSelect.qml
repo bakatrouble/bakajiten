@@ -167,19 +167,21 @@ C.ComboBox {
                 text: item.model[control.textRole] !== undefined
                       ? item.model[control.textRole] : item.model.modelData
                 font.pixelSize: Theme.textXs
-                color: item.hovered || item._selected ? Theme.accentForeground : Theme.foreground
+                // bakajiten patch: selected row ink on orange fill.
+                color: item._selected ? Theme.primaryForeground : Theme.foreground
                 elide: Text.ElideRight
                 verticalAlignment: Text.AlignVCenter
             }
         }
 
         // Plain highlight: hover / current row fills the whole row (no per-item check mark).
-        // bakajiten patch: foreground wash instead of accent —
-        // accent (#262626) collides with our brightened popover.
+        // bakajiten patch: hovered = ghost wash, selected =
+        // orange accent (accent token collides with our
+        // brightened popover, hence the wash for hover).
         background: Rectangle {
             visible: item._isItem && (item.hovered || item._selected)
             radius: Theme.radiusSm
-            color: Theme.alpha(Theme.foreground, 0.16)
+            color: item._selected ? Theme.primary : Theme.alpha(Theme.foreground, 0.16)
         }
     }
 

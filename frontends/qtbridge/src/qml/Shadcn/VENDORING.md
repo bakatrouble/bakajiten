@@ -60,9 +60,9 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
   fills with `primary`/`primaryForeground` (upstream never
   styles `checked`); Ghost hover uses `foreground` alpha 0.16
   instead of `muted` so it reads on any surface.
-- `NativeSelect.qml`: option highlight uses a foreground
-  alpha wash instead of `accent` (collides with the brightened
-  popover, same as menu items).
+- `NativeSelect.qml`: option hover uses a foreground alpha
+  wash, selected row uses orange `primary` (upstream `accent`
+  collides with the brightened popover, same as menu items).
 - `HoverCard.qml`: added `openCard()`/`closeCard()` for
   externally positioned triggers (the kanji hover controller
   places the anchor under a stationary pointer, which its
