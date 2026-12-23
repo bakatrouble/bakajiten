@@ -58,7 +58,7 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
 - `Button.qml`: `iconGlyphSize` override (-1 = size-variant
   glyph). Checked toggle state (Ghost/Secondary/Outline)
   fills with `primary`/`primaryForeground` (upstream never
-  styles `checked`); Ghost hover uses `foreground` alpha 0.08
+  styles `checked`); Ghost hover uses `foreground` alpha 0.16
   instead of `muted` so it reads on any surface.
 - `HoverCard.qml`: added `openCard()`/`closeCard()` for
   externally positioned triggers (the kanji hover controller

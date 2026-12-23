@@ -262,7 +262,7 @@ C.Button {
             case Button.Outline:
                 return control.hovered ? Theme.alpha(Theme.input, Theme.input.a * (0.5)) : Theme.alpha(Theme.input, Theme.input.a * (0))
             case Button.Ghost:
-                return control.hovered ? Theme.alpha(Theme.foreground, 0.08) : Theme.alpha(Theme.muted, 0) // bakajiten patch: visible on any surface
+                return control.hovered ? Theme.alpha(Theme.foreground, 0.16) : Theme.alpha(Theme.muted, 0) // bakajiten patch: visible on any surface
             default:
                 return "transparent" // Link
             }
