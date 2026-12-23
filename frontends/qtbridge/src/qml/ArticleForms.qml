@@ -22,11 +22,20 @@ RowLayout {
     visible: host.article !== null && host.article.kanji.length > 0
     Layout.fillWidth: true
 
-    FontMetrics { id: bodyFm; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale}) }
+    FontMetrics {
+        id: bodyFm
+        font: Qt.font({
+            family: Sh.Theme.fontSans,
+            pointSize: 10 * Sh.Theme.uiScale
+        })
+    }
 
     Label {
         text: "Forms:"
-        font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+        font: Qt.font({
+            family: Sh.Theme.fontSans,
+            pointSize: 10 * Sh.Theme.uiScale
+        })
         color: Sh.Theme.mutedForeground
     }
     // Substring-selectable forms text (global-range
@@ -48,7 +57,10 @@ RowLayout {
             id: formsText
             width: parent.width
             text: host.article ? host.article.kanji.join("、") : ""
-            font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+            font: Qt.font({
+                family: Sh.Theme.fontSans,
+                pointSize: 10 * Sh.Theme.uiScale
+            })
             color: Sh.Theme.mutedForeground
             wrapMode: Text.Wrap
         }

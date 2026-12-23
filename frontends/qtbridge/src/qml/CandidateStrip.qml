@@ -16,9 +16,9 @@ ListView {
     property int cellSize: 44
     signal accepted(string text)
     // Press starts selection/drag: the hover card must not trail.
-    signal pressed()
+    signal pressed
     // Content glides under a static cursor (wheel): drop the card.
-    signal contentMoved()
+    signal contentMoved
 
     // Character under a global point (CandidateList parity):
     // item at the point, first character of its text.
@@ -78,14 +78,15 @@ ListView {
             radius: Sh.Theme.radius
             border.width: 1
             border.color: Sh.Theme.border
-            color: chipMouse.pressed ? Sh.Theme.primary
-                : chipMouse.containsMouse ? Sh.Theme.accent
-                : Sh.Theme.secondary
+            color: chipMouse.pressed ? Sh.Theme.primary : chipMouse.containsMouse ? Sh.Theme.accent : Sh.Theme.secondary
         }
         Label {
             anchors.centerIn: parent
             text: cellText
-            font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: 24 * Sh.Theme.uiScale })
+            font: Qt.font({
+                family: Sh.Theme.fontSans,
+                pixelSize: 24 * Sh.Theme.uiScale
+            })
             color: chipMouse.pressed ? "white" : Sh.Theme.foreground
         }
         MouseArea {
@@ -98,5 +99,4 @@ ListView {
             onClicked: root.accepted(cellText)
         }
     }
-
 }

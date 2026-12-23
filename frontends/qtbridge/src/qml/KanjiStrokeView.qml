@@ -143,12 +143,25 @@ Canvas {
         let x = c * (1 - Math.abs((h / 60) % 2 - 1))
         let m = l - c / 2
         let r = 0, g = 0, b = 0
-        if (h < 60) { r = c; g = x }
-        else if (h < 120) { r = x; g = c }
-        else if (h < 180) { g = c; b = x }
-        else if (h < 240) { g = x; b = c }
-        else if (h < 300) { r = x; b = c }
-        else { r = c; b = x }
+        if (h < 60) {
+            r = c
+            g = x
+        } else if (h < 120) {
+            r = x
+            g = c
+        } else if (h < 180) {
+            g = c
+            b = x
+        } else if (h < 240) {
+            g = x
+            b = c
+        } else if (h < 300) {
+            r = x
+            b = c
+        } else {
+            r = c
+            b = x
+        }
         function comp(v) {
             let n = Math.round((v + m) * 255).toString(16)
             return n.length === 1 ? "0" + n : n
@@ -182,7 +195,10 @@ Canvas {
                 out.push(pts[k + 1])
             } else {
                 let t = seg > 0 ? target / seg : 0
-                out.push({x: pts[k].x + t * (pts[k + 1].x - pts[k].x), y: pts[k].y + t * (pts[k + 1].y - pts[k].y)})
+                out.push({
+                    x: pts[k].x + t * (pts[k + 1].x - pts[k].x),
+                    y: pts[k].y + t * (pts[k + 1].y - pts[k].y)
+                })
                 break
             }
         }
@@ -205,8 +221,12 @@ Canvas {
         let oy = (height - cell) / 2
         // Center the narrower ink dimension in the fitted
         // square (the grid square itself stays on ox/oy/cell).
-        function mx(px) { return ox + (cell - bspanx * scale) / 2 + (px - bx0) * scale }
-        function my(py) { return oy + (cell - bspany * scale) / 2 + (py - by0) * scale }
+        function mx(px) {
+            return ox + (cell - bspanx * scale) / 2 + (px - bx0) * scale
+        }
+        function my(py) {
+            return oy + (cell - bspany * scale) / 2 + (py - by0) * scale
+        }
         // Grid over the fitted square.
         ctx.strokeStyle = Sh.Theme.border
         ctx.lineWidth = 1
@@ -284,7 +304,10 @@ Canvas {
                 for (let ci = 0; ci < cands.length; ci++) {
                     let cx = Math.max(badge / 2, Math.min(width - badge / 2, sx + cands[ci][0] * badge))
                     let cyy = Math.max(badge / 2, Math.min(height - badge / 2, sy + cands[ci][1] * badge))
-                    let rect = {x: cx - badge / 2, y: cyy - badge / 2}
+                    let rect = {
+                        x: cx - badge / 2,
+                        y: cyy - badge / 2
+                    }
                     let clash = false
                     for (let pi = 0; pi < placed.length; pi++) {
                         let pr = placed[pi]
@@ -300,7 +323,10 @@ Canvas {
             let dd2 = defaultDir(ex - sx, ey - sy)
             let fx = Math.max(badge / 2, Math.min(width - badge / 2, sx + dd2[0] * badge))
             let fy = Math.max(badge / 2, Math.min(height - badge / 2, sy + dd2[1] * badge))
-            return {x: fx - badge / 2, y: fy - badge / 2}
+            return {
+                x: fx - badge / 2,
+                y: fy - badge / 2
+            }
         }
         for (let b = 0; b < done; b++) {
             let rect = badgeRectFor(b)

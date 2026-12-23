@@ -20,7 +20,10 @@ RunFlow {
     runs: modelData.runs
     kanji: host.kanji
     onLinkActivated: query => host.linkRequested(query)
-    onOpenKanji: ch => { host.clearSelection(); host.openKanji(ch) }
+    onOpenKanji: ch => {
+        host.clearSelection()
+        host.openKanji(ch)
+    }
     selFrom: host.localRangeFor("sense", modelData.n).from
     selTo: host.localRangeFor("sense", modelData.n).to
     onDragStarted: (x, y) => {

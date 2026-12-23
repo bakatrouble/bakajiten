@@ -135,7 +135,8 @@ Item {
                         onStrokeFinished: strokes => root.backend.recognize(strokes, canvas.width, canvas.height)
                         // Right-click clears the backend too (undo/redo
                         // stacks), not just the visible ink.
-                        onCleared: if (root.backend) root.backend.clear()
+                        onCleared: if (root.backend)
+                            root.backend.clear()
                     }
                 }
 
@@ -174,9 +175,12 @@ Item {
                         Layout.preferredHeight: 40 * Sh.Theme.uiScale
                         Layout.minimumWidth: 40 * Sh.Theme.uiScale
                         Layout.minimumHeight: 40 * Sh.Theme.uiScale
-                        onToggled: if (root.backend) root.backend.gridEnabled = checked
+                        onToggled: if (root.backend)
+                            root.backend.gridEnabled = checked
                     }
-                    Item { Layout.fillHeight: true }
+                    Item {
+                        Layout.fillHeight: true
+                    }
                     // Toolbar gaps double as a drag handle.
                     MouseArea {
                         Layout.fillWidth: true
@@ -184,7 +188,10 @@ Item {
                         Layout.minimumHeight: 0
                         cursorShape: Qt.SizeAllCursor
                         property point lastPos
-                        onPressed: mouse => lastPos = {x: mouse.x, y: mouse.y}
+                        onPressed: mouse => lastPos = {
+                                x: mouse.x,
+                                y: mouse.y
+                            }
                         onPositionChanged: mouse => {
                             if (pressed) {
                                 let p = mapToItem(root.parent, mouse.x, mouse.y)
@@ -231,7 +238,10 @@ Item {
                         Layout.preferredHeight: 40 * Sh.Theme.uiScale
                         Layout.minimumWidth: 40 * Sh.Theme.uiScale
                         Layout.minimumHeight: 40 * Sh.Theme.uiScale
-                        onClicked: { root.backend.clear(); canvas.clear() }
+                        onClicked: {
+                            root.backend.clear()
+                            canvas.clear()
+                        }
                     }
                 }
             }
@@ -250,8 +260,10 @@ Item {
                 Layout.minimumWidth: 44
                 model: root.backend
                 onAccepted: text => root.accepted(text)
-                onPressed: if (root.hover) root.hover.hideNow()
-                onContentMoved: if (root.hover) root.hover.hideNow()
+                onPressed: if (root.hover)
+                    root.hover.hideNow()
+                onContentMoved: if (root.hover)
+                    root.hover.hideNow()
             }
 
             Rectangle {
@@ -266,7 +278,10 @@ Item {
                 Label {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 40 * Sh.Theme.uiScale
-                    font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pointSize: 10 * Sh.Theme.uiScale
+                    })
                     color: Sh.Theme.mutedForeground
                     elide: Text.ElideRight
                     text: root.backend ? root.backend.statusText : ""
@@ -281,7 +296,8 @@ Item {
                     implicitHeight: 30
                     ToolTip.text: "Fetch the handwriting model (15 MB)"
                     ToolTip.visible: hovered
-                    onClicked: if (root.backend) root.backend.download_model()
+                    onClicked: if (root.backend)
+                        root.backend.download_model()
                 }
                 // Resize grip (free-resize parity).
                 MouseArea {

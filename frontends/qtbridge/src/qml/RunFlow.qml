@@ -19,7 +19,7 @@ Column {
     // sense's selFrom/selTo slice for painting).
     signal dragStarted(real x, real y)
     signal dragMoved(real x, real y)
-    signal dragClicked()
+    signal dragClicked
     property int selFrom: -1
     property int selTo: -1
     spacing: 0
@@ -50,7 +50,11 @@ Column {
                     let chars = Array.from(words[w])
                     for (let c = 0; c < chars.length; c += 16) {
                         let piece = chars.slice(c, c + 16).join("")
-                        out[out.length - 1].push({run: runs[i], text: piece, off: off})
+                        out[out.length - 1].push({
+                            run: runs[i],
+                            text: piece,
+                            off: off
+                        })
                         off += Array.from(piece).length
                     }
                 }
@@ -62,8 +66,20 @@ Column {
     // Tag runs render small but share the body baseline
     // (RunLabelLayout parity): the top padding compensates the
     // ascent difference so small text sits on the same line.
-    FontMetrics { id: bodyMetrics; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale}) }
-    FontMetrics { id: smallMetrics; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 8 * Sh.Theme.uiScale}) }
+    FontMetrics {
+        id: bodyMetrics
+        font: Qt.font({
+            family: Sh.Theme.fontSans,
+            pointSize: 10 * Sh.Theme.uiScale
+        })
+    }
+    FontMetrics {
+        id: smallMetrics
+        font: Qt.font({
+            family: Sh.Theme.fontSans,
+            pointSize: 8 * Sh.Theme.uiScale
+        })
+    }
 
     function inkColor(ink) {
         if (ink === "dim")
@@ -193,7 +209,10 @@ Column {
                     property int partOff: modelData.off
                     width: runLabel.implicitWidth
                     height: runLabel.implicitHeight
-                    FontMetrics { id: runFm; font: runLabel.font }
+                    FontMetrics {
+                        id: runFm
+                        font: runLabel.font
+                    }
                     function indexAtLocal(x) {
                         let chars = Array.from(modelData.text)
                         let acc = 0
@@ -213,9 +232,7 @@ Column {
                     // Drag-selection highlight for this run's slice
                     // of selFrom..selTo (behind the glyphs).
                     Rectangle {
-                        visible: root.selFrom >= 0 && root.selTo > root.selFrom
-                                 && root.selTo > parent.partOff
-                                 && root.selFrom < parent.partOff + Array.from(modelData.text).length
+                        visible: root.selFrom >= 0 && root.selTo > root.selFrom && root.selTo > parent.partOff && root.selFrom < parent.partOff + Array.from(modelData.text).length
                         x: parent.xForLocalIndex(Math.max(0, root.selFrom - parent.partOff))
                         width: parent.xForLocalIndex(Math.min(Array.from(modelData.text).length, root.selTo - parent.partOff)) - x
                         y: 0
@@ -226,7 +243,12 @@ Column {
                     Label {
                         id: runLabel
                         text: modelData.text
-                        font: Qt.font({family: Sh.Theme.fontSans, pointSize: (modelData.run.small ? 8 : 10) * Sh.Theme.uiScale, bold: modelData.run.bold, underline: modelData.run.href !== ""})
+                        font: Qt.font({
+                            family: Sh.Theme.fontSans,
+                            pointSize: (modelData.run.small ? 8 : 10) * Sh.Theme.uiScale,
+                            bold: modelData.run.bold,
+                            underline: modelData.run.href !== ""
+                        })
                         topPadding: modelData.run.small ? Math.max(0, bodyMetrics.ascent - smallMetrics.ascent) : 0
                         color: root.inkColor(modelData.run.ink)
                     }

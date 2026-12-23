@@ -14,7 +14,7 @@ Canvas {
     signal strokeFinished(var strokes)
     // Right-click clears (parity with the toolbar Clear button):
     // handled one level up, which also resets the backend.
-    signal cleared()
+    signal cleared
 
     function setStrokes(s) {
         strokes = s

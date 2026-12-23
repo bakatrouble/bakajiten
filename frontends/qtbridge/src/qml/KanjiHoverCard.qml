@@ -122,7 +122,10 @@ Item {
 
                 Label {
                     text: root.glyph
-                    font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 30 * Sh.Theme.uiScale })
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pointSize: 30 * Sh.Theme.uiScale
+                    })
                     color: Sh.Theme.foreground
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
@@ -134,7 +137,10 @@ Item {
                     Label {
                         visible: root.info !== null && root.info.meanings.length > 0
                         text: root.info ? root.info.meanings.slice(0, 3).join(", ") : ""
-                        font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                        font: Qt.font({
+                            family: Sh.Theme.fontSans,
+                            pointSize: 10 * Sh.Theme.uiScale
+                        })
                         color: Sh.Theme.foreground
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
@@ -145,12 +151,18 @@ Item {
                         spacing: Sh.Theme.space1_5
                         Label {
                             text: "Kun:"
-                            font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                            font: Qt.font({
+                                family: Sh.Theme.fontSans,
+                                pointSize: 10 * Sh.Theme.uiScale
+                            })
                             color: Sh.Theme.mutedForeground
                         }
                         Label {
                             text: root.info ? root.info.kun.join("、") : ""
-                            font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                            font: Qt.font({
+                                family: Sh.Theme.fontSans,
+                                pointSize: 10 * Sh.Theme.uiScale
+                            })
                             color: Sh.Theme.foreground
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
@@ -162,12 +174,18 @@ Item {
                         spacing: Sh.Theme.space1_5
                         Label {
                             text: "ON:"
-                            font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                            font: Qt.font({
+                                family: Sh.Theme.fontSans,
+                                pointSize: 10 * Sh.Theme.uiScale
+                            })
                             color: Sh.Theme.mutedForeground
                         }
                         Label {
                             text: root.info ? root.info.on.join("、") : ""
-                            font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                            font: Qt.font({
+                                family: Sh.Theme.fontSans,
+                                pointSize: 10 * Sh.Theme.uiScale
+                            })
                             color: Sh.Theme.foreground
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
@@ -187,30 +205,47 @@ Item {
                 spacing: Sh.Theme.space1_5
                 Label {
                     text: "Strokes:"
-                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pointSize: 10 * Sh.Theme.uiScale
+                    })
                     color: Sh.Theme.mutedForeground
                 }
                 Label {
                     text: root.info ? String(root.info.strokes) : ""
-                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pointSize: 10 * Sh.Theme.uiScale
+                    })
                     color: Sh.Theme.foreground
                 }
                 Label {
                     text: "Radical:"
-                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pointSize: 10 * Sh.Theme.uiScale
+                    })
                     color: Sh.Theme.mutedForeground
                 }
                 Label {
                     text: root.info && root.info.radical > 0 ? String(root.info.radical) : "-"
-                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pointSize: 10 * Sh.Theme.uiScale
+                    })
                     color: Sh.Theme.foreground
                 }
                 Label {
                     text: root.info ? root.info.radicalGlyph : ""
-                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pointSize: 10 * Sh.Theme.uiScale
+                    })
                     color: Sh.Theme.foreground
                 }
-                Item { Layout.fillWidth: true }
+                Item {
+                    Layout.fillWidth: true
+                }
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -218,24 +253,38 @@ Item {
                 Layout.topMargin: Sh.Theme.space0_5
                 Label {
                     text: root.gradeText()
-                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pointSize: 10 * Sh.Theme.uiScale
+                    })
                     color: Sh.Theme.foreground
                 }
                 Label {
                     text: "JLPT:"
-                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pointSize: 10 * Sh.Theme.uiScale
+                    })
                     color: Sh.Theme.mutedForeground
                 }
                 Label {
                     text: root.info && root.info.jlpt > 0 ? String(root.info.jlpt) : "-"
-                    font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pointSize: 10 * Sh.Theme.uiScale
+                    })
                     color: Sh.Theme.foreground
                 }
-                Item { Layout.fillWidth: true }
+                Item {
+                    Layout.fillWidth: true
+                }
             }
             Label {
                 text: "Double-click to open details"
-                font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                font: Qt.font({
+                    family: Sh.Theme.fontSans,
+                    pointSize: 10 * Sh.Theme.uiScale
+                })
                 color: Sh.Theme.mutedForeground
                 Layout.topMargin: Sh.Theme.space1_5
             }

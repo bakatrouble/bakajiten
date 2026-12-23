@@ -24,7 +24,10 @@ Item {
         // Reading line parity: hidden when identical to the heading.
         visible: host.article !== null && host.article.reading !== host.article.heading
         text: host.article ? host.article.reading : ""
-        font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+        font: Qt.font({
+            family: Sh.Theme.fontSans,
+            pointSize: 10 * Sh.Theme.uiScale
+        })
         color: Sh.Theme.foreground
         opacity: 0.8
         wrapMode: Text.Wrap

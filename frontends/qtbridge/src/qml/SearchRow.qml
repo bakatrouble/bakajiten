@@ -21,48 +21,54 @@ Item {
         return Sh.Theme.foreground.toString()
     }
 
-        Layout.fillWidth: true
-        Layout.preferredHeight: 34 * Sh.Theme.uiScale
-        Layout.maximumHeight: 34 * Sh.Theme.uiScale
-        Layout.topMargin: Sh.Theme.space1
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: Sh.Theme.space2
-            anchors.rightMargin: Sh.Theme.space2
-            spacing: Sh.Theme.space2
+    Layout.fillWidth: true
+    Layout.preferredHeight: 34 * Sh.Theme.uiScale
+    Layout.maximumHeight: 34 * Sh.Theme.uiScale
+    Layout.topMargin: Sh.Theme.space1
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: Sh.Theme.space2
+        anchors.rightMargin: Sh.Theme.space2
+        spacing: Sh.Theme.space2
 
         Sh.ButtonGroup {
             Layout.preferredHeight: 30 * Sh.Theme.uiScale
             Layout.maximumHeight: 30 * Sh.Theme.uiScale
             Layout.alignment: Qt.AlignVCenter
-        Sh.Button {
-            id: suffixButton
-            variant: Sh.Button.Outline
-            size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
-            iconName: shaper.icon("suffix", checked ? Sh.Theme.primaryForeground.toString() : root.ink())
-            checkable: true
-            checked: dict.suffixOn
-            ToolTip.text: "Suffix search (matches end of words)"
-            ToolTip.visible: hovered
-            implicitWidth: 30 * Sh.Theme.uiScale
-            implicitHeight: 30 * Sh.Theme.uiScale
-            onToggled: { dict.suffixOn = checked; dict.submit_search(host.rawInput) }
-        }
-        Sh.Button {
-            id: prefixButton
-            variant: Sh.Button.Outline
-            size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
-            iconName: shaper.icon("prefix", checked ? Sh.Theme.primaryForeground.toString() : root.ink())
-            checkable: true
-            checked: dict.prefixOn
-            ToolTip.text: "Prefix search (matches start of words)"
-            ToolTip.visible: hovered
-            implicitWidth: 30 * Sh.Theme.uiScale
-            implicitHeight: 30 * Sh.Theme.uiScale
-            onToggled: { dict.prefixOn = checked; dict.submit_search(host.rawInput) }
-        }
+            Sh.Button {
+                id: suffixButton
+                variant: Sh.Button.Outline
+                size: Sh.Button.IconLg
+                iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
+                iconName: shaper.icon("suffix", checked ? Sh.Theme.primaryForeground.toString() : root.ink())
+                checkable: true
+                checked: dict.suffixOn
+                ToolTip.text: "Suffix search (matches end of words)"
+                ToolTip.visible: hovered
+                implicitWidth: 30 * Sh.Theme.uiScale
+                implicitHeight: 30 * Sh.Theme.uiScale
+                onToggled: {
+                    dict.suffixOn = checked
+                    dict.submit_search(host.rawInput)
+                }
+            }
+            Sh.Button {
+                id: prefixButton
+                variant: Sh.Button.Outline
+                size: Sh.Button.IconLg
+                iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
+                iconName: shaper.icon("prefix", checked ? Sh.Theme.primaryForeground.toString() : root.ink())
+                checkable: true
+                checked: dict.prefixOn
+                ToolTip.text: "Prefix search (matches start of words)"
+                ToolTip.visible: hovered
+                implicitWidth: 30 * Sh.Theme.uiScale
+                implicitHeight: 30 * Sh.Theme.uiScale
+                onToggled: {
+                    dict.prefixOn = checked
+                    dict.submit_search(host.rawInput)
+                }
+            }
         }
         Sh.Button {
             id: recogButton
@@ -83,7 +89,10 @@ Item {
             Layout.preferredHeight: 30 * Sh.Theme.uiScale
             Layout.maximumWidth: 30 * Sh.Theme.uiScale
             Layout.maximumHeight: 30 * Sh.Theme.uiScale
-            onClicked: { host.openRecognizer(); searchField.forceActiveFocus() }
+            onClicked: {
+                host.openRecognizer()
+                searchField.forceActiveFocus()
+            }
         }
         Sh.Input {
             id: searchField
@@ -98,7 +107,10 @@ Item {
             // Styles don't reliably shape the I-beam over the text
             // area, so set it on the content item explicitly.
             Component.onCompleted: contentItem.cursorShape = Qt.IBeamCursor
-            font: Qt.font({family: Sh.Theme.fontSans, pixelSize: 16 * Sh.Theme.uiScale})
+            font: Qt.font({
+                family: Sh.Theme.fontSans,
+                pixelSize: 16 * Sh.Theme.uiScale
+            })
             // Composition modal (Qt parity): while the run at the
             // cursor is pending, cursor moves (clicks, arrows)
             // snap back instead of entering the pending run — the
@@ -115,8 +127,7 @@ Item {
                     _lastText = text
                     return
                 }
-                if (text === _lastText && cursorPosition !== _lastCursor
-                        && dict.ime_pending_at(text, _lastCursor)) {
+                if (text === _lastText && cursorPosition !== _lastCursor && dict.ime_pending_at(text, _lastCursor)) {
                     select(_lastCursor, _lastCursor)
                 } else {
                     _lastCursor = cursorPosition
@@ -161,8 +172,7 @@ Item {
                     // Partial morae stay display-only until they
                     // settle; the settling keystroke restarts the
                     // timer and searches then.
-                    if (dict.japanese
-                        && dict.ime_pending_at(searchField.text, searchField.cursorPosition))
+                    if (dict.japanese && dict.ime_pending_at(searchField.text, searchField.cursorPosition))
                         return
                     dict.submit_search(host.rawInput)
                 }
@@ -190,9 +200,7 @@ Item {
                 if (selStart !== selEnd && /^[A-Za-z\-/]$/.test(keyText)) {
                     // Selection replace through the tested state
                     // machine (drop-then-type, modal-gated inside).
-                    const r = dict.ime_replace(
-                        searchField.text, selStart, selEnd,
-                        searchField.cursorPosition, keyText)
+                    const r = dict.ime_replace(searchField.text, selStart, selEnd, searchField.cursorPosition, keyText)
                     if (!r.handled)
                         return false
                     _imeGuard = true
@@ -222,38 +230,49 @@ Item {
             Layout.preferredHeight: 30 * Sh.Theme.uiScale
             Layout.maximumHeight: 30 * Sh.Theme.uiScale
             Layout.alignment: Qt.AlignVCenter
-        Sh.Button {
-            variant: Sh.Button.Outline
-            size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
-            iconName: shaper.icon("kana", checked ? Sh.Theme.primaryForeground.toString() : root.ink())
-            checkable: true
-            checked: dict.japanese
-            ToolTip.text: "Search by Japanese"
-            ToolTip.visible: hovered
-            implicitWidth: 30 * Sh.Theme.uiScale
-            implicitHeight: 30 * Sh.Theme.uiScale
-            onClicked: { dict.set_mode(true); host.rawInput = ""; searchField.clear() }
-        }
-        Sh.Button {
-            variant: Sh.Button.Outline
-            size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
-            iconName: shaper.icon("latin", checked ? Sh.Theme.primaryForeground.toString() : root.ink())
-            checkable: true
-            checked: !dict.japanese
-            ToolTip.text: "Search by meaning"
-            ToolTip.visible: hovered
-            implicitWidth: 30 * Sh.Theme.uiScale
-            implicitHeight: 30 * Sh.Theme.uiScale
-            onClicked: { dict.set_mode(false); host.rawInput = ""; searchField.clear() }
-        }
+            Sh.Button {
+                variant: Sh.Button.Outline
+                size: Sh.Button.IconLg
+                iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
+                iconName: shaper.icon("kana", checked ? Sh.Theme.primaryForeground.toString() : root.ink())
+                checkable: true
+                checked: dict.japanese
+                ToolTip.text: "Search by Japanese"
+                ToolTip.visible: hovered
+                implicitWidth: 30 * Sh.Theme.uiScale
+                implicitHeight: 30 * Sh.Theme.uiScale
+                onClicked: {
+                    dict.set_mode(true)
+                    host.rawInput = ""
+                    searchField.clear()
+                }
+            }
+            Sh.Button {
+                variant: Sh.Button.Outline
+                size: Sh.Button.IconLg
+                iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
+                iconName: shaper.icon("latin", checked ? Sh.Theme.primaryForeground.toString() : root.ink())
+                checkable: true
+                checked: !dict.japanese
+                ToolTip.text: "Search by meaning"
+                ToolTip.visible: hovered
+                implicitWidth: 30 * Sh.Theme.uiScale
+                implicitHeight: 30 * Sh.Theme.uiScale
+                onClicked: {
+                    dict.set_mode(false)
+                    host.rawInput = ""
+                    searchField.clear()
+                }
+            }
         }
         Sh.Select {
             id: scopeCombo
             ToolTip.text: "Dictionary scope"
             ToolTip.visible: hovered
-            font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+            font: Qt.font({
+                family: Sh.Theme.fontSans,
+                pointSize: 10 * Sh.Theme.uiScale
+            })
             Layout.preferredHeight: 30 * Sh.Theme.uiScale
             Layout.maximumHeight: 30 * Sh.Theme.uiScale
             Layout.preferredWidth: 120 * Sh.Theme.uiScale
@@ -261,5 +280,5 @@ Item {
             model: ["English", "Names", "Kokugo"]
             onActivated: index => dict.set_scope(index)
         }
-        }
+    }
 }

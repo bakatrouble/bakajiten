@@ -18,9 +18,9 @@ Item {
     signal openKanji(string ch)
     signal linkRequested(string text)
     // KanjiHover contract: content glided under a static cursor.
-    signal contentMoved()
+    signal contentMoved
     // Close button: DictionaryView clears row + article.
-    signal closeRequested()
+    signal closeRequested
     property var kanji
     property var shaper
     property var article: null
@@ -34,41 +34,63 @@ Item {
         State {
             name: "shown"
             when: root.cardShown
-            PropertyChanges { paneBody.x: 4 }
+            PropertyChanges {
+                paneBody.x: 4
+            }
         },
         State {
             name: "hidden"
             when: !root.cardShown
-            PropertyChanges { paneBody.x: root.width }
+            PropertyChanges {
+                paneBody.x: root.width
+            }
         }
     ]
     transitions: [
         Transition {
-            from: "hidden"; to: "shown"
-            NumberAnimation { properties: "x"; duration: 200; easing.type: Easing.OutCubic }
+            from: "hidden"
+            to: "shown"
+            NumberAnimation {
+                properties: "x"
+                duration: 200
+                easing.type: Easing.OutCubic
+            }
         },
         Transition {
-            from: "shown"; to: "hidden"
-            NumberAnimation { properties: "x"; duration: 200; easing.type: Easing.InCubic }
+            from: "shown"
+            to: "hidden"
+            NumberAnimation {
+                properties: "x"
+                duration: 200
+                easing.type: Easing.InCubic
+            }
         }
     ]
     // One frame for the overlay to reach shown width (the
     // hidden x binding tracks root.width meanwhile) first.
     Timer {
-        id: slideInPrep; interval: 16; repeat: false
+        id: slideInPrep
+        interval: 16
+        repeat: false
         onTriggered: root.cardShown = true
     }
     // Exit-slide length: clear only once the card has left,
     // unless a new row re-showed a card in the meantime.
     Timer {
-        id: hideTimer; interval: 200; repeat: false
+        id: hideTimer
+        interval: 200
+        repeat: false
         onTriggered: {
             if (!root.cardShown) {
-                root.article = null; root.segments = []; root.plainAll = ""
+                root.article = null
+                root.segments = []
+                root.plainAll = ""
             }
         }
     }
-    function ink() { return Sh.Theme.foreground.toString() }
+    function ink() {
+        return Sh.Theme.foreground.toString()
+    }
 
     // Global drag selection spanning blocks (copy parity):
     // one plain-text range over heading/reading/senses/forms
@@ -76,8 +98,12 @@ Item {
     // the hidden copy bin (real clipboard needs a focused
     // TextEdit with a selection). Badges are not segments.
     TextEdit {
-        id: copyBin; objectName: "copyBin"
-        width: 0; height: 0; opacity: 0; readOnly: true
+        id: copyBin
+        objectName: "copyBin"
+        width: 0
+        height: 0
+        opacity: 0
+        readOnly: true
     }
     // Global range (code-point indices into plainAll; -1 =
     // none) and its segment map [{kind,n,pos,start,end}].
@@ -86,8 +112,21 @@ Item {
     property int dragAnchor: -1
     property var segments: []
     property string plainAll: ""
-    FontMetrics { id: headingFm; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 20 * Sh.Theme.uiScale, bold: true}) }
-    FontMetrics { id: bodyFm; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale}) }
+    FontMetrics {
+        id: headingFm
+        font: Qt.font({
+            family: Sh.Theme.fontSans,
+            pointSize: 20 * Sh.Theme.uiScale,
+            bold: true
+        })
+    }
+    FontMetrics {
+        id: bodyFm
+        font: Qt.font({
+            family: Sh.Theme.fontSans,
+            pointSize: 10 * Sh.Theme.uiScale
+        })
+    }
 
     // Nearest boundary index for x in a plain single-font string.
     function indexAtX(text, x, fm) {
@@ -108,12 +147,10 @@ Item {
         return fm.advanceWidth(Array.from(text || "").slice(0, idx).join(""))
     }
     function headingIndexAt(x) {
-        return root.hasRuby() ? headingComp.rubyHeading.indexAt(x)
-                              : root.indexAtX(root.article ? root.article.heading : "", x, headingFm)
+        return root.hasRuby() ? headingComp.rubyHeading.indexAt(x) : root.indexAtX(root.article ? root.article.heading : "", x, headingFm)
     }
     function headingX(idx) {
-        return root.hasRuby() ? headingComp.rubyHeading.xForIndex(idx)
-                              : root.xForIndex(root.article ? root.article.heading : "", idx, headingFm)
+        return root.hasRuby() ? headingComp.rubyHeading.xForIndex(idx) : root.xForIndex(root.article ? root.article.heading : "", idx, headingFm)
     }
     function segByKind(kind, n) {
         for (let i = 0; i < segments.length; i++)
@@ -123,14 +160,20 @@ Item {
     }
     // Block-local slice of the global range ({from,to} or -1s).
     function localRangeFor(kind, n) {
-        let none = {from: -1, to: -1}
+        let none = {
+            from: -1,
+            to: -1
+        }
         if (selTo <= selFrom)
             return none
         let seg = segByKind(kind, n)
         if (seg === null)
             return none
         let f = Math.max(selFrom, seg.start), t = Math.min(selTo, seg.end)
-        return t <= f ? none : {from: f - seg.start, to: t - seg.start}
+        return t <= f ? none : {
+            from: f - seg.start,
+            to: t - seg.start
+        }
     }
     function segItem(seg) {
         if (seg.kind === "heading")
@@ -169,7 +212,9 @@ Item {
             let o = item.mapToItem(articleFlick.contentItem, 0, 0)
             let d = cy < o.y ? o.y - cy : (cy >= o.y + item.height ? cy - (o.y + item.height) : 0)
             if (best === null || d < bestD) {
-                best = seg; bestD = d; bestItem = item
+                best = seg
+                bestD = d
+                bestItem = item
                 if (d === 0)
                     break
             }
@@ -204,14 +249,19 @@ Item {
             clearSelection()
             return
         }
-        selFrom = from; selTo = to
+        selFrom = from
+        selTo = to
         let text = Array.from(plainAll).slice(from, to).join("")
         if (text !== "") {
-            copyBin.text = text; copyBin.selectAll(); copyBin.forceActiveFocus()
+            copyBin.text = text
+            copyBin.selectAll()
+            copyBin.forceActiveFocus()
         }
         syncReading()
     }
-    function dragStartAt(cx, cy) { dragAnchor = globalIndexAt(cx, cy) }
+    function dragStartAt(cx, cy) {
+        dragAnchor = globalIndexAt(cx, cy)
+    }
     function dragMovedTo(cx, cy) {
         if (dragAnchor < 0)
             dragAnchor = globalIndexAt(cx, cy)
@@ -220,14 +270,19 @@ Item {
         if (to <= from) {
             // Collapsed onto the anchor: clear the paint
             // but KEEP the anchor, or no drag accumulates.
-            selFrom = -1; selTo = -1; copyBin.deselect(); syncReading()
+            selFrom = -1
+            selTo = -1
+            copyBin.deselect()
+            syncReading()
             return
         }
         setSelectionGlobal(from, to)
     }
     function clearSelection() {
         copyBin.deselect()
-        selFrom = -1; selTo = -1; dragAnchor = -1
+        selFrom = -1
+        selTo = -1
+        dragAnchor = -1
         readComp.readingLabel.deselect()
     }
     function showArticle(newArticle) {
@@ -245,13 +300,17 @@ Item {
             slideInPrep.restart()
     }
     function clearArticle() {
-        clearSelection(); cardShown = false; slideInPrep.stop()
+        clearSelection()
+        cardShown = false
+        slideInPrep.stop()
         // Keep the article (overlay up) until the exit
         // slide finishes; hideTimer then clears both.
         if (article !== null)
             hideTimer.restart()
     }
-    function hasRuby() { return root.article !== null && root.article.ruby.length > 0 }
+    function hasRuby() {
+        return root.article !== null && root.article.ruby.length > 0
+    }
 
     // Event guard: the pane overlays the (full-width) table,
     // so presses/drags/hover on pane areas no inner item
@@ -259,8 +318,12 @@ Item {
     // cells. Below paneBody: inner controls keep their
     // events, the guard catches only what they let through.
     MouseArea {
-        anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true
-        onWheel: wheel => { wheel.accepted = true } // swallow wheel over guard-only areas
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        hoverEnabled: true
+        onWheel: wheel => {
+            wheel.accepted = true
+        } // swallow wheel over guard-only areas
     }
     // Wheel guard at the root: when the article cannot scroll (or is
     // at its bound) the flickable declines the wheel — swallow it
@@ -269,18 +332,28 @@ Item {
     // acceptance must be explicit (handlers propagate unaccepted).
     WheelHandler {
         acceptedDevices: PointerDevice.Mouse
-        onWheel: wheel => { wheel.accepted = true }
+        onWheel: wheel => {
+            wheel.accepted = true
+        }
     }
     // Soft drop shadow (RecognizerPanel parity).
     MultiEffect {
-        anchors.fill: paneBody; source: paneBody; visible: paneBody.visible
-        shadowEnabled: true; shadowColor: Qt.rgba(0, 0, 0, 0.55); shadowBlur: 0.8
-        shadowHorizontalOffset: 2; shadowVerticalOffset: 3
+        anchors.fill: paneBody
+        source: paneBody
+        visible: paneBody.visible
+        shadowEnabled: true
+        shadowColor: Qt.rgba(0, 0, 0, 0.55)
+        shadowBlur: 0.8
+        shadowHorizontalOffset: 2
+        shadowVerticalOffset: 3
     }
 
     Rectangle {
         id: paneBody
-        x: 4; y: 4; width: parent.width - 8; height: parent.height - 8
+        x: 4
+        y: 4
+        width: parent.width - 8
+        height: parent.height - 8
         color: Sh.Theme.background
         border.width: 1
         border.color: Sh.Theme.border
@@ -290,61 +363,99 @@ Item {
         visible: root.article !== null
 
         ColumnLayout {
-            anchors.fill: parent; anchors.margins: 8; spacing: 6
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 6
             Flickable {
                 id: articleFlick
-                Layout.fillWidth: true; Layout.fillHeight: true
+                Layout.fillWidth: true
+                Layout.fillHeight: true
                 clip: true // never paint past the pane edge
                 boundsBehavior: Flickable.StopAtBounds
-                contentWidth: width; contentHeight: articleCol.implicitHeight
+                contentWidth: width
+                contentHeight: articleCol.implicitHeight
                 onContentYChanged: {
                     // Gliding under a static cursor drops run tips.
                     for (let j = 0; j < senseRepeater.count; j++) {
                         let d = senseRepeater.itemAt(j)
                         if (d !== null) {
-                            try { d.hideTip() } catch (e) {}
+                            try {
+                                d.hideTip()
+                            } catch (e) {}
                         }
                     }
                     contentMoved()
                 }
                 ScrollBar.vertical: ScrollBar {}
                 ColumnLayout {
-                    id: articleCol; width: articleFlick.width; spacing: 6
+                    id: articleCol
+                    width: articleFlick.width
+                    spacing: 6
 
-                    ArticleHeading { id: headingComp; host: root; flick: articleFlick }
-                    ArticleReading { id: readComp; host: root; flick: articleFlick }
-                    ArticleBadges { host: root }
+                    ArticleHeading {
+                        id: headingComp
+                        host: root
+                        flick: articleFlick
+                    }
+                    ArticleReading {
+                        id: readComp
+                        host: root
+                        flick: articleFlick
+                    }
+                    ArticleBadges {
+                        host: root
+                    }
                     // Senses render from widget runs (RunLabel
                     // parity) via ArticleSenseBlock delegates.
                     Repeater {
                         id: senseRepeater
                         model: root.article ? root.article.senses : []
-                        delegate: ArticleSenseBlock { host: root; flick: articleFlick }
+                        delegate: ArticleSenseBlock {
+                            host: root
+                            flick: articleFlick
+                        }
                     }
-                    ArticleForms { id: formsComp; host: root; flick: articleFlick }
+                    ArticleForms {
+                        id: formsComp
+                        host: root
+                        flick: articleFlick
+                    }
                 }
             }
         }
         // Floating close (no header bar): pinned top-right.
         Sh.Button {
-            anchors.top: parent.top; anchors.right: parent.right
-            anchors.topMargin: 8; anchors.rightMargin: 8
-            implicitWidth: 40 * Sh.Theme.uiScale; implicitHeight: 40 * Sh.Theme.uiScale
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: 8
+            anchors.rightMargin: 8
+            implicitWidth: 40 * Sh.Theme.uiScale
+            implicitHeight: 40 * Sh.Theme.uiScale
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
             iconName: root.shaper ? root.shaper.icon("close", root.ink()) : ""
-            ToolTip.text: "Close article"; ToolTip.visible: hovered
+            ToolTip.text: "Close article"
+            ToolTip.visible: hovered
             onClicked: root.closeRequested()
         }
     }
     // Bare empty state: no chrome until a row is picked.
     Label {
-        anchors.fill: parent; anchors.margins: 12
+        anchors.fill: parent
+        anchors.margins: 12
         verticalAlignment: Text.AlignVCenter
-        opacity: root.hasArticle ? 0 : 1; visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 150 } }
+        opacity: root.hasArticle ? 0 : 1
+        visible: opacity > 0
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 150
+            }
+        }
         text: "Select a row to read the article."
-        font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+        font: Qt.font({
+            family: Sh.Theme.fontSans,
+            pointSize: 10 * Sh.Theme.uiScale
+        })
         color: Sh.Theme.mutedForeground
         wrapMode: Text.Wrap
     }
@@ -352,7 +463,11 @@ Item {
     function firstKanjiOf(text) {
         if (root.kanji === null || root.kanji === undefined)
             return ""
-        try { return root.kanji.first_kanji(text || "") } catch (e) { return "" }
+        try {
+            return root.kanji.first_kanji(text || "")
+        } catch (e) {
+            return ""
+        }
     }
     function inside(item, g) {
         if (item === null || item === undefined || !item.visible)
@@ -364,7 +479,9 @@ Item {
     }
     // Hover block (KanjiHover contract): a point inside the
     // pane must never resolve through to the covered cells.
-    function blocksAtGlobal(g) { return inside(root, g) !== null }
+    function blocksAtGlobal(g) {
+        return inside(root, g) !== null
+    }
     // Character under a global point (ArticleView parity):
     // the ruby heading resolves its precise span character;
     // wrapped labels resolve to the first kanji of their text.
@@ -372,7 +489,9 @@ Item {
         let p = inside(headingComp.rubyHeading, g)
         if (p !== null && root.hasRuby()) {
             let c = ""
-            try { c = headingComp.rubyHeading.charAt(p.x) } catch (e) {}
+            try {
+                c = headingComp.rubyHeading.charAt(p.x)
+            } catch (e) {}
             if (c !== "")
                 return c
         }
@@ -390,7 +509,9 @@ Item {
                 continue
             if (inside(d, g) !== null) {
                 let gk = ""
-                try { gk = firstKanjiOf(d.glossText) } catch (e) {}
+                try {
+                    gk = firstKanjiOf(d.glossText)
+                } catch (e) {}
                 if (gk !== "")
                     return gk
             }

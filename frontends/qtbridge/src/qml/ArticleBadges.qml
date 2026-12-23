@@ -26,5 +26,7 @@ RowLayout {
         bgColor: Sh.Theme.dark ? "#0A47A8" : "#0000B2"
         fgColor: "white"
     }
-    Item { Layout.fillWidth: true }
+    Item {
+        Layout.fillWidth: true
+    }
 }

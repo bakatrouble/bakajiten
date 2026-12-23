@@ -51,7 +51,10 @@ Item {
             // offset vary by surface). Already-shown cards are
             // unaffected: showFor only fires from showTimer.
             if (ch !== "")
-                pendingPos = {x: g.x, y: g.y}
+                pendingPos = {
+                    x: g.x,
+                    y: g.y
+                }
             return
         }
         // Non-kanji under the cursor (kana/latin/digit in a cell):
@@ -69,7 +72,10 @@ Item {
         }
         hideTimer.stop()
         pendingChar = ch
-        pendingPos = {x: g.x, y: g.y}
+        pendingPos = {
+            x: g.x,
+            y: g.y
+        }
         showTimer.restart()
     }
 

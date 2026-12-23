@@ -30,10 +30,17 @@ Sh.Dialog {
     }
 
     property var backend
-    signal acceptedSettings()
+    signal acceptedSettings
 
-    readonly property font bodyFont: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
-    readonly property font largeBodyBoldFont: Qt.font({ family: Sh.Theme.fontSans, pointSize: 12 * Sh.Theme.uiScale, bold: true })
+    readonly property font bodyFont: Qt.font({
+        family: Sh.Theme.fontSans,
+        pointSize: 10 * Sh.Theme.uiScale
+    })
+    readonly property font largeBodyBoldFont: Qt.font({
+        family: Sh.Theme.fontSans,
+        pointSize: 12 * Sh.Theme.uiScale,
+        bold: true
+    })
 
     function openDialog() {
         backend.reload()
@@ -144,10 +151,20 @@ Sh.Dialog {
                                     backend.scale = value
                                 Sh.Theme.uiScale = value / 100
                             }
-                            onValueChanged: { if (!pressed) applyScale() }
-                            onPressedChanged: { if (!pressed) applyScale() }
+                            onValueChanged: {
+                                if (!pressed)
+                                    applyScale()
+                            }
+                            onPressedChanged: {
+                                if (!pressed)
+                                    applyScale()
+                            }
                         }
-                        Label { text: scaleSlider.value + "%"; font: root.bodyFont; color: Sh.Theme.foreground }
+                        Label {
+                            text: scaleSlider.value + "%"
+                            font: root.bodyFont
+                            color: Sh.Theme.foreground
+                        }
                     }
                     Rectangle {
                         Layout.fillWidth: true
@@ -206,7 +223,9 @@ Sh.Dialog {
                         Layout.bottomMargin: Sh.Theme.space0_5
                         model: ["Kana", "R\u014dmaji (Hepburn)", "Romaji (Kunrei)"]
                     }
-                    Item { Layout.fillHeight: true }
+                    Item {
+                        Layout.fillHeight: true
+                    }
                 }
                 ColumnLayout {
                     Sh.Checkbox {
@@ -215,7 +234,9 @@ Sh.Dialog {
                         ToolTip.text: "Check on startup and every hour; uncheck to opt out"
                         ToolTip.visible: hovered
                     }
-                    Item { Layout.fillHeight: true }
+                    Item {
+                        Layout.fillHeight: true
+                    }
                 }
             }
         }
@@ -223,11 +244,16 @@ Sh.Dialog {
 
     footerContent: RowLayout {
         spacing: Sh.Theme.space2
-        Item { Layout.fillWidth: true }
+        Item {
+            Layout.fillWidth: true
+        }
         Sh.Button {
             variant: Sh.Button.Default
             text: "✓ OK"
-            onClicked: { root.applySettings(); root.visible = false }
+            onClicked: {
+                root.applySettings()
+                root.visible = false
+            }
         }
         Sh.Button {
             variant: Sh.Button.Secondary

@@ -99,34 +99,62 @@ Sh.Dialog {
     // here by key like the C++ switch.
     function captionFor(key) {
         switch (key) {
-        case "Meaning": return "Meanings:"
-        case "On": return "ON readings:"
-        case "Kun": return "Kun readings:"
-        case "Nanori": return "Nanori:"
-        case "Chinese": return "Chinese:"
-        case "Korean": return "Korean:"
-        case "Vietnamese": return "Vietnamese:"
-        case "Strokes": return "Strokes:"
-        case "Grade": return "Grade:"
-        case "Jlpt": return "JLPT:"
-        case "Frequency": return "Frequency:"
-        case "Radical": return "Radical:"
-        case "RadicalNames": return "Radical names:"
-        case "Unicode": return "Unicode:"
-        case "Jis0208": return "JIS X0208:"
-        case "Jis0212": return "JIS X0212:"
-        case "Jis0213": return "JIS X0213:"
-        case "Jis0208Refs": return "JIS X0208 refs:"
-        case "Skip": return "SKIP:"
-        case "FourCorner": return "Four corner:"
-        case "Deroo": return "De Roo:"
-        case "ShDesc": return "SH:"
-        case "Nelson": return "Nelson:"
-        case "Njecd": return "NJECD:"
-        case "Oneill": return "O'Neill:"
-        case "DerooVariant": return "De Roo refs:"
-        case "ShRefs": return "SH refs:"
-        default: return key + ":"
+        case "Meaning":
+            return "Meanings:"
+        case "On":
+            return "ON readings:"
+        case "Kun":
+            return "Kun readings:"
+        case "Nanori":
+            return "Nanori:"
+        case "Chinese":
+            return "Chinese:"
+        case "Korean":
+            return "Korean:"
+        case "Vietnamese":
+            return "Vietnamese:"
+        case "Strokes":
+            return "Strokes:"
+        case "Grade":
+            return "Grade:"
+        case "Jlpt":
+            return "JLPT:"
+        case "Frequency":
+            return "Frequency:"
+        case "Radical":
+            return "Radical:"
+        case "RadicalNames":
+            return "Radical names:"
+        case "Unicode":
+            return "Unicode:"
+        case "Jis0208":
+            return "JIS X0208:"
+        case "Jis0212":
+            return "JIS X0212:"
+        case "Jis0213":
+            return "JIS X0213:"
+        case "Jis0208Refs":
+            return "JIS X0208 refs:"
+        case "Skip":
+            return "SKIP:"
+        case "FourCorner":
+            return "Four corner:"
+        case "Deroo":
+            return "De Roo:"
+        case "ShDesc":
+            return "SH:"
+        case "Nelson":
+            return "Nelson:"
+        case "Njecd":
+            return "NJECD:"
+        case "Oneill":
+            return "O'Neill:"
+        case "DerooVariant":
+            return "De Roo refs:"
+        case "ShRefs":
+            return "SH refs:"
+        default:
+            return key + ":"
         }
     }
     function escHtml(s) {
@@ -220,7 +248,10 @@ Sh.Dialog {
                                     textFormat: TextEdit.RichText
                                     wrapMode: TextEdit.Wrap
                                     readOnly: true
-                                    font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
+                                    font: Qt.font({
+                                        family: Sh.Theme.fontSans,
+                                        pointSize: 10 * Sh.Theme.uiScale
+                                    })
                                     color: Sh.Theme.foreground
                                     selectionColor: Sh.Theme.primary
                                     selectedTextColor: Sh.Theme.primaryForeground
@@ -229,22 +260,70 @@ Sh.Dialog {
                         }
                     }
                     RowLayout {
-                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; iconName: "rotate-ccw"; ToolTip.text: "Restart"; ToolTip.visible: hovered; onClicked: strokeView.restart() }
-                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; iconName: "play"; ToolTip.text: "Play"; ToolTip.visible: hovered; onClicked: strokeView.play() }
-                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; iconName: "pause"; ToolTip.text: "Pause"; ToolTip.visible: hovered; onClicked: strokeView.pause() }
-                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; iconName: "square"; ToolTip.text: "Stop"; ToolTip.visible: hovered; onClicked: strokeView.stop() }
-                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; iconName: "skip-back"; ToolTip.text: "Previous stroke"; ToolTip.visible: hovered; onClicked: strokeView.stepBack() }
+                        Sh.Button {
+                            variant: Sh.Button.Secondary
+                            size: Sh.Button.Lg
+                            iconName: "rotate-ccw"
+                            ToolTip.text: "Restart"
+                            ToolTip.visible: hovered
+                            onClicked: strokeView.restart()
+                        }
+                        Sh.Button {
+                            variant: Sh.Button.Secondary
+                            size: Sh.Button.Lg
+                            iconName: "play"
+                            ToolTip.text: "Play"
+                            ToolTip.visible: hovered
+                            onClicked: strokeView.play()
+                        }
+                        Sh.Button {
+                            variant: Sh.Button.Secondary
+                            size: Sh.Button.Lg
+                            iconName: "pause"
+                            ToolTip.text: "Pause"
+                            ToolTip.visible: hovered
+                            onClicked: strokeView.pause()
+                        }
+                        Sh.Button {
+                            variant: Sh.Button.Secondary
+                            size: Sh.Button.Lg
+                            iconName: "square"
+                            ToolTip.text: "Stop"
+                            ToolTip.visible: hovered
+                            onClicked: strokeView.stop()
+                        }
+                        Sh.Button {
+                            variant: Sh.Button.Secondary
+                            size: Sh.Button.Lg
+                            iconName: "skip-back"
+                            ToolTip.text: "Previous stroke"
+                            ToolTip.visible: hovered
+                            onClicked: strokeView.stepBack()
+                        }
                         Label {
                             // Stroke counter (KanjiDialog parity):
                             // zero-padded shown count only.
                             text: String(strokeView.shown).padStart(2, "0")
-                            font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
+                            font: Qt.font({
+                                family: Sh.Theme.fontSans,
+                                pointSize: 10 * Sh.Theme.uiScale
+                            })
                             color: Sh.Theme.mutedForeground
                         }
-                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; iconName: "skip-forward"; ToolTip.text: "Next stroke"; ToolTip.visible: hovered; onClicked: strokeView.stepForward() }
+                        Sh.Button {
+                            variant: Sh.Button.Secondary
+                            size: Sh.Button.Lg
+                            iconName: "skip-forward"
+                            ToolTip.text: "Next stroke"
+                            ToolTip.visible: hovered
+                            onClicked: strokeView.stepForward()
+                        }
                         Label {
                             text: "Speed:"
-                            font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
+                            font: Qt.font({
+                                family: Sh.Theme.fontSans,
+                                pointSize: 10 * Sh.Theme.uiScale
+                            })
                             color: Sh.Theme.mutedForeground
                         }
                         Sh.Slider {
@@ -277,7 +356,11 @@ Sh.Dialog {
                     root.close()
                 }
                 onOpenKanji: ch => root.openFor(ch)
-                onWidthsChanged: (w0, w1) => { root.dict.colWidth0 = w0; root.dict.colWidth1 = w1; root.dict.save_col_widths() }
+                onWidthsChanged: (w0, w1) => {
+                    root.dict.colWidth0 = w0
+                    root.dict.colWidth1 = w1
+                    root.dict.save_col_widths()
+                }
                 onPressed: dialogHover.hideNow()
                 onContentMoved: dialogHover.hideNow()
                 function refresh() {
@@ -293,7 +376,9 @@ Sh.Dialog {
             info: root.info
             onKanjiRequested: text => root.openFor(text)
             onHideHoverRequested: dialogHover.hideNow()
-            onStripToggled: checked => { root.height += checked ? 70 : -70 }
+            onStripToggled: checked => {
+                root.height += checked ? 70 : -70
+            }
         }
     }
 }

@@ -42,8 +42,7 @@ ApplicationWindow {
     // fallback chain.
     FontLoader {
         id: cjkFontLoader
-        source: root.cjkFontUrl !== "" ? root.cjkFontUrl
-                                       : "qrc:/qt/qml/bakajiten/qml/fonts/NotoSansCJK-Regular.ttc"
+        source: root.cjkFontUrl !== "" ? root.cjkFontUrl : "qrc:/qt/qml/bakajiten/qml/fonts/NotoSansCJK-Regular.ttc"
         onNameChanged: {
             // FontLoader.name is the spaceless face name
             // ("NotoSansCJKJP"), which Canvas 2D rejects; the
@@ -54,14 +53,32 @@ ApplicationWindow {
         }
     }
 
-    DictionaryBackend { id: dictBackend }
+    DictionaryBackend {
+        id: dictBackend
+    }
     // Palette probe: ApplicationWindow itself exposes no palette.
-    Control { id: paletteProbe; visible: false }    RecognizerBackend { id: recogBackend }
-    SettingsBackend { id: settingsBackend }
-    DataBackend { id: dataBackend }
-    KanjiBackend { id: kanjiBackend }
-    ShapeBackend { id: shapeBackend }
-    WordsBackend { id: wordsBackend }
+    Control {
+        id: paletteProbe
+        visible: false
+    }
+    RecognizerBackend {
+        id: recogBackend
+    }
+    SettingsBackend {
+        id: settingsBackend
+    }
+    DataBackend {
+        id: dataBackend
+    }
+    KanjiBackend {
+        id: kanjiBackend
+    }
+    ShapeBackend {
+        id: shapeBackend
+    }
+    WordsBackend {
+        id: wordsBackend
+    }
 
     menuBar: AppMenuBar {
         id: appMenuBar
@@ -70,7 +87,6 @@ ApplicationWindow {
         onAboutRequested: aboutDialog.open()
         onAboutQtRequested: aboutQtDialog.open()
     }
-
 
     // Window-level kanji hover (KanjiHover parity): one shared
     // card for the table, article and recognizer strip. Order is
@@ -112,7 +128,9 @@ ApplicationWindow {
     // a binding, so the checkable button keeps working.
     Connections {
         target: recogPanel
-        function onVisibleChanged() { dictView.recogButton.checked = recogPanel.visible }
+        function onVisibleChanged() {
+            dictView.recogButton.checked = recogPanel.visible
+        }
     }
     // Table-click dismiss: pressing a results cell closes the
     // recognizer panel (via the table's own pressed signal, so
@@ -122,9 +140,10 @@ ApplicationWindow {
     // close button.
     Connections {
         target: dictView.resultsTable
-        function onPressed() { recogPanel.visible = false }
+        function onPressed() {
+            recogPanel.visible = false
+        }
     }
-
 
     SettingsDialog {
         id: settingsDialog
@@ -162,9 +181,13 @@ ApplicationWindow {
         cornerRadius: 0
         showHeader: false
         anchors.centerIn: parent
-        Label { text: "bakajiten — Japanese dictionary (Qt Quick port)." }
+        Label {
+            text: "bakajiten — Japanese dictionary (Qt Quick port)."
+        }
         footerContent: RowLayout {
-            Item { Layout.fillWidth: true }
+            Item {
+                Layout.fillWidth: true
+            }
             Sh.Button {
                 variant: Sh.Button.Default
                 text: "OK"
@@ -181,9 +204,13 @@ ApplicationWindow {
         cornerRadius: 0
         showHeader: false
         anchors.centerIn: parent
-        Label { text: "Built with Qt Quick and Rust." }
+        Label {
+            text: "Built with Qt Quick and Rust."
+        }
         footerContent: RowLayout {
-            Item { Layout.fillWidth: true }
+            Item {
+                Layout.fillWidth: true
+            }
             Sh.Button {
                 variant: Sh.Button.Default
                 text: "OK"

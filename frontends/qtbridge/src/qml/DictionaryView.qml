@@ -20,9 +20,9 @@ ColumnLayout {
     property alias resultsTable: resultsTableObj
     property alias articlePane: articlePaneObj
     property alias recogButton: searchRowObj.recogButton
-    signal openRecognizer()
+    signal openRecognizer
     signal openKanji(string ch)
-    signal openSettings()
+    signal openSettings
 
     // Raw romaji buffer; display is backend-converted (KanaInput port).
     property string rawInput: ""
@@ -174,32 +174,37 @@ ColumnLayout {
         Layout.topMargin: Sh.Theme.space2
         Layout.bottomMargin: Sh.Theme.space2 / 2
 
-    SplitView {
-        anchors.fill: parent
+        SplitView {
+            anchors.fill: parent
 
-        ResultsTable {
-            id: resultsTableObj
-            objectName: "resultsTable"
-            SplitView.preferredWidth: parent.width
-            SplitView.fillHeight: true
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            model: root.dict
-            shaper: root.shaper
-            queryText: root.dict ? root.dict.query : ""
-            prefixOn: root.dict ? root.dict.prefixOn : true
-            suffixOn: root.dict ? root.dict.suffixOn : false
-            scopeIndex: root.dict ? root.dict.scopeIndex : 0
-            dark: root.dict ? root.dict.darkTheme : true
-            colWidths: root.dict ? [root.dict.colWidth0, root.dict.colWidth1] : [140, 140]
-            onRowSelected: row => articlePane.showArticle(dict.article_for(row))
-            onContentMoved: if (root.hover) root.hover.hideNow()
-            onPressed: if (root.hover) root.hover.hideNow()
-            onOpenKanji: ch => root.openKanji(ch)
-            onWidthsChanged: (w0, w1) => { dict.colWidth0 = w0; dict.colWidth1 = w1; dict.save_col_widths() }
+            ResultsTable {
+                id: resultsTableObj
+                objectName: "resultsTable"
+                SplitView.preferredWidth: parent.width
+                SplitView.fillHeight: true
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                model: root.dict
+                shaper: root.shaper
+                queryText: root.dict ? root.dict.query : ""
+                prefixOn: root.dict ? root.dict.prefixOn : true
+                suffixOn: root.dict ? root.dict.suffixOn : false
+                scopeIndex: root.dict ? root.dict.scopeIndex : 0
+                dark: root.dict ? root.dict.darkTheme : true
+                colWidths: root.dict ? [root.dict.colWidth0, root.dict.colWidth1] : [140, 140]
+                onRowSelected: row => articlePane.showArticle(dict.article_for(row))
+                onContentMoved: if (root.hover)
+                    root.hover.hideNow()
+                onPressed: if (root.hover)
+                    root.hover.hideNow()
+                onOpenKanji: ch => root.openKanji(ch)
+                onWidthsChanged: (w0, w1) => {
+                    dict.colWidth0 = w0
+                    dict.colWidth1 = w1
+                    dict.save_col_widths()
+                }
+            }
         }
-
-    }
 
         // Article card overlay (RecognizerPanel parity: shadow,
         // border and padding live in the pane itself): covers the
@@ -218,10 +223,14 @@ ColumnLayout {
             kanji: root.kanji
             onOpenKanji: ch => root.openKanji(ch)
             onLinkRequested: text => root.replaceSearch(text)
-            onContentMoved: if (root.hover) root.hover.hideNow()
+            onContentMoved: if (root.hover)
+                root.hover.hideNow()
             // Close unselects the row: selection highlight and
             // the shown article clear together.
-            onCloseRequested: { resultsTable.currentRow = -1; articlePane.clearArticle() }
+            onCloseRequested: {
+                resultsTable.currentRow = -1
+                articlePane.clearArticle()
+            }
         }
     }
 
@@ -238,7 +247,10 @@ ColumnLayout {
         Layout.rightMargin: Sh.Theme.space2
         Layout.topMargin: 4
         Layout.bottomMargin: 4
-        font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+        font: Qt.font({
+            family: Sh.Theme.fontSans,
+            pointSize: 10 * Sh.Theme.uiScale
+        })
         color: Sh.Theme.mutedForeground
         elide: Text.ElideRight
         text: root.dict ? root.dict.statusText : "Loading dictionaries…"

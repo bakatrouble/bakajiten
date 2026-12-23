@@ -28,9 +28,20 @@ Sh.Dialog {
     // files.
     property var managedFiles: ["jmdict.bin", "kanji.bin", "jmnedict.bin", "kokugo.bin", "handwriting"]
 
-    readonly property font bodyFont: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
-    readonly property font bodyBoldFont: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale, bold: true })
-    readonly property font largeBodyBoldFont: Qt.font({ family: Sh.Theme.fontSans, pointSize: 12 * Sh.Theme.uiScale, bold: true })
+    readonly property font bodyFont: Qt.font({
+        family: Sh.Theme.fontSans,
+        pointSize: 10 * Sh.Theme.uiScale
+    })
+    readonly property font bodyBoldFont: Qt.font({
+        family: Sh.Theme.fontSans,
+        pointSize: 10 * Sh.Theme.uiScale,
+        bold: true
+    })
+    readonly property font largeBodyBoldFont: Qt.font({
+        family: Sh.Theme.fontSans,
+        pointSize: 12 * Sh.Theme.uiScale,
+        bold: true
+    })
 
     function openDialog() {
         backend.refresh()
@@ -76,7 +87,9 @@ Sh.Dialog {
             spacing: Sh.Theme.space1_5
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {
-                background: Rectangle { color: "transparent" }
+                background: Rectangle {
+                    color: "transparent"
+                }
                 contentItem: Rectangle {
                     implicitWidth: 8
                     radius: 4
@@ -180,7 +193,9 @@ Sh.Dialog {
             text: "Open data directory"
             onClicked: root.openDataDirectory()
         }
-        Item { Layout.fillWidth: true }
+        Item {
+            Layout.fillWidth: true
+        }
         Sh.Button {
             variant: Sh.Button.Secondary
             text: "✕ Close"

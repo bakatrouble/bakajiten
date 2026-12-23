@@ -16,7 +16,10 @@ MenuBar {
     signal aboutQtRequested
 
     property alias fileMenu: fileMenu
-    readonly property font bodyFont: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
+    readonly property font bodyFont: Qt.font({
+        family: Sh.Theme.fontSans,
+        pointSize: 10 * Sh.Theme.uiScale
+    })
     // Scaled with the interface: native menus ignore the UI
     // scale unless their font tracks it (body grows with
     // fontScale, so the bar grows too). Titles and popups use
@@ -81,9 +84,7 @@ MenuBar {
                 return w
             }
             model: fileMenu.contentModel
-            interactive: Window.window
-                         ? contentHeight + fileMenu.topPadding + fileMenu.bottomPadding > fileMenu.height
-                         : false
+            interactive: Window.window ? contentHeight + fileMenu.topPadding + fileMenu.bottomPadding > fileMenu.height : false
             clip: true
             currentIndex: fileMenu.currentIndex
             ScrollIndicator.vertical: ScrollIndicator {}
@@ -99,13 +100,20 @@ MenuBar {
                 spacing: Sh.Theme.space2
                 Label {
                     text: fileItem.text.replace("&", "")
-                    font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: Sh.Theme.textXs })
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pixelSize: Sh.Theme.textXs
+                    })
                     color: (fileItem.highlighted || fileItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.foreground
                     Layout.fillWidth: true
                 }
                 Label {
                     text: fileItem.action?.shortcut ? String(fileItem.action.shortcut) : ""
-                    font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: 10 * Sh.Theme.uiScale, letterSpacing: 1 * Sh.Theme.uiScale })
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pixelSize: 10 * Sh.Theme.uiScale,
+                        letterSpacing: 1 * Sh.Theme.uiScale
+                    })
                     color: (fileItem.highlighted || fileItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.mutedForeground
                 }
             }
@@ -157,9 +165,7 @@ MenuBar {
                 return w
             }
             model: helpMenu.contentModel
-            interactive: Window.window
-                         ? contentHeight + helpMenu.topPadding + helpMenu.bottomPadding > helpMenu.height
-                         : false
+            interactive: Window.window ? contentHeight + helpMenu.topPadding + helpMenu.bottomPadding > helpMenu.height : false
             clip: true
             currentIndex: helpMenu.currentIndex
             ScrollIndicator.vertical: ScrollIndicator {}
@@ -175,13 +181,20 @@ MenuBar {
                 spacing: Sh.Theme.space2
                 Label {
                     text: helpItem.text.replace("&", "")
-                    font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: Sh.Theme.textXs })
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pixelSize: Sh.Theme.textXs
+                    })
                     color: (helpItem.highlighted || helpItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.foreground
                     Layout.fillWidth: true
                 }
                 Label {
                     text: helpItem.action?.shortcut ? String(helpItem.action.shortcut) : ""
-                    font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: 10 * Sh.Theme.uiScale, letterSpacing: 1 * Sh.Theme.uiScale })
+                    font: Qt.font({
+                        family: Sh.Theme.fontSans,
+                        pixelSize: 10 * Sh.Theme.uiScale,
+                        letterSpacing: 1 * Sh.Theme.uiScale
+                    })
                     color: (helpItem.highlighted || helpItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.mutedForeground
                 }
             }

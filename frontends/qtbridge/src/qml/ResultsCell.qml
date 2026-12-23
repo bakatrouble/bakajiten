@@ -95,7 +95,10 @@ Item {
         selectByMouse: false
         cursorVisible: false
         activeFocusOnPress: false
-        font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
+        font: Qt.font({
+            family: Sh.Theme.fontSans,
+            pointSize: 10 * Sh.Theme.uiScale
+        })
         color: row === host.currentRow ? Sh.Theme.primaryForeground : Sh.Theme.foreground
         // Text-selection fill inverts on the current row
         // (Widgets selectionFill parity): the row fill is

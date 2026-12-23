@@ -9,12 +9,25 @@ import Shadcn as Sh
 Row {
     id: root
     property var spans: []
-    property font baseFont: Qt.font({family: Sh.Theme.fontSans, pointSize: 20 * Sh.Theme.uiScale, bold: true})
-    property font rubyFont: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+    property font baseFont: Qt.font({
+        family: Sh.Theme.fontSans,
+        pointSize: 20 * Sh.Theme.uiScale,
+        bold: true
+    })
+    property font rubyFont: Qt.font({
+        family: Sh.Theme.fontSans,
+        pointSize: 10 * Sh.Theme.uiScale
+    })
     clip: true
 
-    FontMetrics { id: rubyMetrics; font: root.rubyFont }
-    FontMetrics { id: baseMetrics; font: root.baseFont }
+    FontMetrics {
+        id: rubyMetrics
+        font: root.rubyFont
+    }
+    FontMetrics {
+        id: baseMetrics
+        font: root.baseFont
+    }
 
     // Base character under a label-local x (ArticleViewHover /
     // RubyLabel::characterAt parity): walk the span columns, then

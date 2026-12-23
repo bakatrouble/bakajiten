@@ -18,7 +18,7 @@ ColumnLayout {
     property alias partOfModel: partOfStrip
 
     signal kanjiRequested(string text)
-    signal hideHoverRequested()
+    signal hideHoverRequested
     signal stripToggled(bool checked)
 
     Sh.Checkbox {

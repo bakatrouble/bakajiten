@@ -26,8 +26,21 @@ Item {
     // without ruby keep the same block height.
     implicitHeight: Math.max(rubyHeading.implicitHeight, headingLabel.implicitHeight, bodyFm.height + 2 + headingFm.height)
 
-    FontMetrics { id: headingFm; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 20 * Sh.Theme.uiScale, bold: true}) }
-    FontMetrics { id: bodyFm; font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale}) }
+    FontMetrics {
+        id: headingFm
+        font: Qt.font({
+            family: Sh.Theme.fontSans,
+            pointSize: 20 * Sh.Theme.uiScale,
+            bold: true
+        })
+    }
+    FontMetrics {
+        id: bodyFm
+        font: Qt.font({
+            family: Sh.Theme.fontSans,
+            pointSize: 10 * Sh.Theme.uiScale
+        })
+    }
 
     // Drag-selection tint slice (headingX measures
     // the selected span in either rendering).
@@ -53,7 +66,11 @@ Item {
         color: Sh.Theme.foreground
         visible: host.article !== null && !host.hasRuby()
         text: host.article ? host.article.heading : ""
-        font: Qt.font({family: Sh.Theme.fontSans, pointSize: 20 * Sh.Theme.uiScale, bold: true})
+        font: Qt.font({
+            family: Sh.Theme.fontSans,
+            pointSize: 20 * Sh.Theme.uiScale,
+            bold: true
+        })
         // Sit at the base line (below the reserved
         // ruby band) so plain headings align with
         // ruby ones.

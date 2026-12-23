@@ -17,9 +17,9 @@ ListView {
 
     signal accepted(string text)
     // Press starts selection/drag: the hover card must not trail.
-    signal pressed()
+    signal pressed
     // Content glides under a static cursor (wheel): drop the card.
-    signal contentMoved()
+    signal contentMoved
 
     // Character under a global point: item at the point, first
     // character of its text.
@@ -86,15 +86,16 @@ ListView {
             radius: Sh.Theme.radius
             border.width: 1
             border.color: Sh.Theme.border
-            color: chipMouse.pressed ? Sh.Theme.primary
-                : chipMouse.containsMouse ? Sh.Theme.accent
-                : Sh.Theme.secondary
+            color: chipMouse.pressed ? Sh.Theme.primary : chipMouse.containsMouse ? Sh.Theme.accent : Sh.Theme.secondary
         }
         Label {
             id: chipLabel
             anchors.centerIn: parent
             text: cellText
-            font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: 20 * Sh.Theme.uiScale })
+            font: Qt.font({
+                family: Sh.Theme.fontSans,
+                pixelSize: 20 * Sh.Theme.uiScale
+            })
             color: chipMouse.pressed ? "white" : Sh.Theme.foreground
         }
         MouseArea {
@@ -113,10 +114,8 @@ ListView {
     WheelHandler {
         onWheel: event => {
             let d = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
-            root.contentX = Math.max(0, Math.min(root.contentWidth - root.width,
-                                                  root.contentX - d * 0.5))
+            root.contentX = Math.max(0, Math.min(root.contentWidth - root.width, root.contentX - d * 0.5))
             event.accepted = true
         }
     }
-
 }
