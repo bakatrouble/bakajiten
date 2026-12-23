@@ -13,7 +13,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Shadcn as Sh
 
-RowLayout {
+ColumnLayout {
     property var host
     property var flick
     property alias formsWrap: formsItem
