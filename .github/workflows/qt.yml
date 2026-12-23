@@ -1,56 +1,50 @@
-# Build + test on all three OSes, plus tag releases (tags are cut
-# on this repo). Test data comes from the separate data
-# repository's releases (this tree never packs data in CI).
-# The workflow builds directly from the monorepo root. The Qt
-# project remains under `frontends/qt`, beside the shared Rust
-# workspace and libraries.
-# Release packaging runs fully in prebuilt GHCR images
-# (ghcr.io/bakatrouble/bakajiten-cross: win64, linux-static,
-# appimage — pulled, never rebuilt, in CI): the AppImage Release
-# build + deploy both run inside the deploy image, so the Qt the
-# app links is the Qt linuxdeploy bundles. Data artifacts are
-# never bundled into executables: package jobs fail if data/*.bin
-# shows up anyway.
+# Qt desktop app (frontends/qtbridge). Runs only for `qt-v*` tags
+# cut from master: build + test the app on every desktop OS, then
+# publish the per-platform archives plus SHA256SUMS (the in-app
+# updater refuses assets that have no checksum entry).
 #
-# All builds are Release: dev UI loading needs GCC 16 + P2996
-# reflection, but release builds compile on any toolchain (MSVC,
-# Apple Clang included). The Windows job is an MSVC validation
-# build, not the shippable MinGW static exe. macOS publishes
-# per-arch zipped .app bundles (arm64 + Intel, no universal bundle),
-# each carrying its own updater artifact kind (macos-arm64 /
-# macos-x64); Linux publishes the AppImage plus a static binary.
+# Test data comes from the separate data repository's releases
+# (this tree never packs data in CI). Archives carry only the
+# application binary (plus the Qt runtime where the platform
+# deploy tool is wired in below); data is never bundled.
 name: Qt CI
 
 on:
   push:
-    branches: ['**']
     tags: ['qt-v*']
-    paths:
-      - 'frontends/qt/**'
-      - 'frontends/qtbridge/**'
-      - 'lib/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-  pull_request:
 
-# One run per branch: a fresh push cancels the still-running one
-# (we iterate fast; stale runs only burn queue time).
+# One run per tag.
 concurrency:
   group: qt-ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
   QT_VERSION: 6.10.3
-  UNIFFI_BINDGEN_TAG: v0.10.0+v0.31.0
   # Separate repository publishing versioned data assets
   # (*.bin.gz) on its releases; CI only consumes.
   DATA_REPO: bakatrouble/bakajiten-data
 
 jobs:
-  build-test:
-    name: ${{ matrix.os }}
+  guard:
+    name: tag is on master
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Require a commit reachable from master.
+        run: |
+          git fetch origin master
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/master \
+            || { echo "$GITHUB_REF_NAME is not on master"; exit 1; }
+
+  build:
+    name: qtbridge (${{ matrix.os }})
+    needs: guard
     runs-on: ${{ matrix.runner }}
-    continue-on-error: ${{ matrix.os == 'macos-arm64' }}
     strategy:
       fail-fast: false
       matrix:
@@ -60,131 +54,86 @@ jobs:
             qt-host: linux
             qt-arch: linux_gcc_64
             qt-dir: gcc_64
+            artifact: linux-static
+            asset: bakajiten-linux-x86_64.tar.gz
           - os: windows
             runner: windows-2022
             qt-host: windows
             qt-arch: win64_msvc2022_64
             qt-dir: msvc2022_64
+            artifact: win64
+            asset: bakajiten-win-x86_64.zip
           - os: macos-arm64
             runner: macos-26
             qt-host: mac
             qt-arch: clang_64
             qt-dir: macos
+            artifact: macos-arm64
+            asset: bakajiten-macos-aarch64.zip
+          - os: macos-x64
+            runner: macos-15-intel
+            qt-host: mac
+            qt-arch: clang_64
+            qt-dir: macos
+            artifact: macos-x64
+            asset: bakajiten-macos-x86_64.zip
     defaults:
       run:
         shell: bash
-        working-directory: .
     steps:
-      - name: Check out monorepo
-        uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
       - name: Stamp version from tag.
-        if: startsWith(github.ref, 'refs/tags/qt-v')
         run: |
           VER="${GITHUB_REF_NAME#qt-v}"
           # -i.bak is portable: GNU and BSD sed both accept an
           # explicit suffix, while bare -i breaks on macOS.
-          sed -i.bak "s/project(bakajiten_qt VERSION [0-9.]\\+)/project(bakajiten_qt VERSION ${VER})/" \
-            frontends/qt/CMakeLists.txt
-          sed -i.bak "s/setApplicationVersion(QStringLiteral(\"[0-9.]\\+\"))/setApplicationVersion(QStringLiteral(\"${VER}\"))/" \
-            frontends/qt/src/main.cpp
-          rm -f frontends/qt/CMakeLists.txt.bak frontends/qt/src/main.cpp.bak
+          sed -i.bak "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/qtbridge/Cargo.toml
+          rm -f frontends/qtbridge/Cargo.toml.bak
+          grep -m1 '^version' frontends/qtbridge/Cargo.toml
 
       - name: System deps (Linux).
-        if: matrix.os == 'linux' && !startsWith(github.ref, 'refs/tags/qt-v')
+        if: matrix.os == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build libyaml-cpp-dev zlib1g-dev libgl1-mesa-dev \
-            libfontconfig1 libfreetype6 libx11-6 libxkbcommon0 libegl1 libdbus-1-3 \
-            fonts-noto-cjk
-
-      - name: System deps (Windows).
-        if: matrix.os == 'windows' && !startsWith(github.ref, 'refs/tags/qt-v')
-        run: |
-          vcpkg install yaml-cpp:x64-windows zlib:x64-windows
-          echo "CMAKE_TOOLCHAIN_FILE=$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" >> $GITHUB_ENV
-
-      - name: System deps (macOS).
-        if: startsWith(matrix.os, 'macos')
-        run: brew install ninja yaml-cpp
-
-      - name: Select Xcode (macOS).
-        if: startsWith(matrix.os, 'macos')
-        run: |
-          sudo xcode-select --switch /Applications/Xcode.app
-          xcode-select -p
-          xcodebuild -version
-          xcrun --show-sdk-path
-          ls /Library/Developer/CommandLineTools/SDKs/ 2>/dev/null || true
-          # Pin the Xcode toolchain outright: /usr/bin/cc stays wired
-          # to the CLT (whose arm64 TBDs the linker rejects), so neither
-          # the compiler default nor the implicit link dirs may float.
-          # Scoped to files Configure reads — never GITHUB_ENV — so
-          # steps that build their own C extensions (pip, cargo
-          # scripts) keep the default toolchain. (CMAKE_OSX_SYSROOT
-          # has no env-var init, so the SDK travels as a file the
-          # Configure step turns into -D.)
-          SDK=$(xcrun --show-sdk-path)
-          echo "SDK=$SDK"
-          TCLIB=$(dirname $(dirname $(xcrun -f cc)))/lib
-          {
-            echo "-DCMAKE_OSX_SYSROOT=$SDK"
-            echo "-DCMAKE_C_IMPLICIT_LINK_DIRECTORIES=$SDK/usr/lib;$TCLIB"
-            echo "-DCMAKE_CXX_IMPLICIT_LINK_DIRECTORIES=$SDK/usr/lib;$TCLIB"
-          } > "$RUNNER_TEMP/xcode-flags.txt"
-          {
-            echo "export CC=$(xcrun -f cc)"
-            echo "export CXX=$(xcrun -f c++)"
-          } > "$RUNNER_TEMP/xcode-env.sh"
-          echo "--- xcode-flags.txt:"; cat "$RUNNER_TEMP/xcode-flags.txt"
+          sudo apt-get install -y libgl1-mesa-dev libegl1-mesa-dev libfontconfig1 \
+            libfreetype6 libx11-6 libxkbcommon0 libdbus-1-3
 
       - name: Rust toolchain.
-        if: (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
-        uses: dtolnay/rust-toolchain@stable
+        run: rustup toolchain install stable --profile minimal && rustup default stable
 
-      - uses: Swatinem/rust-cache@v2
-        if: (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
-
-      - name: ccache.
-        if: matrix.os != 'windows' && (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
-        uses: hendrikmuhs/ccache-action@v1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          key: ${{ matrix.os }}-qt
+          key: qtbridge-${{ matrix.os }}
 
       - name: Qt cache.
-        if: (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
         id: cache-qt
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/qt
           key: qt-${{ env.QT_VERSION }}-${{ matrix.os }}-${{ matrix.qt-dir }}
 
       - name: Qt via aqt.
-        if: steps.cache-qt.outputs.cache-hit != 'true' && (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
+        if: steps.cache-qt.outputs.cache-hit != 'true'
         run: |
-          python3 -m pip install --break-system-packages aqtinstall==3.3.0
+          python3 -m pip install --break-system-packages aqtinstall==3.3.0 \
+            || python3 -m pip install aqtinstall==3.3.0
           aqt install-qt ${{ matrix.qt-host }} desktop "$QT_VERSION" ${{ matrix.qt-arch }} \
             -O "${RUNNER_TEMP}/qt"
 
       - name: Qt env.
-        if: (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
-        run: echo "Qt6_DIR=${RUNNER_TEMP}/qt/${QT_VERSION}/${{ matrix.qt-dir }}/lib/cmake/Qt6" >> $GITHUB_ENV
-
-      - name: uniffi-bindgen-cpp cache.
-        if: (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
-        id: cache-bindgen
-        uses: actions/cache@v6
-        with:
-          path: ~/.cargo/bin/uniffi-bindgen-cpp*
-          key: uniffi-bindgen-cpp-${{ env.UNIFFI_BINDGEN_TAG }}-${{ matrix.os }}
-
-      - name: uniffi-bindgen-cpp.
-        if: steps.cache-bindgen.outputs.cache-hit != 'true' && (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
         run: |
-          cargo install --git https://github.com/NordSecurity/uniffi-bindgen-cpp \
-            --tag "$UNIFFI_BINDGEN_TAG"
+          QT_ROOT="${RUNNER_TEMP}/qt/${QT_VERSION}/${{ matrix.qt-dir }}"
+          EXT=""; if [ "${{ matrix.os }}" = windows ]; then EXT=".exe"; fi
+          {
+            echo "QT_ROOT=${QT_ROOT}"
+            echo "QMAKE=${QT_ROOT}/bin/qmake${EXT}"
+            echo "LD_LIBRARY_PATH=${QT_ROOT}/lib"
+            echo "DYLD_FRAMEWORK_PATH=${QT_ROOT}/lib"
+          } >> "$GITHUB_ENV"
+          echo "${QT_ROOT}/bin" >> "$GITHUB_PATH"
 
       - name: Resolve data fingerprint.
-        if: (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
         id: data
         env:
           GH_TOKEN: ${{ github.token }}
@@ -192,194 +141,14 @@ jobs:
           # Cache key for the test-data tree below: the tag plus the
           # manifest hash, so a republished tag (same name, new
           # bytes) still misses instead of serving stale artifacts.
-          rm -rf /tmp/dataref && mkdir -p /tmp/dataref && cd /tmp/dataref
-          TAG="$(gh release list --repo "$DATA_REPO" --limit 1 --json tagName -q '.[0].tagName')"
-          gh release download "$TAG" --repo "$DATA_REPO" --pattern manifest.json --dir . --clobber
-          echo "key=test-data-${TAG}-$(sha256sum manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-
-      - name: Test data cache.
-        if: (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
-        id: cache-data
-        uses: actions/cache@v6
-        with:
-          path: data
-          key: ${{ steps.data.outputs.key }}
-
-      - name: Test data.
-        if: steps.cache-data.outputs.cache-hit != 'true' && (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p data
-          gh release download --repo "$DATA_REPO" --pattern '*.bin.gz' --dir data --clobber
-          gunzip -k data/*.bin.gz
-          ls data/
-
-      - name: MSVC env (Windows).
-        if: matrix.os == 'windows' && !startsWith(github.ref, 'refs/tags/qt-v')
-        uses: ilammy/msvc-dev-cmd@v1
-
-      - name: De-shadow MSVC link (Windows).
-        if: matrix.os == 'windows' && !startsWith(github.ref, 'refs/tags/qt-v')
-        shell: pwsh
-        run: |
-          # Git for Windows ships a coreutils `link.exe` that shadows
-          # MSVC's linker in rustc's PATH lookup (fails as
-          # `/usr/bin/link: extra operand`). Drop Git's usr/bin —
-          # done in PowerShell so the native `;`-separated PATH is
-          # never mangled by POSIX conversion.
-          $p = ($env:PATH -split ';' | Where-Object { $_ -ne 'C:\Program Files\Git\usr\bin' }) -join ';'
-          "PATH=$p" | Out-File -FilePath $env:GITHUB_ENV -Append
-          Get-Command link.exe | Select-Object -ExpandProperty Source
-
-      - name: Pin Rust linker (Windows).
-        if: matrix.os == 'windows' && !startsWith(github.ref, 'refs/tags/qt-v')
-        shell: bash
-        run: |
-          # Belt and suspenders for the above: rustc does not always
-          # resolve link.exe via PATH, so point its target triple at
-          # MSVC's linker outright (derived from cl.exe, which CMake
-          # already resolves correctly). The no-arg call proves which
-          # binary it is: MSVC prints its banner, coreutils errors.
-          LINKER="$(dirname "$(command -v cl.exe)")/link.exe"
-          echo "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$LINKER" >> "$GITHUB_ENV"
-          "$LINKER" 2>&1 | head -1 || true
-
-      - name: Build cache.
-        if: (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
-        # Incremental builds across runs: Ninja rebuilds only what
-        # changed (including Corrosion's Rust outputs, which live
-        # under build/ and which rust-cache does not cover). Keyed
-        # on OS + Qt + every build input; the prefix fallback keeps
-        # partial hits useful. Absolute paths are stable across
-        # runners, so restored trees link and run as-is.
-        # Generation prefix (v2): bump when the source layout moves
-        # so prefix restores can never resurrect a tree configured
-        # at a stale path (CMake refuses those outright).
-        uses: actions/cache@v6
-        with:
-          path: build
-          key: build-v2-${{ matrix.os }}-${{ env.QT_VERSION }}-${{ hashFiles('frontends/qt/**', 'lib/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/qt.yml') }}
-          restore-keys: |
-            build-v2-${{ matrix.os }}-
-
-      - name: Configure (Unix).
-        if: matrix.os != 'windows' && (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
-        run: >
-          APPLE_FLAGS=""; if [ -f "$RUNNER_TEMP/xcode-flags.txt" ]; then APPLE_FLAGS="$(tr '\n' ' ' < "$RUNNER_TEMP/xcode-flags.txt")"; fi;
-          if [ -f "$RUNNER_TEMP/xcode-env.sh" ]; then . "$RUNNER_TEMP/xcode-env.sh"; fi;
-          UART=""; if ${{ startsWith(github.ref, 'refs/tags/qt-v') }}; then case "${{ matrix.os }}" in
-          macos-arm64) UART="macos-arm64";; esac; fi;
-          cmake -S frontends/qt -B build -G Ninja $APPLE_FLAGS
-          -DCMAKE_BUILD_TYPE=Release
-          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
-          -DBAKAJITEN_CXX_STANDARD=20 -DBAKAJITEN_UPDATE_ARTIFACT=$UART -DBUILD_QT_TESTS=ON
-
-      - name: Dump Apple toolchain (macOS).
-        if: startsWith(matrix.os, 'macos')
-        run: |
-          grep -E 'CMAKE_OSX_SYSROOT|IMPLICIT_LINK_DIRECTORIES|CMAKE_CXX_COMPILER:|CMAKE_C_COMPILER:' build/CMakeCache.txt || true
-          xcrun -f cc; xcrun --show-sdk-path
-
-      - name: Configure (Windows).
-        if: matrix.os == 'windows' && !startsWith(github.ref, 'refs/tags/qt-v')
-        run: >
-          cmake -S frontends/qt -B build -G Ninja
-          -DCMAKE_BUILD_TYPE=Release -DBAKAJITEN_CXX_STANDARD=20 -DBUILD_QT_TESTS=ON
-
-      - name: Build.
-        if: (!startsWith(github.ref, 'refs/tags/qt-v') || startsWith(matrix.os, 'macos'))
-        run: cmake --build build --target bakajiten test_mainwindow
-
-      - name: Test PATH (Windows).
-        if: matrix.os == 'windows' && !startsWith(github.ref, 'refs/tags/qt-v')
-        shell: pwsh
-        run: |
-          # Test binaries link Qt + vcpkg shared libs; neither dir
-          # is on PATH by default (native format here, like the
-          # de-shadow step above).
-          "$env:RUNNER_TEMP\qt\$env:QT_VERSION\${{ matrix.qt-dir }}\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-          "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-
-      - name: Test.
-        if: false # DEBUG: tests skipped while debugging deploy — delete this `if` after green
-        env:
-          QT_QPA_PLATFORM: offscreen
-          QT_FORCE_STDERR_LOGGING: 1
-        run: ctest --output-on-failure --test-dir build
-
-      - name: Upload test log on failure.
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: lasttest-${{ matrix.os }}
-          path: build/Testing/Temporary/LastTest.log
-          retention-days: 7
-
-      - name: Publish macOS app.
-        if: startsWith(github.ref, 'refs/tags/qt-v') && startsWith(matrix.os, 'macos')
-        run: |
-          FILEARCH="${{ matrix.os == 'macos-arm64' && 'aarch64' || 'x86_64' }}"
-          frontends/qt/packaging/bundle-macos-app.sh \
-            build/bakajiten "bakajiten-macos-${FILEARCH}.zip"
-
-      - uses: actions/upload-artifact@v7
-        if: startsWith(github.ref, 'refs/tags/qt-v') && startsWith(matrix.os, 'macos')
-        with:
-          name: ${{ matrix.os }}
-          path: bakajiten-macos-*.zip
-          retention-days: 7
-
-  qtbridge:
-    name: qtbridge (linux)
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        shell: bash
-        working-directory: .
-    steps:
-      - name: Check out monorepo
-        uses: actions/checkout@v7
-
-      - name: Rust toolchain.
-        uses: dtolnay/rust-toolchain@stable
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: qtbridge
-
-      - name: Qt cache.
-        id: cache-qt
-        uses: actions/cache@v6
-        with:
-          path: ${{ runner.temp }}/qt
-          key: qt-${{ env.QT_VERSION }}-linux-gcc_64
-
-      - name: Qt via aqt.
-        if: steps.cache-qt.outputs.cache-hit != 'true'
-        run: |
-          python3 -m pip install --break-system-packages aqtinstall==3.3.0
-          aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 \
-            -O "${RUNNER_TEMP}/qt"
-
-      - name: System deps (Linux).
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgl1-mesa-dev libegl1-mesa-dev
-
-      - name: Resolve data fingerprint.
-        id: data
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          rm -rf /tmp/dataref && mkdir -p /tmp/dataref && cd /tmp/dataref
+          mkdir -p "$RUNNER_TEMP/dataref" && cd "$RUNNER_TEMP/dataref"
           TAG="$(gh release list --repo "$DATA_REPO" --limit 1 --json tagName -q '.[0].tagName')"
           gh release download "$TAG" --repo "$DATA_REPO" --pattern manifest.json --dir . --clobber
           echo "key=test-data-${TAG}-$(sha256sum manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - name: Test data cache.
         id: cache-data
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: data
           key: ${{ steps.data.outputs.key }}
@@ -394,209 +163,58 @@ jobs:
           gunzip -k data/*.bin.gz
           ls data/
 
-      - name: Build + test qtbridge.
+      - name: Test.
         env:
-          QMAKE: ${{ runner.temp }}/qt/${{ env.QT_VERSION }}/gcc_64/bin/qmake
           QT_QPA_PLATFORM: offscreen
+          QT_FORCE_STDERR_LOGGING: 1
         run: cargo test -p bakajiten-qtbridge
 
-  appimage:
-    name: AppImage
-    needs: build-test
-    if: startsWith(github.ref, 'refs/tags/qt-v')
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      packages: read
-      actions: write
-    defaults:
-      run:
-        shell: bash
-        working-directory: .
-    steps:
-      - name: Check out monorepo
-        uses: actions/checkout@v7
-      # Prebuilt deploy image (Qt + linuxdeploy baked in): pull,
-      # never rebuild, in CI.
-      - name: Packaging ccache.
-        uses: actions/cache@v6
-        with:
-          path: ./build-ccache/appimage
-          key: ccache-pkg-appimage-${{ github.run_id }}
-          restore-keys: |
-            ccache-pkg-appimage-
-      - name: Prebuilt image.
+      - name: Release build.
+        env:
+          BAKAJITEN_UPDATE_ARTIFACT: ${{ matrix.artifact }}
+        run: cargo build --release -p bakajiten-qtbridge
+
+      - name: Package.
         run: |
-          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker pull ghcr.io/bakatrouble/bakajiten-cross:appimage
-          docker tag ghcr.io/bakatrouble/bakajiten-cross:appimage bakajiten-appimage
-
-      # Full Release build + deploy inside the container: its
-      # static yaml-cpp leaves no extra .so for linuxdeploy (the
-      # ubuntu-built tree links shared libyaml-cpp, which the
-      # deploy image cannot resolve).
-      - name: Deploy AppImage.
-        run: >
-          env NO_STRIP=1
-          frontends/qt/packaging/build-appimage.sh
-          "$PWD/frontends/qt/build-appimage/AppDir" "$PWD/frontends/qt/build-appimage/bakajiten-linux-x86_64-appimage.AppImage"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: appimage
-          path: ./build-appimage/bakajiten-linux-x86_64-appimage.AppImage
-          retention-days: 7
-
-  win-exe:
-    name: Windows exe
-    needs: build-test
-    if: startsWith(github.ref, 'refs/tags/qt-v')
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      packages: read
-      actions: write
-    defaults:
-      run:
-        shell: bash
-        working-directory: .
-    steps:
-      - name: Check out monorepo
-        uses: actions/checkout@v7
-      - name: Stamp version from tag.
-        run: |
-          VER="${GITHUB_REF_NAME#qt-v}"
-          # -i.bak is portable: GNU and BSD sed both accept an
-          # explicit suffix, while bare -i breaks on macOS.
-          sed -i.bak "s/project(bakajiten_qt VERSION [0-9.]\\+)/project(bakajiten_qt VERSION ${VER})/" \
-            frontends/qt/CMakeLists.txt
-          sed -i.bak "s/setApplicationVersion(QStringLiteral(\"[0-9.]\\+\"))/setApplicationVersion(QStringLiteral(\"${VER}\"))/" \
-            frontends/qt/src/main.cpp
-          rm -f frontends/qt/CMakeLists.txt.bak frontends/qt/src/main.cpp.bak
-
-      - name: No bundled data.
-        run: |
-          if compgen -G "data/*.bin" > /dev/null; then
-            echo "data/*.bin present — refusing to bundle data into the executable"
-            exit 1
+          mkdir dist
+          EXT=""; if [ "${{ matrix.os }}" = windows ]; then EXT=".exe"; fi
+          cp "target/release/bakajiten-qtbridge${EXT}" dist/
+          if [ "${{ matrix.os }}" = windows ]; then
+            # Bring the Qt runtime + QML plugins next to the exe.
+            windeployqt --release --qmldir frontends/qtbridge/src/qml "dist/bakajiten-qtbridge.exe"
           fi
+          case "${{ matrix.asset }}" in
+            *.tar.gz) tar -C dist -czf "${{ matrix.asset }}" . ;;
+            *.zip) (cd dist && 7z a -tzip "../${{ matrix.asset }}" . >/dev/null) ;;
+          esac
+          ls -l "${{ matrix.asset }}"
 
-      # Prebuilt MinGW + static-Qt image: pull, never rebuild.
-      - name: Packaging ccache.
-        uses: actions/cache@v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          path: ./build-ccache/win64
-          key: ccache-pkg-win64-${{ github.run_id }}
-          restore-keys: |
-            ccache-pkg-win64-
-      - name: Cross image.
-        run: |
-          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker pull ghcr.io/bakatrouble/bakajiten-cross:win64
-          docker tag ghcr.io/bakatrouble/bakajiten-cross:win64 bakajiten-cross:win64
-
-      - name: Build exe.
-        run: ./frontends/qt/packaging/build-win64.sh
-
-      - name: Rename.
-        run: cp frontends/qt/build-win64/bakajiten-win-x86_64.zip "bakajiten-win-x86_64.zip"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: win-exe
-          path: bakajiten-win-x86_64.zip
-          retention-days: 7
-
-  linux-static:
-    name: Static Linux binary
-    needs: build-test
-    if: startsWith(github.ref, 'refs/tags/qt-v')
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      packages: read
-      actions: write
-    defaults:
-      run:
-        shell: bash
-        working-directory: .
-    steps:
-      - name: Check out monorepo
-        uses: actions/checkout@v7
-      - name: Stamp version from tag.
-        run: |
-          VER="${GITHUB_REF_NAME#qt-v}"
-          # -i.bak is portable: GNU and BSD sed both accept an
-          # explicit suffix, while bare -i breaks on macOS.
-          sed -i.bak "s/project(bakajiten_qt VERSION [0-9.]\\+)/project(bakajiten_qt VERSION ${VER})/" \
-            frontends/qt/CMakeLists.txt
-          sed -i.bak "s/setApplicationVersion(QStringLiteral(\"[0-9.]\\+\"))/setApplicationVersion(QStringLiteral(\"${VER}\"))/" \
-            frontends/qt/src/main.cpp
-          rm -f frontends/qt/CMakeLists.txt.bak frontends/qt/src/main.cpp.bak
-
-      - name: No bundled data.
-        run: |
-          if compgen -G "data/*.bin" > /dev/null; then
-            echo "data/*.bin present — refusing to bundle data into the executable"
-            exit 1
-          fi
-
-      # Prebuilt static-Qt image: pull, never rebuild.
-      - name: Packaging ccache.
-        uses: actions/cache@v6
-        with:
-          path: ./build-ccache/linux-static
-          key: ccache-pkg-linux-static-${{ github.run_id }}
-          restore-keys: |
-            ccache-pkg-linux-static-
-      - name: Static-Qt image.
-        run: |
-          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker pull ghcr.io/bakatrouble/bakajiten-cross:linux-static
-          docker tag ghcr.io/bakatrouble/bakajiten-cross:linux-static bakajiten-cross:linux-static
-
-      - name: Build binary.
-        run: ./frontends/qt/packaging/build-linuxstatic.sh
-
-      - name: Rename.
-        run: cp frontends/qt/build-linuxstatic/bakajiten-linux-x86_64-static.tar.gz bakajiten-linux-x86_64-static.tar.gz
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: linux-static
-          path: bakajiten-linux-x86_64-static.tar.gz
+          name: dist-${{ matrix.os }}
+          path: ${{ matrix.asset }}
           retention-days: 7
 
   publish:
     name: Publish release
-    needs: [appimage, win-exe, linux-static, build-test]
-    if: startsWith(github.ref, 'refs/tags/qt-v')
+    needs: build
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: appimage
+          pattern: dist-*
+          merge-multiple: true
           path: artifacts
 
-      - uses: actions/download-artifact@v8
-        with:
-          name: win-exe
-          path: artifacts
+      - name: Checksums.
+        working-directory: artifacts
+        run: |
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
 
-      - uses: actions/download-artifact@v8
-        continue-on-error: true
-        with:
-          name: macos-arm64
-          path: artifacts
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: linux-static
-          path: artifacts
-
-      - uses: softprops/action-gh-release@v3
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
         with:
           files: artifacts/*
           generate_release_notes: true
