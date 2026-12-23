@@ -74,10 +74,7 @@ Item {
             var cardH = cardCol.implicitHeight + 2 * Sh.Theme.space2_5
             if (p.y + height + shadcnCard.sideOffset + cardH + pad <= parent.height) {
                 shadcnCard.side = Sh.HoverCard.Side.BottomEdge
-                // Card top = root.y + height + sideOffset; lift the
-                // anchor so it sits just below the tip (p.y-12)
-                // instead of a full anchor-height lower.
-                root.y = Math.round(p.y - 32)
+                root.y = Math.round(p.y)
             } else {
                 shadcnCard.side = Sh.HoverCard.Side.TopEdge
                 // Popup bottom in parent coords is
@@ -85,7 +82,7 @@ Item {
                 // p.y - 12 (controller +12). Lift the anchor so
                 // the card ends just above the tip, not at the
                 // bottom edge far below it.
-                root.y = Math.round(Math.max(cardH + shadcnCard.sideOffset + pad - height, p.y - 40))
+                root.y = Math.round(Math.max(cardH + shadcnCard.sideOffset + pad - height, p.y - 36))
             }
         }
         visible = true
