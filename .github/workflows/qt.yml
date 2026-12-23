@@ -4,9 +4,9 @@
 # plus SHA256SUMS (the in-app updater refuses assets that have no
 # checksum entry).
 #
-# Static Qt comes from the builder images published by
-# the published builder images (Linux, Windows cross-build) or, on macOS,
-# from a prefix built on the runner and cached. Test data comes
+# Static Qt comes from the published builder images (Linux, Windows
+# cross-build) or, on macOS, from a prefix built on the runner and
+# cached. Test data comes
 # from the separate data repository's releases (this tree never
 # packs data in CI); archives carry only the binary.
 name: Qt CI
