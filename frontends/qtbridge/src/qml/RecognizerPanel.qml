@@ -146,35 +146,37 @@ Item {
                     // Pinned to exactly one toolbar box: the panel
                     // width is canvas + this column, no gap/overhang.
                     Layout.fillHeight: true
-                    Layout.preferredWidth: 40 * Sh.Theme.uiScale
-                    Layout.minimumWidth: 40 * Sh.Theme.uiScale
-                    Layout.maximumWidth: 40 * Sh.Theme.uiScale
+                    Layout.preferredWidth: 30 * Sh.Theme.uiScale
+                    Layout.minimumWidth: 30 * Sh.Theme.uiScale
+                    Layout.maximumWidth: 30 * Sh.Theme.uiScale
                     Sh.Button {
-                        variant: Sh.Button.Ghost
+                        variant: Sh.Button.Outline
                         iconName: root.shaper.icon("close", root.ink())
+                        iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
                         ToolTip.text: "Close"
                         ToolTip.visible: hovered
-                        implicitWidth: 40 * Sh.Theme.uiScale
-                        implicitHeight: 40 * Sh.Theme.uiScale
-                        Layout.preferredWidth: 40 * Sh.Theme.uiScale
-                        Layout.preferredHeight: 40 * Sh.Theme.uiScale
-                        Layout.minimumWidth: 40 * Sh.Theme.uiScale
-                        Layout.minimumHeight: 40 * Sh.Theme.uiScale
+                        implicitWidth: 30 * Sh.Theme.uiScale
+                        implicitHeight: 30 * Sh.Theme.uiScale
+                        Layout.preferredWidth: 30 * Sh.Theme.uiScale
+                        Layout.preferredHeight: 30 * Sh.Theme.uiScale
+                        Layout.minimumWidth: 30 * Sh.Theme.uiScale
+                        Layout.minimumHeight: 30 * Sh.Theme.uiScale
                         onClicked: root.visible = false
                     }
                     Sh.Button {
-                        variant: Sh.Button.Ghost
-                        iconName: root.shaper.icon("grid", root.ink())
+                        variant: Sh.Button.Outline
+                        iconName: root.shaper.icon("grid", checked ? Sh.Theme.primaryForeground.toString() : root.ink())
+                        iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
                         checkable: true
                         checked: true
                         ToolTip.text: "Grid"
                         ToolTip.visible: hovered
-                        implicitWidth: 40 * Sh.Theme.uiScale
-                        implicitHeight: 40 * Sh.Theme.uiScale
-                        Layout.preferredWidth: 40 * Sh.Theme.uiScale
-                        Layout.preferredHeight: 40 * Sh.Theme.uiScale
-                        Layout.minimumWidth: 40 * Sh.Theme.uiScale
-                        Layout.minimumHeight: 40 * Sh.Theme.uiScale
+                        implicitWidth: 30 * Sh.Theme.uiScale
+                        implicitHeight: 30 * Sh.Theme.uiScale
+                        Layout.preferredWidth: 30 * Sh.Theme.uiScale
+                        Layout.preferredHeight: 30 * Sh.Theme.uiScale
+                        Layout.minimumWidth: 30 * Sh.Theme.uiScale
+                        Layout.minimumHeight: 30 * Sh.Theme.uiScale
                         onToggled: if (root.backend)
                             root.backend.gridEnabled = checked
                     }
@@ -202,42 +204,45 @@ Item {
                         }
                     }
                     Sh.Button {
-                        variant: Sh.Button.Ghost
+                        variant: Sh.Button.Outline
                         iconName: root.shaper.icon("undo", root.ink())
+                        iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
                         ToolTip.text: "Undo"
                         ToolTip.visible: hovered
-                        implicitWidth: 40 * Sh.Theme.uiScale
-                        implicitHeight: 40 * Sh.Theme.uiScale
-                        Layout.preferredWidth: 40 * Sh.Theme.uiScale
-                        Layout.preferredHeight: 40 * Sh.Theme.uiScale
-                        Layout.minimumWidth: 40 * Sh.Theme.uiScale
-                        Layout.minimumHeight: 40 * Sh.Theme.uiScale
+                        implicitWidth: 30 * Sh.Theme.uiScale
+                        implicitHeight: 30 * Sh.Theme.uiScale
+                        Layout.preferredWidth: 30 * Sh.Theme.uiScale
+                        Layout.preferredHeight: 30 * Sh.Theme.uiScale
+                        Layout.minimumWidth: 30 * Sh.Theme.uiScale
+                        Layout.minimumHeight: 30 * Sh.Theme.uiScale
                         onClicked: canvas.setStrokes(root.backend.undo())
                     }
                     Sh.Button {
-                        variant: Sh.Button.Ghost
+                        variant: Sh.Button.Outline
                         iconName: root.shaper.icon("redo", root.ink())
+                        iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
                         ToolTip.text: "Redo"
                         ToolTip.visible: hovered
-                        implicitWidth: 40 * Sh.Theme.uiScale
-                        implicitHeight: 40 * Sh.Theme.uiScale
-                        Layout.preferredWidth: 40 * Sh.Theme.uiScale
-                        Layout.preferredHeight: 40 * Sh.Theme.uiScale
-                        Layout.minimumWidth: 40 * Sh.Theme.uiScale
-                        Layout.minimumHeight: 40 * Sh.Theme.uiScale
+                        implicitWidth: 30 * Sh.Theme.uiScale
+                        implicitHeight: 30 * Sh.Theme.uiScale
+                        Layout.preferredWidth: 30 * Sh.Theme.uiScale
+                        Layout.preferredHeight: 30 * Sh.Theme.uiScale
+                        Layout.minimumWidth: 30 * Sh.Theme.uiScale
+                        Layout.minimumHeight: 30 * Sh.Theme.uiScale
                         onClicked: canvas.setStrokes(root.backend.redo())
                     }
                     Sh.Button {
-                        variant: Sh.Button.Ghost
+                        variant: Sh.Button.Outline
                         iconName: root.shaper.icon("erase", root.ink())
+                        iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
                         ToolTip.text: "Clear"
                         ToolTip.visible: hovered
-                        implicitWidth: 40 * Sh.Theme.uiScale
-                        implicitHeight: 40 * Sh.Theme.uiScale
-                        Layout.preferredWidth: 40 * Sh.Theme.uiScale
-                        Layout.preferredHeight: 40 * Sh.Theme.uiScale
-                        Layout.minimumWidth: 40 * Sh.Theme.uiScale
-                        Layout.minimumHeight: 40 * Sh.Theme.uiScale
+                        implicitWidth: 30 * Sh.Theme.uiScale
+                        implicitHeight: 30 * Sh.Theme.uiScale
+                        Layout.preferredWidth: 30 * Sh.Theme.uiScale
+                        Layout.preferredHeight: 30 * Sh.Theme.uiScale
+                        Layout.minimumWidth: 30 * Sh.Theme.uiScale
+                        Layout.minimumHeight: 30 * Sh.Theme.uiScale
                         onClicked: {
                             root.backend.clear()
                             canvas.clear()
@@ -277,7 +282,7 @@ Item {
                 Layout.minimumWidth: 0
                 Label {
                     Layout.fillWidth: true
-                    Layout.minimumWidth: 40 * Sh.Theme.uiScale
+                    Layout.minimumWidth: 30 * Sh.Theme.uiScale
                     font: Qt.font({
                         family: Sh.Theme.fontSans,
                         pointSize: 10 * Sh.Theme.uiScale
@@ -289,11 +294,9 @@ Item {
                 // First use fetches Google's Japanese pack (15 MB)
                 // over the network — nothing downloads without a tap.
                 Sh.Button {
-                    variant: Sh.Button.Ghost
+                    variant: Sh.Button.Outline
                     text: "Download"
                     visible: root.backend ? !root.backend.modelReady : false
-                    implicitWidth: 96
-                    implicitHeight: 30
                     ToolTip.text: "Fetch the handwriting model (15 MB)"
                     ToolTip.visible: hovered
                     onClicked: if (root.backend)
