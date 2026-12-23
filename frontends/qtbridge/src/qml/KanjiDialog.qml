@@ -68,7 +68,7 @@ Sh.Dialog {
     }
     onClosed: dialogHover.hideNow()
 
-    property var info: null
+    readonly property var info: kanji ? kanji.info : null
 
     // Window-level kanji hover (KanjiHover parity): one shared
     // card for the Words table and the three strips.
@@ -91,7 +91,6 @@ Sh.Dialog {
         if (target === "" || !kanji.is_kanji(target))
             return
         kanji.open(ch)
-        info = kanji.info
         // Parts enable rule (KanjiDialog parity): only when the
         // character decomposes into other parts.
         let decomposable = info !== null && info.parts.length > 0 && !(info.parts.length === 1 && info.parts[0] === info.character)
