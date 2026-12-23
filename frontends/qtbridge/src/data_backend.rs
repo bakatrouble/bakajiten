@@ -222,6 +222,9 @@ pub mod backend {
                 };
                 if row.present && !row.status.contains(want) {
                     row.status = format!("{} · update {} available", row.status, want);
+                    if !row.busy {
+                        row.action = String::from("Update");
+                    }
                     stale += 1;
                 }
             }
