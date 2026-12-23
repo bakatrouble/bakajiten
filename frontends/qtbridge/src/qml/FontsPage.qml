@@ -27,6 +27,30 @@ ColumnLayout {
         "bold": true
     })
 
+    // Combobox rows: "System default" + Japanese-capable families.
+    property var families: []
+
+    function reloadFamilies() {
+        let rows = [
+            {
+                "value": "",
+                "label": "System default"
+            }
+        ]
+        if (fonts) {
+            for (const f of fonts.japanese_families())
+                rows.push({
+                    "value": f,
+                    "label": f
+                })
+        }
+        families = rows
+    }
+
+    // The set changes when a font is downloaded or removed.
+    onVisibleChanged: if (visible)
+        reloadFamilies()
+    Component.onCompleted: reloadFamilies()
     spacing: Sh.Theme.space2
 
     Label {
@@ -34,7 +58,58 @@ ColumnLayout {
         font: root.largeBodyBoldFont
         color: Sh.Theme.foreground
     }
-    // Header stays put; the lists below scroll.
+    // Header, info line and the system picker stay put; only the
+    // downloadable list scrolls.
+    Label {
+        Layout.fillWidth: true
+        text: root.fonts ? root.fonts.infoText || "Used for kana, kanji and Hangul only; the interface keeps its own font." : ""
+        font: root.bodyFont
+        color: Sh.Theme.mutedForeground
+        wrapMode: Text.Wrap
+    }
+
+    Label {
+        text: "System font"
+        font: root.bodyBoldFont
+        color: Sh.Theme.foreground
+    }
+
+    Sh.Combobox {
+        id: systemFontBox
+
+        Layout.fillWidth: true
+        placeholder: "System default"
+        emptyText: "No matching font"
+        // Japanese-capable families (see reloadFamilies) plus a
+        // "System default" row that clears the choice.
+        model: root.families
+        currentValue: root.fonts ? root.fonts.systemFamily : ""
+        onActivated: value => {
+            return root.fonts.select_system(value)
+        }
+
+        // Rows draw the family name in the family itself.
+        labelDelegate: Text {
+            text: parent.label
+            font.family: parent.value !== "" ? parent.value : Qt.application.font.family
+            font.pointSize: 11 * Sh.Theme.uiScale
+            color: parent.highlighted ? Sh.Theme.accentForeground : Sh.Theme.foreground
+            elide: Text.ElideRight
+        }
+    }
+
+    Rectangle {
+        Layout.fillWidth: true
+        Layout.topMargin: Sh.Theme.space1
+        Layout.preferredHeight: 1
+        color: Sh.Theme.border
+    }
+
+    Label {
+        text: "Downloadable fonts"
+        font: root.bodyBoldFont
+        color: Sh.Theme.foreground
+    }
 
     ScrollView {
         id: fontScroll
@@ -47,67 +122,6 @@ ColumnLayout {
         ColumnLayout {
             width: fontScroll.availableWidth
             spacing: Sh.Theme.space2
-
-            Label {
-                Layout.fillWidth: true
-                text: root.fonts ? root.fonts.infoText || "Used for kana, kanji and Hangul only; the interface keeps its own font." : ""
-                font: root.bodyFont
-                color: Sh.Theme.mutedForeground
-                wrapMode: Text.Wrap
-            }
-
-            Label {
-                text: "System font"
-                font: root.bodyBoldFont
-                color: Sh.Theme.foreground
-            }
-
-            Sh.Combobox {
-                id: systemFontBox
-
-                Layout.fillWidth: true
-                placeholder: "System default"
-                emptyText: "No matching font"
-                // One pass at creation: every installed family,
-                // plus a "System default" row that clears the choice.
-                model: [
-                    {
-                        "value": "",
-                        "label": "System default"
-                    }
-                ].concat(Qt.fontFamilies().map(f => {
-                    return ({
-                            "value": f,
-                            "label": f
-                        })
-                }))
-                currentValue: root.fonts ? root.fonts.systemFamily : ""
-                onActivated: value => {
-                    return root.fonts.select_system(value)
-                }
-
-                // Rows draw the family name in the family itself.
-                labelDelegate: Text {
-                    text: parent.label
-                    font.family: parent.value !== "" ? parent.value : Qt.application.font.family
-                    font.pointSize: 11 * Sh.Theme.uiScale
-                    color: parent.highlighted ? Sh.Theme.accentForeground : Sh.Theme.foreground
-                    elide: Text.ElideRight
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.topMargin: Sh.Theme.space1
-                Layout.preferredHeight: 1
-                color: Sh.Theme.border
-            }
-
-            Label {
-                text: "Downloadable fonts"
-                font: root.bodyBoldFont
-                color: Sh.Theme.foreground
-            }
 
             Repeater {
                 model: root.fonts

@@ -4,10 +4,15 @@
 // downloaded fonts instead of the system fallback chain.
 
 #include <QChar>
+#include <QFont>
 #include <QFontDatabase>
+#include <QFontMetricsF>
 #include <QGuiApplication>
+#include <QByteArray>
 #include <QString>
 #include <QStringList>
+
+#include <cstring>
 
 namespace {
 
@@ -19,6 +24,26 @@ QStringList families(const char *newlineSeparated) {
 } // namespace
 
 extern "C" {
+// Installed families that really cover Japanese, UTF-8,
+// newline-separated. Qt's writing-system query is loose (fontconfig
+// reports Latin-only faces too), so each candidate is checked for
+// kana and a common kanji in its own primary face. Writes into `buf`
+// when `cap` is large enough and returns the byte length either way
+// (size query: buf = null).
+size_t bj_japanese_families(char *buf, size_t cap) {
+    QStringList covering;
+    for (const QString &family : QFontDatabase::families(QFontDatabase::Japanese)) {
+        const QFontMetricsF metrics{QFont(family)};
+        // あ ア 日
+        if (metrics.inFontUcs4(0x3042) && metrics.inFontUcs4(0x30A2) && metrics.inFontUcs4(0x65E5))
+            covering.append(family);
+    }
+    const QByteArray out = covering.join(QLatin1Char('\n')).toUtf8();
+    if (buf && cap >= size_t(out.size()))
+        std::memcpy(buf, out.constData(), size_t(out.size()));
+    return size_t(out.size());
+}
+
 // `japanese` and `hangul` are UTF-8, newline-separated family lists
 // (first wins); empty clears the override. Call on the GUI thread
 // after the application exists.

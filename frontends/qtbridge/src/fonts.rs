@@ -151,6 +151,25 @@ pub fn download(spec: &FontSpec, progress: impl FnMut(u64, u64)) -> Result<(), S
 
 unsafe extern "C" {
     fn bj_set_script_fallbacks(japanese: *const std::ffi::c_char, hangul: *const std::ffi::c_char);
+    fn bj_japanese_families(buf: *mut std::ffi::c_char, cap: usize) -> usize;
+}
+
+/// Installed font families covering Japanese (Qt's writing-system
+/// query), sorted as Qt returns them. GUI thread, after the
+/// application exists.
+pub fn japanese_families() -> Vec<String> {
+    // SAFETY: a null buffer asks for the length only.
+    let need = unsafe { bj_japanese_families(std::ptr::null_mut(), 0) };
+    let mut buf = vec![0u8; need];
+    // SAFETY: `buf` is writable for `need` bytes; the shim writes at
+    // most `cap` bytes.
+    let got = unsafe { bj_japanese_families(buf.as_mut_ptr().cast(), need) };
+    buf.truncate(got.min(need));
+    String::from_utf8_lossy(&buf)
+        .lines()
+        .filter(|l| !l.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 /// Settings value prefix for a family picked from the installed

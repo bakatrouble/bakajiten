@@ -179,6 +179,12 @@ pub mod backend {
             self.refresh();
         }
 
+        /// System families that cover Japanese, for the picker.
+        #[qslot]
+        fn japanese_families(&self) -> Vec<String> {
+            fonts::japanese_families()
+        }
+
         /// Pick an installed system family ("" = none).
         #[qslot]
         fn select_system(&mut self, family: String) {
