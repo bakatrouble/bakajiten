@@ -9,9 +9,11 @@ pub fn fetch_text(url: &str) -> Result<String, String> {
 fn agent() -> ureq::Agent {
     // Bounded waits: a blackholed network must surface as a
     // "Check failed" message, never an endless "Checking…".
+    // Per-read (idle) timeout, not global: multi-megabyte
+    // downloads legitimately take longer than 20s end-to-end.
     ureq::Agent::new_with_config(
         ureq::Agent::config_builder()
-            .timeout_global(Some(std::time::Duration::from_secs(20)))
+            .timeout_recv_body(Some(std::time::Duration::from_secs(20)))
             .build(),
     )
 }

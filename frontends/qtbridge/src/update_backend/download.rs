@@ -21,9 +21,20 @@ pub(crate) fn spawn_download(
 ) {
     std::thread::spawn(move || {
         let started = std::time::Instant::now();
+        // Throttle UI marshaling: per-chunk invokes flood the
+        // event queue and starve input. Report at most every
+        // 256KB or 100ms, whichever comes first.
+        let last = std::cell::Cell::new((0u64, std::time::Instant::now()));
         let on_progress = {
             let handle = &handle;
             move |received: u64, total: u64| {
+                let (last_recv, last_at) = last.get();
+                if received.saturating_sub(last_recv) < 256 * 1024
+                    && last_at.elapsed() < std::time::Duration::from_millis(100)
+                {
+                    return;
+                }
+                last.set((received, std::time::Instant::now()));
                 let secs = started.elapsed().as_secs_f64().max(0.001);
                 let speed = received as f64 / secs;
                 let eta = if total > received && speed > 0.5 {
