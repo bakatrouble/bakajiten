@@ -153,11 +153,26 @@ unsafe extern "C" {
     fn bj_set_script_fallbacks(japanese: *const std::ffi::c_char, hangul: *const std::ffi::c_char);
 }
 
+/// Settings value prefix for a family picked from the installed
+/// system fonts (`system:<family>`); anything else is a catalog id.
+pub const SYSTEM_PREFIX: &str = "system:";
+
 /// Family lists the shim installs: Japanese scripts fall back to
 /// the selected family; Hangul to Noto Sans KR when installed,
 /// else the selection. Empty selection = no override (system
 /// fallbacks). Pure, for tests.
 pub fn fallback_lists(selected: &str) -> (String, String) {
+    if let Some(family) = selected.strip_prefix(SYSTEM_PREFIX).map(str::trim) {
+        if family.is_empty() {
+            return (String::new(), String::new());
+        }
+        let mut hangul = Vec::new();
+        if let Some(kr) = find("noto-sans-kr").filter(|f| is_installed(f)) {
+            hangul.push(kr.family);
+        }
+        hangul.push(family);
+        return (family.to_string(), hangul.join("\n"));
+    }
     let Some(spec) = find(selected).filter(|f| is_installed(f)) else {
         return (String::new(), String::new());
     };

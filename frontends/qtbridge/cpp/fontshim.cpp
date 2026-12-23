@@ -5,6 +5,7 @@
 
 #include <QChar>
 #include <QFontDatabase>
+#include <QGuiApplication>
 #include <QString>
 #include <QStringList>
 
@@ -28,5 +29,10 @@ void bj_set_script_fallbacks(const char *japanese, const char *hangul) {
         QFontDatabase::setApplicationFallbackFontFamilies(script, ja);
     }
     QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Hangul, families(hangul));
+    // The setters only clear Qt's caches; already laid-out Qt Quick
+    // text keeps glyphs of the old fonts until the windows hear
+    // this (QQuickWindow flushes its glyph caches on it).
+    if (auto *app = qobject_cast<QGuiApplication *>(QCoreApplication::instance()))
+        emit app->fontDatabaseChanged();
 }
 } // extern "C"

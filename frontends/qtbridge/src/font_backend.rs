@@ -35,6 +35,7 @@ pub mod backend {
     pub struct FontBackend {
         rows: Vec<FontRow>,
         selected_family: String,
+        system_family: String,
         info_text: String,
     }
 
@@ -66,10 +67,15 @@ pub mod backend {
             Member = selected_family,
             Notify = selected_family_changed
         );
+        // Family picked from the system fonts ("" = none).
+        qproperty!("systemFamily", Member = system_family, Notify = system_family_changed);
         qproperty!("infoText", Member = info_text, Notify = info_text_changed);
 
         #[qsignal]
         fn selected_family_changed(&mut self);
+
+        #[qsignal]
+        fn system_family_changed(&mut self);
 
         #[qsignal]
         fn info_text_changed(&mut self);
@@ -84,6 +90,10 @@ pub mod backend {
         #[qslot]
         fn refresh(&mut self) {
             let chosen = Settings::load().font;
+            let system = chosen
+                .strip_prefix(fonts::SYSTEM_PREFIX)
+                .map(|f| f.trim().to_string())
+                .unwrap_or_default();
             let old: Vec<(String, i32)> = self
                 .rows
                 .iter()
@@ -106,20 +116,34 @@ pub mod backend {
                         progress: busy.map_or(if installed { 100 } else { 0 }, |b| b.1),
                         installed,
                         busy: busy.is_some(),
-                        selected: installed && chosen == f.id,
+                        selected: installed && chosen == f.id && system.is_empty(),
                     }
                 })
                 .collect();
             self.reset();
-            let family = self
-                .rows
-                .iter()
-                .find(|r| r.selected)
-                .map(|r| r.family.clone())
-                .unwrap_or_default();
-            fonts::apply_fallbacks(
-                self.rows.iter().find(|r| r.selected).map_or("", |r| r.id.as_str()),
-            );
+            let family = if system.is_empty() {
+                self.rows
+                    .iter()
+                    .find(|r| r.selected)
+                    .map(|r| r.family.clone())
+                    .unwrap_or_default()
+            } else {
+                system.clone()
+            };
+            let effective = if system.is_empty() {
+                self.rows
+                    .iter()
+                    .find(|r| r.selected)
+                    .map(|r| r.id.clone())
+                    .unwrap_or_default()
+            } else {
+                chosen.clone()
+            };
+            fonts::apply_fallbacks(&effective);
+            if system != self.system_family {
+                self.system_family = system;
+                self.system_family_changed();
+            }
             if family != self.selected_family {
                 self.selected_family = family;
                 self.selected_family_changed();
@@ -131,12 +155,16 @@ pub mod backend {
         /// families lazily, so late registration needs a re-apply).
         #[qslot]
         fn reapply_fallbacks(&mut self) {
-            let id = self
-                .rows
-                .iter()
-                .find(|r| r.selected)
-                .map_or(String::new(), |r| r.id.clone());
-            fonts::apply_fallbacks(&id);
+            let chosen = Settings::load().font;
+            let effective = if chosen.starts_with(fonts::SYSTEM_PREFIX) {
+                chosen
+            } else {
+                self.rows
+                    .iter()
+                    .find(|r| r.selected)
+                    .map_or(String::new(), |r| r.id.clone())
+            };
+            fonts::apply_fallbacks(&effective);
         }
 
         /// Persist and apply a selection ("" = system fonts).
@@ -147,6 +175,20 @@ pub mod backend {
             }
             let mut stored = Settings::load();
             stored.font = id;
+            stored.save();
+            self.refresh();
+        }
+
+        /// Pick an installed system family ("" = none).
+        #[qslot]
+        fn select_system(&mut self, family: String) {
+            let family = family.trim();
+            let mut stored = Settings::load();
+            stored.font = if family.is_empty() {
+                String::new()
+            } else {
+                format!("{}{family}", fonts::SYSTEM_PREFIX)
+            };
             stored.save();
             self.refresh();
         }

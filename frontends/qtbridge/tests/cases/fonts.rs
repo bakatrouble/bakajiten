@@ -42,3 +42,13 @@ fn fallback_lists_are_empty_without_an_installed_selection() {
     // Catalog font that is not installed in the test data dir.
     assert_eq!(fallback_lists("kiwi-maru"), (String::new(), String::new()));
 }
+
+#[test]
+fn system_selection_feeds_both_fallback_lists() {
+    assert_eq!(
+        fallback_lists("system:Noto Sans CJK JP"),
+        ("Noto Sans CJK JP".to_string(), "Noto Sans CJK JP".to_string())
+    );
+    assert_eq!(fallback_lists("system:  "), (String::new(), String::new()));
+    assert_eq!(fallback_lists(SYSTEM_PREFIX), (String::new(), String::new()));
+}
