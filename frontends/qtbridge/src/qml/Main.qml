@@ -322,25 +322,46 @@ ApplicationWindow {
         dictBackend.darkTheme = dark
     }
 
-    // Windowed size is tracked while not maximized, so a
-    // maximized exit still restores to the last normal size.
-    property int windowedWidth: width
-    property int windowedHeight: height
-    onWidthChanged: if (visibility === Window.Windowed)
-        windowedWidth = width
-    onHeightChanged: if (visibility === Window.Windowed)
-        windowedHeight = height
-    // Un-maximizing can resize before the visibility flips.
-    onVisibilityChanged: if (visibility === Window.Windowed) {
-        windowedWidth = width
-        windowedHeight = height
+    // Windowed size and maximized flag are tracked separately.
+    // A maximize resizes the window before `visibility` flips, so
+    // size changes only commit after a short settle and a flip to
+    // Maximized discards the pending one; the flag is tracked from
+    // visibility itself because windows are already hidden when
+    // aboutToQuit fires.
+    property int windowedWidth: 1100
+    property int windowedHeight: 750
+    property bool isMaximized: false
+    Timer {
+        id: windowedSettle
+        interval: 200
+        onTriggered: if (root.visibility === Window.Windowed) {
+            root.windowedWidth = root.width
+            root.windowedHeight = root.height
+        }
+    }
+    onWidthChanged: windowedSettle.restart()
+    onHeightChanged: windowedSettle.restart()
+    onVisibilityChanged: vis => {
+        if (vis === Window.Maximized) {
+            windowedSettle.stop()
+            isMaximized = true
+        } else if (vis === Window.Windowed) {
+            // Un-maximize returns to the remembered windowed size,
+            // not the full-screen one the compositor last saw.
+            if (isMaximized) {
+                width = windowedWidth
+                height = windowedHeight
+            }
+            isMaximized = false
+            windowedSettle.restart()
+        }
     }
     // Qt.quit() (File > Quit) bypasses `closing`; aboutToQuit
     // covers every exit path.
     Connections {
         target: Qt.application
         function onAboutToQuit() {
-            dictBackend.save_window_state(root.windowedWidth, root.windowedHeight, root.visibility === Window.Maximized)
+            dictBackend.save_window_state(root.windowedWidth, root.windowedHeight, root.isMaximized)
         }
     }
 
@@ -350,8 +371,10 @@ ApplicationWindow {
         root.height = ws[1]
         windowedWidth = ws[0]
         windowedHeight = ws[1]
-        if (ws[2] === 1)
+        if (ws[2] === 1) {
+            root.isMaximized = true
             root.visibility = Window.Maximized
+        }
         // Pre-shadcn window background (Audacity-derived Theme
         // surfaces): dark #2C2C2C / light #F8F8F9, kept over the
         // shadcn defaults (#0a0a0a / #ffffff).
