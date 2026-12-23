@@ -36,6 +36,7 @@ pub mod backend {
     pub struct DataBackend {
         rows: Vec<DataRow>,
         info_text: String,
+        required_missing: bool,
         handwriting_busy: bool,
         download_busy: bool,
     }
@@ -75,8 +76,16 @@ pub mod backend {
             self.info_text_changed();
         }
 
+        // Read-only: true while any required file (incl.
+        // handwriting) is missing; the dialog refuses to close
+        // then. Updated by refresh().
+        qproperty!("requiredMissing", Member = required_missing, Notify = required_missing_changed);
+
         #[qsignal]
         fn info_text_changed(&mut self);
+
+        #[qsignal]
+        fn required_missing_changed(&mut self);
 
         #[qsignal]
         fn row_progress(&mut self, index: i32, done: u64, total: u64);
@@ -118,6 +127,8 @@ pub mod backend {
                 .iter()
                 .filter(|r| !r.present && !r.optional)
                 .count();
+            self.required_missing = missing > 0;
+            self.required_missing_changed();
             self.set_info_text(if missing == 0 {
                 String::from("All required dictionaries are ready.")
             } else {

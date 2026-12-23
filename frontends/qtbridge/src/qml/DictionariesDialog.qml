@@ -23,6 +23,15 @@ Sh.Dialog {
     cornerRadius: 0
     showHeader: false
     visible: false
+    // Not closable while required files are missing: refuse the
+    // WM close request (X button) so the dialog stays up until
+    // the downloads land. Esc and the Close button gate likewise.
+    onClosing: close => {
+        if (backend && backend.requiredMissing) {
+            close.accepted = false
+            backend.infoText = "Download the required dictionaries first."
+        }
+    }
 
     property var backend
     // Backend file set (store REQUIRED_FILES + OPTIONAL_FILES, pinned
@@ -62,7 +71,12 @@ Sh.Dialog {
 
     Shortcut {
         sequences: ["Esc"]
-        onActivated: root.visible = false
+        onActivated: {
+            if (root.backend && root.backend.requiredMissing)
+                root.backend.infoText = "Download the required dictionaries first."
+            else
+                root.visible = false
+        }
     }
 
     ColumnLayout {
@@ -196,6 +210,7 @@ Sh.Dialog {
         Sh.Button {
             variant: Sh.Button.Secondary
             text: "✕ Close"
+            enabled: !root.backend || !root.backend.requiredMissing
             onClicked: root.visible = false
         }
     }
