@@ -336,7 +336,7 @@ jobs:
       - name: makepkg.
         run: |
           chown -R builder .
-          su builder -c "BAKAJITEN_PKGVER=$VER makepkg -f -p PKGBUILD.ci --noconfirm --skippgpcheck" \
+          su builder -c "BUILDDIR=/home/builder/build BAKAJITEN_PKGVER=$VER makepkg -f -p PKGBUILD.ci --noconfirm --skippgpcheck" \
             < /dev/null
         working-directory: frontends/qtbridge/packaging/archlinux
 
