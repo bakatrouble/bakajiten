@@ -239,6 +239,39 @@ pub mod backend {
             });
         }
 
+        /// Download every row `apply_remote` marked stale (present,
+        /// non-busy, action `Update`), in row order. Indices stay
+        /// valid across each download's `refresh()` (row order is
+        /// fixed); a row still showing `Update` afterwards failed
+        /// (the failure paths return before `refresh()`).
+        #[qslot]
+        fn update_all(&mut self) {
+            let stale: Vec<(String, i32)> = self
+                .rows
+                .iter()
+                .enumerate()
+                .filter(|(_, row)| row.present && !row.busy && row.action == "Update")
+                .map(|(i, row)| (row.file.clone(), i as i32))
+                .collect();
+            if stale.is_empty() {
+                self.set_info_text(String::from("Everything is up to date."));
+                return;
+            }
+            let total = stale.len();
+            let mut failed = 0;
+            for (file, index) in &stale {
+                self.download(file.clone(), *index);
+                if matches!(self.rows.get(*index as usize), Some(row) if row.action == "Update") {
+                    failed += 1;
+                }
+            }
+            self.set_info_text(if failed == 0 {
+                String::from("All updates installed.")
+            } else {
+                format!("{failed} of {total} updates failed.")
+            });
+        }
+
         /// Download the handwriting pack set on a worker thread
         /// (recognizer download pattern): catalog zips via
         /// dl.google.com, sha1-verified, converted once; progress

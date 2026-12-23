@@ -173,6 +173,11 @@ Sh.Dialog {
         }
         Sh.Button {
             variant: Sh.Button.Secondary
+            text: "Update all"
+            onClicked: root.backend.update_all()
+        }
+        Sh.Button {
+            variant: Sh.Button.Secondary
             text: "Clear cached files"
             onClicked: root.clearCachedFiles()
         }
