@@ -270,6 +270,7 @@ ApplicationWindow {
         cornerRadius: 0
         showHeader: false
         anchors.centerIn: parent
+        standardButtons: Dialog.Ok
         Label { text: "bakajiten — Japanese dictionary (Qt Quick port)." }
     }
     Sh.Dialog {
@@ -281,6 +282,7 @@ ApplicationWindow {
         cornerRadius: 0
         showHeader: false
         anchors.centerIn: parent
+        standardButtons: Dialog.Ok
         Label { text: "Built with Qt Quick and Rust." }
     }
 

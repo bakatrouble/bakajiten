@@ -3,7 +3,7 @@
 // status/version subtitle on the left, bordered action button on
 // the right with a disabled bordered "Up to date" state), progress,
 // and a footer button row (Check for updates, Clear cached files,
-// Open data directory). Dismissal is the built-in close X / Esc.
+// Open data directory, Close).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -183,6 +183,13 @@ Sh.Dialog {
             variant: Sh.Button.Secondary
             text: "Open data directory"
             onClicked: root.openDataDirectory()
+        }
+        Item { Layout.fillWidth: true }
+        Sh.Button {
+            variant: Sh.Button.Secondary
+            text: "Close"
+            implicitWidth: Math.max(132 * Sh.Theme.uiScale, contentItem.implicitWidth + leftPadding + rightPadding)
+            onClicked: root.visible = false
         }
     }
 }
