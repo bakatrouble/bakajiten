@@ -154,6 +154,26 @@ Column {
         }
     }
 
+    // Kanji under a global point: the run piece containing it,
+    // then the exact character by glyph advance.
+    function kanjiAtGlobal(g) {
+        for (let l = 0; l < lineRepeater.count; l++) {
+            let flow = lineRepeater.itemAt(l)
+            if (flow === null)
+                continue
+            for (let r = 0; r < flow.runs.count; r++) {
+                let item = flow.runs.itemAt(r)
+                if (item === null)
+                    continue
+                let p = item.mapFromGlobal(g.x, g.y)
+                if (p.x < 0 || p.y < 0 || p.x >= item.width || p.y >= item.height)
+                    continue
+                return firstKanjiOf(item.charAtLocal(p.x))
+            }
+        }
+        return ""
+    }
+
     // Plain sense text for copying: all runs concatenated.
     function plainText() {
         let out = ""
@@ -223,6 +243,16 @@ Column {
                             acc += w
                         }
                         return chars.length
+                    }
+                    function charAtLocal(x) {
+                        let chars = Array.from(modelData.text)
+                        let acc = 0
+                        for (let i = 0; i < chars.length; i++) {
+                            acc += runFm.advanceWidth(chars[i])
+                            if (x < acc)
+                                return chars[i]
+                        }
+                        return ""
                     }
                     function xForLocalIndex(i) {
                         if (i <= 0)
@@ -305,7 +335,7 @@ Column {
                             root.dragClicked()
                         }
                         onDoubleClicked: {
-                            let k = root.firstKanjiOf(modelData.text)
+                            let k = root.firstKanjiOf(runLabel.parent.charAtLocal(mouse.x))
                             if (k !== "")
                                 root.openKanji(k)
                         }

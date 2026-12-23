@@ -93,6 +93,13 @@ RowLayout {
                 else
                     host.clearSelection()
             }
+            onDoubleClicked: mouse => {
+                let k = host.kanjiAtGlobal(mapToGlobal(mouse.x, mouse.y))
+                if (k !== "") {
+                    host.clearSelection()
+                    host.openKanji(k)
+                }
+            }
         }
     }
 }

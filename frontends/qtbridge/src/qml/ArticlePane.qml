@@ -495,27 +495,25 @@ Item {
             if (c !== "")
                 return c
         }
-        let labels = [readComp.readingLabel, formsComp.formsLabel]
+        let labels = [headingComp.plainHeading, readComp.readingLabel, formsComp.formsLabel]
         for (let i = 0; i < labels.length; i++) {
-            if (inside(labels[i], g) !== null) {
-                let k = firstKanjiOf(labels[i].text)
-                if (k !== "")
-                    return k
-            }
+            let lp = inside(labels[i], g)
+            let k = lp !== null ? probe.kanjiAt(labels[i], lp) : ""
+            if (k !== "")
+                return k
         }
         for (let j = 0; j < senseRepeater.count; j++) {
             let d = senseRepeater.itemAt(j)
             if (d === null)
                 continue
-            if (inside(d, g) !== null) {
-                let gk = ""
-                try {
-                    gk = firstKanjiOf(d.glossText)
-                } catch (e) {}
-                if (gk !== "")
-                    return gk
-            }
+            let gk = d !== null && inside(d, g) !== null ? d.kanjiAtGlobal(g) : ""
+            if (gk !== "")
+                return gk
         }
         return ""
+    }
+    CharProbe {
+        id: probe
+        kanji: root.kanji
     }
 }

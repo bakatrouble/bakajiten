@@ -17,6 +17,7 @@ Item {
     property var host
     property var flick
     property alias rubyHeading: rubyLabel
+    property alias plainHeading: headingLabel
 
     visible: host && host.article !== null
     Layout.fillWidth: true
@@ -112,11 +113,11 @@ Item {
             else
                 host.clearSelection()
         }
-        onDoubleClicked: {
-            let h = host.article ? host.article.heading : ""
-            if (h.length > 0) {
+        onDoubleClicked: mouse => {
+            let k = host.kanjiAtGlobal(mapToGlobal(mouse.x, mouse.y))
+            if (k !== "") {
                 host.clearSelection()
-                host.openKanji(h)
+                host.openKanji(k)
             }
         }
     }
