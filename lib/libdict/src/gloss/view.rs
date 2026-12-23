@@ -87,8 +87,14 @@ fn split_sections<'a>(bytes: &'a [u8], magic: &[u8; 4]) -> Result<(&'a [u8], &'a
     let rkyv_len = u64::from_le_bytes(len_bytes) as usize;
     len_bytes.copy_from_slice(&bytes[16..24]);
     let blob_len = u64::from_le_bytes(len_bytes) as usize;
-    if bytes.len() != HEADER_LEN + rkyv_len + blob_len {
-        if bytes.len() < HEADER_LEN + rkyv_len + blob_len {
+    let Some(total) = HEADER_LEN
+        .checked_add(rkyv_len)
+        .and_then(|n| n.checked_add(blob_len))
+    else {
+        return Err("gloss: bad section lengths".into());
+    };
+    if bytes.len() != total {
+        if bytes.len() < total {
             return Err("gloss: truncated".into());
         }
         return Err("gloss: trailing garbage".into());
@@ -110,6 +116,7 @@ pub fn index_section(bytes: &[u8]) -> Option<&[u8]> {
 pub fn sections_unchecked(bytes: &[u8]) -> Option<(&[u8], &[u8])> {
     let rkyv_len = u64::from_le_bytes(bytes.get(8..16)?.try_into().ok()?) as usize;
     let blob_len = u64::from_le_bytes(bytes.get(16..24)?.try_into().ok()?) as usize;
-    let both = bytes.get(HEADER_LEN..HEADER_LEN + rkyv_len + blob_len)?;
+    let end = HEADER_LEN.checked_add(rkyv_len)?.checked_add(blob_len)?;
+    let both = bytes.get(HEADER_LEN..end)?;
     Some((&both[..rkyv_len], &both[rkyv_len..]))
 }

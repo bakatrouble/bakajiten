@@ -46,6 +46,16 @@ pub fn is_newer(current: &str, tag: &str) -> bool {
     false
 }
 
+/// Whether `tag` is newer than the current best release (or
+/// there is no best yet).
+fn beats(best: Option<&serde_json::Value>, tag: &str) -> bool {
+    let Some(best) = best else {
+        return true;
+    };
+    let best_tag = best.get("tag_name").and_then(|v| v.as_str()).unwrap_or("");
+    is_newer(release_version(best_tag).unwrap_or(""), tag)
+}
+
 /// Highest stable `qt-v*` release in a page (drafts and
 /// prereleases skipped), or `None` when none match.
 pub fn select_release(releases: &[serde_json::Value]) -> Option<serde_json::Value> {
@@ -61,14 +71,7 @@ pub fn select_release(releases: &[serde_json::Value]) -> Option<serde_json::Valu
         {
             continue;
         }
-        let better = match &best {
-            None => true,
-            Some(b) => {
-                let best_tag = b.get("tag_name").and_then(|v| v.as_str()).unwrap_or("");
-                is_newer(release_version(best_tag).unwrap_or(""), tag)
-            }
-        };
-        if better {
+        if beats(best.as_ref(), tag) {
             best = Some(release.clone());
         }
     }
@@ -118,15 +121,8 @@ pub(crate) fn fetch_best_release() -> Result<Option<serde_json::Value>, String> 
             return Err(String::from("Could not read the release list"));
         };
         if let Some(candidate) = select_release(releases) {
-            let better = match &best {
-                None => true,
-                Some(b) => {
-                    let best_tag = b.get("tag_name").and_then(|v| v.as_str()).unwrap_or("");
-                    let tag = candidate.get("tag_name").and_then(|v| v.as_str()).unwrap_or("");
-                    is_newer(release_version(best_tag).unwrap_or(""), tag)
-                }
-            };
-            if better {
+            let tag = candidate.get("tag_name").and_then(|v| v.as_str()).unwrap_or("");
+            if beats(best.as_ref(), tag) {
                 best = Some(candidate);
             }
         }

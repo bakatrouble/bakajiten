@@ -1,7 +1,7 @@
 # Maintainer: bakatrouble <bakatrouble@gmail.com>
 pkgname=bakajiten-git
 _pkgname=bakajiten
-pkgver=0.3.4.r95.g3c24d72
+pkgver=0.3.4.r106.g6e2f20b
 pkgrel=1
 pkgdesc='Japanese dictionary with handwriting recognition (Qt Quick frontend)'
 arch=('x86_64')

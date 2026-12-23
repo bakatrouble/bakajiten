@@ -22,6 +22,19 @@ fn settings_path() -> PathBuf {
     data_dir().join("settings.yaml")
 }
 
+/// Write via a temp file + rename so a crash or full disk never
+/// leaves a truncated file; failures are logged, not swallowed.
+fn write_atomic(path: &std::path::Path, text: &str) {
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let tmp = path.with_extension("tmp");
+    if let Err(e) = std::fs::write(&tmp, text).and_then(|()| std::fs::rename(&tmp, path)) {
+        eprintln!("cannot save {}: {e}", path.display());
+        let _ = std::fs::remove_file(&tmp);
+    }
+}
+
 /// Icon scheme: `auto` derives from the theme, else forced.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Icons {
@@ -171,10 +184,7 @@ impl Settings {
             self.reading.render(),
             if self.check_updates { "true" } else { "false" },
         );
-        if let Some(parent) = settings_path().parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        let _ = std::fs::write(settings_path(), text);
+        write_atomic(&settings_path(), &text);
     }
 }
 
@@ -231,12 +241,9 @@ impl Memorized {
     }
 
     pub fn save(&self) {
-        if let Some(parent) = memorized_path().parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        let _ = std::fs::write(
-            memorized_path(),
-            format!(
+        write_atomic(
+            &memorized_path(),
+            &format!(
                 "col0: {}\ncol1: {}\npanelW: {}\npanelH: {}\nskippedUpdateVersion: {}\n",
                 self.col0, self.col1, self.panel_w, self.panel_h, self.skipped_update_version
             ),

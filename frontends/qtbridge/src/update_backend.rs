@@ -13,6 +13,7 @@ mod download;
 mod install;
 
 pub use check::{is_newer, matched_asset, release_version, select_release};
+pub use install::unpack::{unpack_tar_gz, unpack_zip};
 
 use qtbridge::qobject;
 
@@ -34,7 +35,7 @@ pub mod backend {
 
     use super::artifact_kind;
     use super::check::{fetch_best_release, is_newer, matched_asset, release_version};
-    use super::download::{DownloadOutcome, download_paths, spawn_download};
+    use super::download::{DownloadOutcome, Job, download_paths, spawn_download};
     use super::install;
     use crate::settings::Memorized;
 
@@ -52,6 +53,7 @@ pub mod backend {
         speed_bps: i64,
         eta_secs: i64,
         download_url: String,
+        sums_url: String,
         asset_name: String,
         expected_size: u64,
         later_version: String,
@@ -247,6 +249,13 @@ pub mod backend {
                         .and_then(|a| a.get("size"))
                         .and_then(|v| v.as_u64())
                         .unwrap_or(0);
+                    self.sums_url = assets
+                        .iter()
+                        .find(|a| a.get("name").and_then(|v| v.as_str()) == Some("SHA256SUMS"))
+                        .and_then(|a| a.get("browser_download_url"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
                     self.asset_name = name;
                     self.has_artifact = true;
                     self.has_artifact_changed();
@@ -308,10 +317,14 @@ pub mod backend {
             self.set_state("downloading");
             spawn_download(
                 self.get_thread_handle(),
-                self.download_url.clone(),
-                part_path,
-                final_path,
-                self.expected_size,
+                Job {
+                    url: self.download_url.clone(),
+                    sums_url: self.sums_url.clone(),
+                    asset_name: self.asset_name.clone(),
+                    part: part_path,
+                    dest: final_path,
+                    expected: self.expected_size,
+                },
                 self.cancel.clone(),
             );
         }

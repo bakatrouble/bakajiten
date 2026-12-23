@@ -7,7 +7,7 @@ backends that call `libdict` / `librecognizer` directly as Rust
 libraries (native `gloss` / `kanji` / `rank` APIs — no UniFFI/FFI
 modules, no cdylib, no codegen).
 
-One-to-one port of `frontends/qt` (Widgets): same screens, same
+Ported from the retired Qt Widgets frontend: same screens, same
 behaviors, adapted to Qt Quick.
 
 ## Layout map (`src/qml/` ↔ Widgets `.ui`)
@@ -50,7 +50,7 @@ behaviors, adapted to Qt Quick.
   (`submit_search`, not `submitSearch`); properties use the declared
   `qproperty!` names (`scopeIndex`, `darkTheme`, …).
 
-## Backend map (`src/*.rs` ↔ `frontends/qt/src/`)
+## Backend map (`src/*.rs`)
 
 - `store.rs` — `DataPaths` + `DictStore` ownership (mmap artifacts,
   `BAKAJITEN_DATA_DIR` override).

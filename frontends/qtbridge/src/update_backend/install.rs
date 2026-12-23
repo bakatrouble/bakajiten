@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-mod unpack;
+pub mod unpack;
 
 use unpack::{unpack_tar_gz, unpack_zip};
 

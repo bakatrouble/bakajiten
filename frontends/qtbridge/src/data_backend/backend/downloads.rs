@@ -5,34 +5,81 @@
 
 use qtbridge::{QListModelBase, QmlObject};
 
-use super::super::fetch::fetch_bytes;
+use super::super::fetch::fetch_to_file;
 use super::super::row::RELEASE_BASE;
 use super::DataBackend;
 use crate::store::store;
 
-/// Fetch one artifact (`.bin.gz` transport, unpacked on the fly
-/// like the Widgets zlib path; atomic tmp+rename). Runs on a
-/// worker thread; errors come back as the exact status strings
-/// the synchronous path used.
-pub(super) fn fetch_and_save(file: &str, dest: &std::path::Path) -> Result<(), String> {
-    let url = format!("{RELEASE_BASE}/{file}.gz");
-    let bytes = fetch_bytes(&url).map_err(|e| format!("Download failed for {file}: {e}"))?;
-    let mut decoder = flate2::read::GzDecoder::new(bytes.as_slice());
-    let mut plain = Vec::new();
-    if std::io::Read::read_to_end(&mut decoder, &mut plain).is_err() {
-        return Err(format!("Download failed for {file}: bad gzip"));
-    }
+/// Hard ceiling on one unpacked artifact (guards against
+/// decompression bombs; the largest real pack is far below).
+const MAX_UNPACKED: u64 = 4 * 1024 * 1024 * 1024;
+
+/// What the manifest promises about a `.gz` transport file.
+#[derive(Default, Clone)]
+pub(super) struct Expected {
+    pub gz_size: u64,
+    pub sha256: Option<String>,
+}
+
+/// Fetch one artifact: stream the `.bin.gz` to disk, verify the
+/// manifest size / SHA-256 when known, then stream-gunzip into
+/// a `.part` file and rename (atomic). Runs on a worker thread;
+/// errors come back as the status strings the UI shows.
+pub(super) fn fetch_and_save(
+    file: &str,
+    dest: &std::path::Path,
+    expect: &Expected,
+) -> Result<(), String> {
+    let fail = |e: String| format!("Download failed for {file}: {e}");
     if let Some(parent) = dest.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    let tmp = dest.with_extension("part");
-    if std::fs::write(&tmp, &plain).is_err() || std::fs::rename(tmp, dest).is_err() {
-        return Err(format!("Could not save {file}."));
+    let gz_part = dest.with_extension("gz.part");
+    let part = dest.with_extension("part");
+    let result = download_unpack(file, &gz_part, &part, expect).map_err(fail);
+    let _ = std::fs::remove_file(&gz_part);
+    if let Err(e) = result {
+        let _ = std::fs::remove_file(&part);
+        return Err(e);
+    }
+    std::fs::rename(&part, dest).map_err(|_| format!("Could not save {file}."))
+}
+
+fn download_unpack(
+    file: &str,
+    gz_part: &std::path::Path,
+    part: &std::path::Path,
+    expect: &Expected,
+) -> Result<(), String> {
+    let url = format!("{RELEASE_BASE}/{file}.gz");
+    let never = std::sync::atomic::AtomicBool::new(false);
+    let got = fetch_to_file(&url, gz_part, &[], expect.gz_size, &never, |_, _| {})?;
+    if expect.gz_size > 0 && got != expect.gz_size {
+        return Err(format!("incomplete (got {got} of {} bytes)", expect.gz_size));
+    }
+    if let Some(sha) = &expect.sha256 {
+        crate::checksum::verify(gz_part, sha)?;
+    }
+    let input = std::fs::File::open(gz_part).map_err(|e| e.to_string())?;
+    let decoder = flate2::read::GzDecoder::new(std::io::BufReader::new(input));
+    let mut limited = std::io::Read::take(decoder, MAX_UNPACKED + 1);
+    let mut out = std::fs::File::create(part).map_err(|e| e.to_string())?;
+    let written = std::io::copy(&mut limited, &mut out).map_err(|_| String::from("bad gzip"))?;
+    if written > MAX_UNPACKED {
+        return Err(String::from("unpacked size over limit"));
     }
     Ok(())
 }
 
 impl DataBackend {
+    /// Manifest promises for `file` (empty when no manifest seen).
+    pub(super) fn expectation(&self, file: &str) -> Expected {
+        Expected {
+            gz_size: self.manifest_sizes.get(file).copied().unwrap_or(0),
+            sha256: self.manifest_sums.get(file).cloned(),
+        }
+    }
+
     /// Download `files` sequentially on a worker thread: rows go
     /// busy up front (progress bars show), each file fills its
     /// bar as it starts/finishes, and one `refresh()` lands at
@@ -53,16 +100,16 @@ impl DataBackend {
             }
         }
         self.reset();
-        let jobs: Vec<(String, std::path::PathBuf)> = files
+        let jobs: Vec<(String, std::path::PathBuf, Expected)> = files
             .iter()
-            .map(|f| (f.clone(), super::super::data_file(f)))
+            .map(|f| (f.clone(), super::super::data_file(f), self.expectation(f)))
             .collect();
         let total = jobs.len();
         let handle = self.get_thread_handle();
         std::thread::spawn(move || {
             let mut failed = 0;
             let mut succeeded: Vec<String> = Vec::new();
-            for (file, dest) in &jobs {
+            for (file, dest, expect) in &jobs {
                 let started = file.clone();
                 handle.invoke_mut(move |backend: &mut DataBackend| {
                     backend.busy_files.insert(started.clone(), 50);
@@ -71,7 +118,7 @@ impl DataBackend {
                     }
                     backend.reset();
                 });
-                let result = fetch_and_save(file, dest);
+                let result = fetch_and_save(file, dest, expect);
                 if result.is_err() {
                     failed += 1;
                 } else {
@@ -85,7 +132,7 @@ impl DataBackend {
                     backend.reset();
                 });
             }
-            let names: Vec<String> = jobs.iter().map(|(f, _)| f.clone()).collect();
+            let names: Vec<String> = jobs.iter().map(|(f, _, _)| f.clone()).collect();
             handle.invoke_mut(move |backend: &mut DataBackend| {
                 backend.bulk_busy = false;
                 for file in &names {

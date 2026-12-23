@@ -6,6 +6,7 @@
 //! search tiering + shaping, persisted settings, artifact store,
 //! icon tinting.
 
+pub mod checksum;
 pub mod data_backend;
 pub mod dict_backend;
 pub mod icons;

@@ -8,3 +8,6 @@ pub mod settings;
 pub mod shape_backend;
 pub mod store;
 pub mod update;
+pub mod checksum;
+pub mod unpack;
+pub mod manifest;

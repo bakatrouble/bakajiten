@@ -9,17 +9,43 @@ use super::backend::UpdateBackend;
 use super::install;
 use crate::data_backend::fetch::fetch_to_file;
 
+/// What to fetch and where it lands.
+pub(crate) struct Job {
+    pub url: String,
+    pub sums_url: String,
+    pub asset_name: String,
+    pub part: PathBuf,
+    pub dest: PathBuf,
+    pub expected: u64,
+}
+
 /// Spawn the streaming download on a worker thread: progress
 /// marshals back per chunk; finish_download decides the outcome.
 pub(crate) fn spawn_download(
     handle: qtbridge::QThreadHandle<UpdateBackend>,
-    url: String,
-    part: PathBuf,
-    dest: PathBuf,
-    expected: u64,
+    job: Job,
     cancel: std::sync::Arc<AtomicBool>,
 ) {
+    let Job {
+        url,
+        sums_url,
+        asset_name,
+        part,
+        dest,
+        expected,
+    } = job;
     std::thread::spawn(move || {
+        // Fail closed before the big transfer: the release must
+        // publish a SHA256SUMS entry for the asset.
+        let digest = match published_digest(&sums_url, &asset_name) {
+            Ok(digest) => digest,
+            Err(e) => {
+                handle.invoke_mut(move |backend: &mut UpdateBackend| {
+                    backend.apply_download_outcome(DownloadOutcome::Failed("Update failed", e));
+                });
+                return;
+            }
+        };
         let started = std::time::Instant::now();
         // Throttle UI marshaling: per-chunk invokes flood the
         // event queue and starve input. Report at most every
@@ -55,11 +81,22 @@ pub(crate) fn spawn_download(
             &cancel,
             on_progress,
         );
-        let outcome = finish_download(result, &part, &dest, expected, &cancel);
+        let outcome = finish_download(result, &part, &dest, expected, &digest, &cancel);
         handle.invoke_mut(move |backend: &mut UpdateBackend| {
             backend.apply_download_outcome(outcome);
         });
     });
+}
+
+/// SHA-256 the release publishes for `asset` in its `SHA256SUMS`.
+fn published_digest(sums_url: &str, asset: &str) -> Result<String, String> {
+    if sums_url.is_empty() {
+        return Err(String::from("This release publishes no SHA256SUMS; refusing to install it."));
+    }
+    let text = crate::data_backend::fetch::fetch_text(sums_url)
+        .map_err(|e| format!("Cannot read SHA256SUMS: {e}"))?;
+    crate::checksum::digest_for(&text, asset)
+        .ok_or_else(|| format!("SHA256SUMS has no entry for {asset}"))
 }
 
 pub(crate) enum DownloadOutcome {
@@ -73,6 +110,7 @@ pub(crate) fn finish_download(
     part: &Path,
     dest: &Path,
     expected: u64,
+    digest: &str,
     cancel: &AtomicBool,
 ) -> DownloadOutcome {
     if cancel.load(Ordering::Relaxed) {
@@ -92,6 +130,10 @@ pub(crate) fn finish_download(
             "Download failed",
             format!("Incomplete download (got {received} of {expected} bytes)"),
         );
+    }
+    if let Err(e) = crate::checksum::verify(part, digest) {
+        let _ = std::fs::remove_file(part);
+        return DownloadOutcome::Failed("Update failed", e);
     }
     let _ = std::fs::remove_file(dest);
     if let Err(e) = std::fs::rename(part, dest) {

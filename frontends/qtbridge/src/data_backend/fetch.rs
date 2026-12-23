@@ -84,31 +84,53 @@ pub fn fetch_to_file(
     Ok(received)
 }
 
-/// Remote manifest -> per-file (version, raw gz bytes).
+/// One manifest entry: version stamp, compressed size, and the
+/// optional SHA-256 of the `.gz` transport file.
+pub struct RemoteFile {
+    pub version: String,
+    pub gz: u64,
+    pub sha256: Option<String>,
+}
+
+/// Remote manifest -> per-file entries.
 /// `None` on malformed JSON / missing `files` object.
-pub fn parse_manifest(
-    text: &str,
-) -> Option<std::collections::HashMap<String, (String, u64)>> {
-    let files = serde_json::from_str::<serde_json::Value>(text)
-        .ok()?
-        .get("files")?
-        .as_object()?
-        .clone();
+pub fn parse_manifest(text: &str) -> Option<std::collections::HashMap<String, RemoteFile>> {
+    let doc = serde_json::from_str::<serde_json::Value>(text).ok()?;
+    let files = doc.get("files")?.as_object()?;
     Some(
         files
             .iter()
-            .map(|(k, v)| {
+            .map(|(name, v)| {
+                let text = |key: &str| v.get(key).and_then(|x| x.as_str());
                 (
-                    k.clone(),
-                    (
-                        v.get("version")
-                            .and_then(|x| x.as_str())
-                            .unwrap_or_default()
-                            .to_string(),
-                        v.get("gz").and_then(|x| x.as_u64()).unwrap_or(0),
-                    ),
+                    name.clone(),
+                    RemoteFile {
+                        version: text("version").unwrap_or_default().to_string(),
+                        gz: v.get("gz").and_then(|x| x.as_u64()).unwrap_or(0),
+                        sha256: text("sha256")
+                            .filter(|h| h.len() == 64)
+                            .map(str::to_ascii_lowercase),
+                    },
                 )
             })
             .collect(),
     )
+}
+
+impl RemoteFile {
+    /// Remember what the manifest promises for `file` (size and
+    /// checksum feed the download verification).
+    pub fn record(
+        &self,
+        file: &str,
+        sizes: &mut std::collections::HashMap<String, u64>,
+        sums: &mut std::collections::HashMap<String, String>,
+    ) {
+        if self.gz > 0 {
+            sizes.insert(file.to_string(), self.gz);
+        }
+        if let Some(sha) = &self.sha256 {
+            sums.insert(file.to_string(), sha.clone());
+        }
+    }
 }

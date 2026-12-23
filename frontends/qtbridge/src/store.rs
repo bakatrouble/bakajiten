@@ -29,7 +29,15 @@ pub fn data_dir() -> PathBuf {
     {
         return PathBuf::from(dir);
     }
-    PathBuf::from("data")
+    // Debug builds keep the repo-relative `./data` (dev + tests);
+    // release builds use the per-user data dir so a launcher's
+    // working directory never decides where data lives.
+    if cfg!(debug_assertions) {
+        return PathBuf::from("data");
+    }
+    dirs::data_dir()
+        .map(|dir| dir.join("bakajiten"))
+        .unwrap_or_else(|| PathBuf::from("data"))
 }
 
 pub fn data_file(name: &str) -> PathBuf {

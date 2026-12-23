@@ -13,7 +13,7 @@
 
 use crate::store::{OPTIONAL_FILES, REQUIRED_FILES, data_dir, data_file, display_name};
 
-pub(crate) mod fetch;
+pub mod fetch;
 mod row;
 mod status;
 
@@ -47,6 +47,7 @@ pub mod backend {
         update_total: u64,
         update_total_known: bool,
         manifest_sizes: std::collections::HashMap<String, u64>,
+        manifest_sums: std::collections::HashMap<String, String>,
         remote_versions: std::collections::HashMap<String, String>,
         store_reload_attempted: bool,
         dirty_dicts: Vec<String>,
@@ -249,13 +250,12 @@ pub mod backend {
             }
             let mut stale = 0;
             for row in &mut self.rows {
-                let Some((want, gz)) = remote.get(&row.file) else {
+                let Some(entry) = remote.get(&row.file) else {
                     continue;
                 };
-                if *gz > 0 {
-                    self.manifest_sizes.insert(row.file.clone(), *gz);
-                    row.size = *gz;
-                }
+                let want = &entry.version;
+                entry.record(&row.file, &mut self.manifest_sizes, &mut self.manifest_sums);
+                row.size = if entry.gz > 0 { entry.gz } else { row.size };
                 if !want.is_empty() {
                     self.remote_versions.insert(row.file.clone(), want.clone());
                 }
@@ -342,10 +342,10 @@ pub mod backend {
             }
             self.row_progress(index, 50, 100);
             self.reset();
-            let dest = super::data_file(&file);
+            let (dest, expect) = (super::data_file(&file), self.expectation(&file));
             let handle = self.get_thread_handle();
             std::thread::spawn(move || {
-                let result = downloads::fetch_and_save(&file, &dest);
+                let result = downloads::fetch_and_save(&file, &dest, &expect);
                 handle.invoke_mut(move |backend: &mut DataBackend| {
                     backend.busy_files.remove(&file);
                     if result.is_ok() { backend.dirty_dicts.push(file.clone()); }
