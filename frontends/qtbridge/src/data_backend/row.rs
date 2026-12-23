@@ -15,6 +15,7 @@ pub struct DataRow {
     pub optional: bool,
     pub action: String,
     pub busy: bool,
+    pub download_size: String,
 }
 
 /// Recognizer model-pack root (`<data>/mlkit-ink`, same as the

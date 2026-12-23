@@ -26,7 +26,7 @@ pub mod backend {
     use qtbridge::QmlObject;
     use qtbridge::{QListModel, QListModelBase};
 
-    use super::fetch::{fetch_bytes, fetch_text};
+    use super::fetch::{fetch_bytes, fetch_text, parse_manifest};
     use super::row::{DataRow, RELEASE_BASE, model_root};
 
     mod handwriting;
@@ -91,18 +91,33 @@ pub mod backend {
         fn row_progress(&mut self, index: i32, done: u64, total: u64);
 
         /// Rebuild rows (dialog open / after download/remove).
+        /// Manifest download sizes learned by `apply_remote` carry
+        /// over, so sized Download/Update actions survive rebuilds.
         #[qslot]
         fn refresh(&mut self) {
+            let sizes: std::collections::HashMap<String, String> = self
+                .rows
+                .iter()
+                .map(|r| (r.file.clone(), r.download_size.clone()))
+                .collect();
             let mut rows = Vec::new();
             for file in super::REQUIRED_FILES
                 .iter()
                 .chain(super::OPTIONAL_FILES.iter())
             {
                 let (status, present) = status_for(file);
+                let size = sizes.get(*file).cloned().unwrap_or_default();
+                let sized = |verb: &str| {
+                    if size.is_empty() {
+                        verb.to_string()
+                    } else {
+                        format!("{verb} ({size})")
+                    }
+                };
                 let action = if !present {
-                    String::from("Download")
+                    sized("Download")
                 } else if status.contains("update") {
-                    String::from("Update")
+                    sized("Update")
                 } else {
                     String::from("Up to date")
                 };
@@ -115,6 +130,7 @@ pub mod backend {
                     optional: super::OPTIONAL_FILES.contains(file),
                     action,
                     busy: false,
+                    download_size: size,
                 });
                 if *file == "kanji.bin" {
                     rows.push(self.handwriting_row());
@@ -162,44 +178,34 @@ pub mod backend {
                     return;
                 }
             };
-            let files = serde_json::from_str::<serde_json::Value>(&text)
-                .ok()
-                .and_then(|v| v.get("files").cloned());
-            let Some(files) = files else {
+            let Some(remote) = parse_manifest(&text) else {
                 self.set_info_text(String::from("Check failed: bad manifest"));
                 return;
             };
-            let remote: std::collections::HashMap<String, String> = files
-                .as_object()
-                .map(|map| {
-                    map.iter()
-                        .map(|(k, v)| {
-                            (
-                                k.clone(),
-                                v.get("version")
-                                    .and_then(|x| x.as_str())
-                                    .unwrap_or_default()
-                                    .to_string(),
-                            )
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
             if remote.is_empty() {
                 self.set_info_text(String::from("Check failed: bad manifest"));
                 return;
             }
             let mut stale = 0;
             for row in &mut self.rows {
-                let Some(want) = remote.get(&row.file) else {
+                let Some((want, size)) = remote.get(&row.file) else {
                     continue;
                 };
+                if !size.is_empty() {
+                    row.download_size.clone_from(size);
+                }
                 if row.present && !row.status.contains(want) {
                     row.status = format!("{} · update {} available", row.status, want);
                     if !row.busy {
-                        row.action = String::from("Update");
+                        row.action = if size.is_empty() {
+                            String::from("Update")
+                        } else {
+                            format!("Update ({size})")
+                        };
                     }
                     stale += 1;
+                } else if !row.present && !row.busy && !size.is_empty() {
+                    row.action = format!("Download ({size})");
                 }
             }
             self.reset();
@@ -227,7 +233,7 @@ pub mod backend {
             let stale: Vec<String> = self
                 .rows
                 .iter()
-                .filter(|row| row.present && !row.busy && row.action == "Update")
+                .filter(|row| row.present && !row.busy && row.action.starts_with("Update"))
                 .map(|row| row.file.clone())
                 .collect();
             if stale.is_empty() {

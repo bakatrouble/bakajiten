@@ -14,6 +14,11 @@ impl DataBackend {
     pub(super) fn handwriting_row(&self) -> DataRow {
         let root = model_root();
         let present = crate::model_fetch::is_cached(crate::model_fetch::HANDWRITING_TAG, &root);
+        let download_size = if present {
+            String::new()
+        } else {
+            format_mb(crate::model_fetch::JA_SPECS.iter().map(|s| s.zip_size).sum())
+        };
         let (status, action) = if self.handwriting_busy {
             (
                 String::from("Downloading handwriting model…"),
@@ -25,15 +30,9 @@ impl DataBackend {
                 String::from("Up to date"),
             )
         } else {
-            let size = format_mb(
-                crate::model_fetch::JA_SPECS
-                    .iter()
-                    .map(|s| s.zip_size)
-                    .sum(),
-            );
             (
-                format!("Not downloaded\nJapanese model · {size} download"),
-                format!("Download ({size})"),
+                String::from("Not downloaded"),
+                format!("Download ({download_size})"),
             )
         };
         DataRow {
@@ -45,6 +44,7 @@ impl DataBackend {
             optional: false,
             action,
             busy: self.handwriting_busy,
+            download_size,
         }
     }
 
