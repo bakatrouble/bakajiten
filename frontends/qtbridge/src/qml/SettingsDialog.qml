@@ -1,8 +1,7 @@
 // Settings dialog: modal Shadcn dialog, categories on the left,
 // stacked pages on the right, OK/Apply/Cancel in the footer.
 // Reports-only: Apply stays disabled until something differs;
-// persists on OK and Apply alike; restart notice tracks the
-// scale alone.
+// persists on OK and Apply alike.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -48,8 +47,7 @@ Sh.Dialog {
     }
 
     function applySettings() {
-        if (backend.save())
-            restartNotice.visible = true
+        backend.save()
         acceptedSettings()
     }
 
@@ -151,22 +149,6 @@ Sh.Dialog {
                         }
                         Label { text: scaleSlider.value + "%"; font: root.bodyFont; color: Sh.Theme.foreground }
                     }
-                    Label {
-                        Layout.fillWidth: true
-                        text: "Changing the scale restarts the application."
-                        font: root.bodyFont
-                        color: Sh.Theme.mutedForeground
-                        wrapMode: Text.Wrap
-                    }
-                    Label {
-                        id: restartNotice
-                        visible: false
-                        Layout.fillWidth: true
-                        text: "Restart to apply the new scale."
-                        font: root.bodyFont
-                        color: Sh.Theme.mutedForeground
-                        wrapMode: Text.Wrap
-                    }
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.topMargin: Sh.Theme.space2
@@ -174,8 +156,7 @@ Sh.Dialog {
                         height: 1
                         color: Sh.Theme.border
                     }
-                    // Section: theme (light/dark/system, applied live;
-                    // no restart needed unlike scale).
+                    // Section: theme (light/dark/system, applied live).
                     Label {
                         text: "Theme"
                         font: root.largeBodyBoldFont
