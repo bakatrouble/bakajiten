@@ -177,6 +177,7 @@ Item {
     // Table surface: dialog popover tone.
     Rectangle {
         anchors.fill: parent
+        radius: Sh.Theme.radiusLg
         color: Sh.Theme.popover
     }
 
@@ -203,6 +204,8 @@ Item {
             implicitHeight: headerLabel.implicitHeight + 10
             Rectangle {
                 anchors.fill: parent
+                topLeftRadius: column === 0 ? Sh.Theme.radiusLg : 0
+                topRightRadius: column === 2 ? Sh.Theme.radiusLg : 0
                 color: Sh.Theme.secondary
             }
             Label {
