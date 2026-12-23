@@ -75,7 +75,7 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
 - `AccordionItem.qml`: expanded body bottom padding is
   `space2` only (upstream adds `space4` too — collapsed so
   strips sit tighter in the kanji dialog); header height
-  34 -> 28 for the same tighter title-to-strip gap.
+  34 -> 32 for a tighter title-to-strip gap.
 - `HoverCard.qml`: added `openCard()`/`closeCard()` for
   externally positioned triggers (the kanji hover controller
   places the anchor under a stationary pointer, which its
