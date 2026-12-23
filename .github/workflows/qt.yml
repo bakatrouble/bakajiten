@@ -362,6 +362,11 @@ jobs:
           aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 \
             -O "${RUNNER_TEMP}/qt"
 
+      - name: System deps (Linux).
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libegl1-mesa-dev
+
       - name: Resolve data fingerprint.
         id: data
         env:
