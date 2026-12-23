@@ -56,8 +56,10 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
   enclosing ApplicationWindow by default). The Popup-era API is
   kept (`modal` maps to WindowModal; `popupType`/`closePolicy`
   accepted and ignored; `open()` shows), there is no modal
-  scrim, and centering happens on show/resize (callers must not
-  use `anchors.centerIn`). Added a `surfaceColor` override
+  scrim, and the dialog never sets its own position (callers
+  must not use `anchors.centerIn`; the compositor places
+  transients — Wayland ignores client x/y). Added a
+  `surfaceColor` override
   (default popover; the kanji dialog paints the background).
   Added a per-dialog `cornerRadius` override
   (-1 = `Theme.radiusXl`); bakajiten dialogs set it to 0 for

@@ -80,13 +80,8 @@ Sh.Dialog {
         dialogLists.partOfModel.refresh()
         if (kanji.character !== "")
             words.load(kanji.character, 50, dict ? dict.scopeIndex : 0)
-        // Centered on open (was anchors.centerIn); explicit
-        // position lets strip bumps extend downward only. The
-        // Dialog also re-centers on show/resize via transientParent.
-        if (transientParent) {
-            root.x = transientParent.x + Math.round((transientParent.width - width) / 2)
-            root.y = transientParent.y + Math.round((transientParent.height - height) / 2)
-        }
+        // No manual centering: the compositor positions the
+        // transient window (Wayland ignores client x/y).
         visible = true
     }
 

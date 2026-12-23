@@ -21,10 +21,11 @@ import QtQuick.Controls as QQC
     instead (real \c minimumWidth/\c minimumHeight, WM-enforced) while
     keeping the Popup-era API the app uses: \l modal maps to
     \c Qt.WindowModal, \l popupType and \l closePolicy are accepted and
-    ignored, and the dialog centers on its \l transientParent (the
-    enclosing ApplicationWindow by default) whenever it shows or
-    the UI scale changes, replacing the old \c anchors.centerIn.
-    There is no modal
+    ignored, and the dialog never sets its own position (the
+    compositor places transients relative to \l transientParent,
+    the enclosing ApplicationWindow by default; Wayland ignores
+    client x/y), replacing the old \c anchors.centerIn. There is
+    no modal
     scrim: WindowModal blocks input without dimming.
 
     \qml
@@ -112,29 +113,11 @@ Window {
         visible = true
     }
 
-    function centerOnParent() {
-        if (transientParent) {
-            x = transientParent.x + Math.round((transientParent.width - width) / 2)
-            y = transientParent.y + Math.round((transientParent.height - height) / 2)
-        }
-    }
-
-    // Replaces the old anchors.centerIn: center on show and when
-    // the UI scale changes (which resizes the dialog via its width/
-    // height bindings), but deliberately not on WM resize drags —
-    // repositioning on every resize tick fights the drag and makes
-    // resizing feel laggy.
-    onVisibleChanged: {
-        if (visible)
-            centerOnParent()
-    }
-    Connections {
-        target: Theme
-        function onUiScaleChanged() {
-            if (control.visible)
-                control.centerOnParent()
-        }
-    }
+    // No manual positioning: Wayland compositors place transient
+    // windows relative to their transientParent and ignore client
+    // x/y, so centering is the compositor's job (and on X11 the WM
+    // placement does the same). The old anchors.centerIn behavior
+    // is gone with the Popup base.
 
     // Content surface: popover base + ring-1 ring-foreground/10 + rounded-xl.
     // bakajiten patches: the fill is surfaceColor, there is no shadow
