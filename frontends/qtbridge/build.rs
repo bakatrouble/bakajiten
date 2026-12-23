@@ -110,12 +110,18 @@ fn link_static_qt() {
     let text = std::fs::read_to_string(&file)
         .unwrap_or_else(|e| panic!("bakajiten-qt: read {file}: {e}"));
     // A group lets the plugin archives and Qt libs resolve each
-    // other regardless of order.
-    println!("cargo::rustc-link-arg=-Wl,--start-group");
+    // other regardless of order (GNU ld only; ld64 resolves
+    // archives itself).
+    let group = std::env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os != "macos");
+    if group {
+        println!("cargo::rustc-link-arg=-Wl,--start-group");
+    }
     for arg in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
         println!("cargo::rustc-link-arg={arg}");
     }
-    println!("cargo::rustc-link-arg=-Wl,--end-group");
+    if group {
+        println!("cargo::rustc-link-arg=-Wl,--end-group");
+    }
 }
 
 include!("build_qmltypes.rs");

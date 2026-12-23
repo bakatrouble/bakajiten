@@ -1,0 +1,57 @@
+name: Static Qt images
+
+# Builds the static-Qt builder images (Linux, Windows cross) and
+# publishes them to ghcr.io as bakatrouble/bakajiten-static-qt
+# (tags linux-<qt> and win64-<qt>); qt.yml pulls them instead of
+# rebuilding Qt (about an hour each). Layer caches persist across
+# runs through the GHA cache backend.
+on:
+  push:
+    branches: ['master']
+    paths:
+      - 'frontends/qtbridge/packaging/static-qt/Dockerfile'
+      - 'frontends/qtbridge/packaging/static-qt-win/**'
+      - '.github/workflows/static-qt-images.yml'
+  workflow_dispatch:
+
+env:
+  IMAGE: ghcr.io/bakatrouble/bakajiten-static-qt
+
+jobs:
+  publish:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            context: frontends/qtbridge/packaging/static-qt
+            tag: linux-6.12.1
+          - name: win64
+            context: frontends/qtbridge/packaging/static-qt-win
+            tag: win64-6.10.3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Docker Buildx.
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Login ghcr.
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build + push.
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ${{ matrix.context }}
+          tags: ${{ env.IMAGE }}:${{ matrix.tag }}
+          push: true
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}

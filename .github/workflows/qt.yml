@@ -1,12 +1,14 @@
 # Qt desktop app (frontends/qtbridge). Runs only for `qt-v*` tags
-# cut from master: build + test the app on every desktop OS, then
-# publish the per-platform archives plus SHA256SUMS (the in-app
-# updater refuses assets that have no checksum entry).
+# cut from master: test the app once (shared Qt, Linux), build the
+# static single-binary releases per OS, then publish the archives
+# plus SHA256SUMS (the in-app updater refuses assets that have no
+# checksum entry).
 #
-# Test data comes from the separate data repository's releases
-# (this tree never packs data in CI). Archives carry only the
-# application binary (plus the Qt runtime where the platform
-# deploy tool is wired in below); data is never bundled.
+# Static Qt comes from the builder images published by
+# static-qt-images.yml (Linux, Windows cross-build) or, on macOS,
+# from a prefix built on the runner and cached. Test data comes
+# from the separate data repository's releases (this tree never
+# packs data in CI); archives carry only the binary.
 name: Qt CI
 
 on:
@@ -41,28 +43,14 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/master \
             || { echo "$GITHUB_REF_NAME is not on master"; exit 1; }
 
-  build:
-    name: qtbridge (${{ matrix.os }})
+  test:
+    name: tests (shared Qt)
     needs: guard
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows
-            runner: windows-2022
-            qt-host: windows
-            qt-arch: win64_msvc2022_64
-            qt-dir: msvc2022_64
-            artifact: win64
-            asset: bakajiten-win-x86_64.zip
-          - os: macos-arm64
-            runner: macos-26
-            qt-host: mac
-            qt-arch: clang_64
-            qt-dir: macos
-            artifact: macos-arm64
-            asset: bakajiten-macos-aarch64.zip
+    runs-on: ubuntu-24.04
+    env:
+      QT_HOST: linux
+      QT_ARCH: linux_gcc_64
+      QT_DIR: gcc_64
     defaults:
       run:
         shell: bash
@@ -83,30 +71,29 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          key: qtbridge-${{ matrix.os }}
+          key: qtbridge-test
 
       - name: Qt cache.
         id: cache-qt
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/qt
-          key: qt-${{ env.QT_VERSION }}-${{ matrix.os }}-${{ matrix.qt-dir }}
+          key: qt-${{ env.QT_VERSION }}-linux-gcc_64
 
       - name: Qt via aqt.
         if: steps.cache-qt.outputs.cache-hit != 'true'
         run: |
           python3 -m pip install --break-system-packages aqtinstall==3.3.0 \
             || python3 -m pip install aqtinstall==3.3.0
-          aqt install-qt ${{ matrix.qt-host }} desktop "$QT_VERSION" ${{ matrix.qt-arch }} \
+          aqt install-qt "$QT_HOST" desktop "$QT_VERSION" "$QT_ARCH" \
             -O "${RUNNER_TEMP}/qt"
 
       - name: Qt env.
         run: |
-          QT_ROOT="${RUNNER_TEMP}/qt/${QT_VERSION}/${{ matrix.qt-dir }}"
-          EXT=""; if [ "${{ matrix.os }}" = windows ]; then EXT=".exe"; fi
+          QT_ROOT="${RUNNER_TEMP}/qt/${QT_VERSION}/${QT_DIR}"
           {
             echo "QT_ROOT=${QT_ROOT}"
-            echo "QMAKE=${QT_ROOT}/bin/qmake${EXT}"
+            echo "QMAKE=${QT_ROOT}/bin/qmake"
             echo "LD_LIBRARY_PATH=${QT_ROOT}/lib"
             echo "DYLD_FRAMEWORK_PATH=${QT_ROOT}/lib"
           } >> "$GITHUB_ENV"
@@ -148,38 +135,15 @@ jobs:
           QT_FORCE_STDERR_LOGGING: 1
         run: cargo test -p bakajiten-qtbridge
 
-      - name: Release build.
-        env:
-          BAKAJITEN_UPDATE_ARTIFACT: ${{ matrix.artifact }}
-        run: cargo build --release -p bakajiten-qtbridge
-
-      - name: Package.
-        run: |
-          mkdir dist
-          EXT=""; if [ "${{ matrix.os }}" = windows ]; then EXT=".exe"; fi
-          cp "target/release/bakajiten-qtbridge${EXT}" dist/
-          if [ "${{ matrix.os }}" = windows ]; then
-            # Bring the Qt runtime + QML plugins next to the exe.
-            windeployqt --release --qmldir frontends/qtbridge/src/qml "dist/bakajiten-qtbridge.exe"
-          fi
-          case "${{ matrix.asset }}" in
-            *.tar.gz) tar -C dist -czf "${{ matrix.asset }}" . ;;
-            *.zip) (cd dist && 7z a -tzip "../${{ matrix.asset }}" . >/dev/null) ;;
-          esac
-          ls -l "${{ matrix.asset }}"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: dist-${{ matrix.os }}
-          path: ${{ matrix.asset }}
-          retention-days: 7
-
   linux:
     name: qtbridge (linux, static Qt)
     needs: guard
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
     env:
-      IMAGE: bakajiten-static-qt:6.12.1
+      IMAGE: ghcr.io/bakatrouble/bakajiten-static-qt:linux-6.12.1
       PKG: frontends/qtbridge/packaging/static-qt
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -190,23 +154,12 @@ jobs:
           sed -i.bak "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/qtbridge/Cargo.toml
           rm -f frontends/qtbridge/Cargo.toml.bak
 
-      # Building Qt takes about an hour: keep the image as a cache
-      # keyed on the recipe.
-      - name: Static Qt image cache.
-        id: cache-image
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ${{ runner.temp }}/static-qt.tar
-          key: static-qt-${{ hashFiles('frontends/qtbridge/packaging/static-qt/Dockerfile') }}
-
-      - name: Load or build the image.
+      # Qt itself is baked into the image (static-qt-images.yml).
+      - name: Pull the static Qt image.
         run: |
-          if [ -f "$RUNNER_TEMP/static-qt.tar" ]; then
-            docker load -i "$RUNNER_TEMP/static-qt.tar"
-          else
-            docker build -t "$IMAGE" "$PKG"
-            docker save -o "$RUNNER_TEMP/static-qt.tar" "$IMAGE"
-          fi
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker pull "$IMAGE"
+          docker logout ghcr.io
 
       - name: Release build.
         run: |
@@ -242,9 +195,75 @@ jobs:
           path: bakajiten-linux-x86_64.tar.gz
           retention-days: 7
 
+  macos:
+    name: qtbridge (macOS arm64, static Qt)
+    needs: guard
+    runs-on: macos-26
+    env:
+      PKG: frontends/qtbridge/packaging/static-qt
+      QT_PREFIX: ${{ github.workspace }}/../qt6-static
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Stamp version from tag.
+        run: |
+          VER="${GITHUB_REF_NAME#qt-v}"
+          sed -i.bak "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/qtbridge/Cargo.toml
+          rm -f frontends/qtbridge/Cargo.toml.bak
+
+      - name: Rust toolchain.
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Build tools.
+        run: brew install cmake ninja
+
+      # Static Qt takes about an hour: cache the install prefix,
+      # keyed on the recipe.
+      - name: Static Qt cache.
+        id: cache-qt
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.QT_PREFIX }}
+          key: static-qt-mac-${{ hashFiles('frontends/qtbridge/packaging/static-qt-mac/build-qt.sh') }}
+
+      - name: Build static Qt.
+        if: steps.cache-qt.outputs.cache-hit != 'true'
+        run: frontends/qtbridge/packaging/static-qt-mac/build-qt.sh "$QT_PREFIX"
+
+      - name: Release build.
+        env:
+          QT_STATIC_PREFIX: ${{ env.QT_PREFIX }}
+          QMAKE: ${{ env.QT_PREFIX }}/bin/qmake
+          BAKAJITEN_UPDATE_ARTIFACT: macos-arm64
+          BAKAJITEN_STATIC_LINK_ARGS: ${{ github.workspace }}/target/static/link-args.txt
+          CARGO_PROFILE_RELEASE_LTO: 'true'
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+          CARGO_PROFILE_RELEASE_STRIP: symbols
+        run: |
+          mkdir -p target/static
+          "$PKG/gen-link-args.sh" target/static/link-args.txt "$RUNNER_TEMP/stub"
+          cargo build --release -p bakajiten-qtbridge
+
+      - name: Check no Qt is linked dynamically.
+        run: |
+          otool -L target/release/bakajiten-qtbridge
+          ! otool -L target/release/bakajiten-qtbridge | grep -i 'Qt'
+
+      - name: Package.
+        run: |
+          mkdir dist
+          cp target/release/bakajiten-qtbridge dist/
+          (cd dist && zip -q -9 "../bakajiten-macos-aarch64.zip" bakajiten-qtbridge)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dist-macos
+          path: bakajiten-macos-aarch64.zip
+          retention-days: 7
+
   publish:
     name: Publish release
-    needs: [build, linux]
+    needs: [test, linux, macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
