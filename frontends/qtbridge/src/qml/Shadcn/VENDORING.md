@@ -72,9 +72,10 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
 - `MenuItem.qml` / `MenuCheckboxItem.qml` / `MenuRadioItem.qml`
   / `Select.qml` / `Combobox.qml`: popover item highlight is
   the ghost foreground-alpha wash instead of `accent`.
-- `HoverCard.qml`: unmodified (kanji hover card uses a native
-  `Qt.ToolTip` window instead — in-window popups clip at the
-  window edge).
+- `HoverCard.qml`: added `openCard()`/`closeCard()` for
+  externally positioned triggers (the kanji hover controller
+  places the anchor under a stationary pointer, which its
+  HoverHandler alone never reacts to).
 
 ## Gate exemption
 
