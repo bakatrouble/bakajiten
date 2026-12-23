@@ -5,7 +5,7 @@
 # checksum entry).
 #
 # Static Qt comes from the builder images published by
-# static-qt-images.yml (Linux, Windows cross-build) or, on macOS,
+# the published builder images (Linux, Windows cross-build) or, on macOS,
 # from a prefix built on the runner and cached. Test data comes
 # from the separate data repository's releases (this tree never
 # packs data in CI); archives carry only the binary.
@@ -154,7 +154,7 @@ jobs:
           sed -i.bak "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/qtbridge/Cargo.toml
           rm -f frontends/qtbridge/Cargo.toml.bak
 
-      # Qt itself is baked into the image (static-qt-images.yml).
+      # Qt itself is baked into the published image.
       - name: Pull the static Qt image.
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
@@ -213,7 +213,7 @@ jobs:
           sed -i.bak "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/qtbridge/Cargo.toml
           rm -f frontends/qtbridge/Cargo.toml.bak
 
-      # Qt itself is baked into the image (static-qt-images.yml).
+      # Qt itself is baked into the published image.
       - name: Pull the static Qt image.
         run: docker pull "$IMAGE"
 

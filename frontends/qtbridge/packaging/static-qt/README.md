@@ -26,7 +26,7 @@ when the app imports another QML module or platform plugin.
 - `../static-qt-mac/build-qt.sh`: builds the static Qt on a macOS
   runner (cached by CI); `gen-link-args.sh` then runs with
   `QT_STATIC_PREFIX` pointing at it.
-- The Linux and Windows images are published by
-  `.github/workflows/static-qt-images.yml` to
-  `ghcr.io/bakatrouble/bakajiten-static-qt` (tags `linux-6.12.1`,
-  `win64-6.10.3`); `qt.yml` pulls them.
+- The Linux and Windows images are built locally and pushed by
+  hand to `ghcr.io/bakatrouble/bakajiten-static-qt` (tags
+  `linux-6.12.1`, `win64-6.10.3`); `qt.yml` pulls them. Rebuild and
+  re-push after changing a Dockerfile.
