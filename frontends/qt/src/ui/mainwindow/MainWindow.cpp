@@ -100,13 +100,15 @@ MainWindow::MainWindow(QWidget *parent)
             tr("<br><br>Japanese font fallback (Windows): <a "
                "href=\"https://github.com/google/fonts\">Noto Sans JP</a> (SIL Open Font "
                "License 1.1, bundled).") +
-            tr("<br><br>Inspiration: handwriting recognition, deinflection, relevance ranking — "
+            tr("<br><br>Inspiration: deinflection, relevance ranking — "
                "and the interface itself — follow <a "
                "href=\"https://github.com/z1dev/zkanji\">zkanji</a> by Sólyom Zoltán (see the "
                "<a "
                "href=\"https://zkanji.wordpress.com/2011/01/09/"
                "zkanji-under-the-hood-handwriting-recognition/\">under-the-hood "
-               "writeup</a>)."));
+               "writeup</a>). Handwriting recognition is a clean-room "
+               "reimplementation of Google's ML Kit Digital Ink Recognition, "
+               "derived by reverse engineering its shipped models."));
         for (auto *label : box.findChildren<QLabel *>()) {
             label->setOpenExternalLinks(true);
         }
