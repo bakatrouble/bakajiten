@@ -108,19 +108,11 @@ ApplicationWindow {
     // startup and hourly, only when the opt-out is off and this
     // build has an artifact kind. The startup timer is armed in
     // onCompleted, after settings reload.
-    Timer {
-        id: updateStartupTimer
-        interval: 30000
-        onTriggered: {
-            if (settingsBackend.checkUpdates)
-                updateBackend.check(false)
+    Connections {
+        target: uiState
+        function onUpdate_check_due() {
+            updateBackend.check(false)
         }
-    }
-    Timer {
-        interval: 3600000
-        repeat: true
-        running: updateBackend.artifact_enabled() && settingsBackend.checkUpdates
-        onTriggered: updateBackend.check(false)
     }
 
     menuBar: AppMenuBar {
@@ -215,6 +207,7 @@ ApplicationWindow {
         onAcceptedSettings: {
             Sh.Theme.uiScale = settingsBackend.appliedScale
             root.applyThemeMode(settingsBackend.theme)
+            uiState.set_update_checks(updateBackend.artifact_enabled() && settingsBackend.checkUpdates)
             dictView.refreshReadings()
         }
     }
@@ -384,8 +377,7 @@ ApplicationWindow {
         Sh.Theme.overlayBlur = 0
         settingsBackend.reload()
         fontBackend.refresh()
-        if (updateBackend.artifact_enabled() && settingsBackend.checkUpdates)
-            updateStartupTimer.start()
+        uiState.set_update_checks(updateBackend.artifact_enabled() && settingsBackend.checkUpdates)
         Sh.Theme.uiScale = settingsBackend.appliedScale > 0 ? settingsBackend.appliedScale : 1.0
         dictBackend.submit_search("")
         let w = paletteProbe.palette.window

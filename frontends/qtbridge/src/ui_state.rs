@@ -37,6 +37,8 @@ pub mod backend {
         track: WindowTrack,
         live: LiveSearch,
         raw: String,
+        update_checks: bool,
+        scheduler: bool,
         current_row: i32,
     }
 
@@ -111,6 +113,30 @@ pub mod backend {
                 });
             });
         }
+        /// Enable or disable the background update checks (the first
+        /// call starts the scheduler: 30 s after start, then hourly).
+        #[qslot]
+        fn set_update_checks(&mut self, enabled: bool) {
+            self.update_checks = enabled;
+            if std::mem::replace(&mut self.scheduler, true) {
+                return;
+            }
+            let handle = self.get_thread_handle();
+            std::thread::spawn(move || {
+                let mut wait = 30;
+                loop {
+                    std::thread::sleep(std::time::Duration::from_secs(wait));
+                    wait = 3600;
+                    handle.invoke_mut(|ui: &mut UiState| {
+                        if ui.update_checks {
+                            ui.update_check_due();
+                        }
+                    });
+                }
+            });
+        }
+        #[qsignal]
+        fn update_check_due(&mut self);
         /// Programmatic buffer sync (clear, picks, links): no debounce.
         #[qslot]
         fn search_set(&mut self, text: String) {
