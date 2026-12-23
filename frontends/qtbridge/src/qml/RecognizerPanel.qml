@@ -270,7 +270,7 @@ Item {
                 color: Sh.Theme.border
             }
 
-            RecognizerStrip {
+            CandidateStrip {
                 id: candidatesList
                 Layout.fillWidth: true
                 Layout.preferredHeight: 44

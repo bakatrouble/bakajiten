@@ -1,5 +1,6 @@
-// Shared horizontal candidate strip (kanji dialog strips):
-// square cells, click-to-accept. Used by the kanji dialog.
+// Shared horizontal candidate strip: click-to-accept,
+// content-width cells. Used by the kanji dialog strips and
+// the recognizer panel.
 import QtQuick
 import QtQuick.Controls
 import Shadcn as Sh
@@ -13,7 +14,6 @@ ListView {
     // toolbar rhythm); indexAt still resolves (gaps hit no cell).
     spacing: 2
 
-    property int cellSize: 44
     signal accepted(string text)
     // Press starts selection/drag: the hover card must not trail.
     signal pressed
@@ -70,14 +70,20 @@ ListView {
 
     onContentXChanged: contentMoved()
 
-    // Vertical wheel scrolls horizontally, directly (works
-    // for high-resolution wheels too, unlike per-event flick
-    // velocity which is imperceptible for small deltas).
+    // Vertical wheel scrolls horizontally via Flickable.flick:
+    // absolute target velocity from the delta, relative to the
+    // current velocity (Qt Forum pattern) — repeated hi-res
+    // events accumulate into sustained motion instead of
+    // restarting a tiny flick per event.
     function scrollByWheel(dy) {
         if (dy === 0)
             return false
-        let maxX = Math.max(0, contentWidth - width)
-        contentX = Math.max(0, Math.min(maxX, contentX - dy * 0.5))
+        let target = dy * 5
+        if (horizontalOvershoot !== 0.0 || (target > 0 && horizontalVelocity <= 0) || (target < 0 && horizontalVelocity >= 0)) {
+            flick(target - horizontalVelocity, 0)
+        } else {
+            cancelFlick()
+        }
         return true
     }
 
@@ -98,7 +104,7 @@ ListView {
         required property var model
         required property var modelData
         required property int index
-        width: root.cellSize
+        width: Math.max(22, chipLabel.implicitWidth + 24)
         height: root.height
         property string cellText: {
             if (model !== undefined && model !== null && model.text !== undefined)
@@ -115,6 +121,7 @@ ListView {
             color: chipMouse.pressed ? Sh.Theme.primary : chipMouse.containsMouse ? Sh.Theme.alpha(Sh.Theme.foreground, 0.16) : Sh.Theme.secondary
         }
         Label {
+            id: chipLabel
             anchors.centerIn: parent
             text: cellText
             font: Qt.font({
