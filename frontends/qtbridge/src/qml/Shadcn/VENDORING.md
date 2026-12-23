@@ -63,7 +63,9 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
   darker-secondary, so hover reads on any surface.
 - `NativeSelect.qml`: option hover uses a foreground alpha
   wash, selected row uses orange `primary` (upstream `accent`
-  collides with the brightened popover, same as menu items).
+  collides with the brightened popover, same as menu items);
+  selected row also gets Select's trailing check icon
+  (upstream delegate has none).
 - `MenuItem.qml` / `MenuCheckboxItem.qml` / `MenuRadioItem.qml`
   / `Select.qml` / `Combobox.qml`: popover item highlight is
   the ghost foreground-alpha wash instead of `accent`.

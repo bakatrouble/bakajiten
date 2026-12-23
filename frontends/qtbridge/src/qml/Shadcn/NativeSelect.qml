@@ -172,6 +172,17 @@ C.ComboBox {
                 elide: Text.ElideRight
                 verticalAlignment: Text.AlignVCenter
             }
+            // bakajiten patch: trailing check on the selected
+            // item, mirroring Select (upstream delegate has none).
+            Icon {
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.space2
+                anchors.verticalCenter: parent.verticalCenter
+                name: "check"
+                size: 14
+                color: Theme.primaryForeground
+                visible: item._isItem && item._selected
+            }
         }
 
         // Plain highlight: hover / current row fills the whole row (no per-item check mark).
