@@ -312,9 +312,43 @@ jobs:
           path: bakajiten-macos-aarch64.zip
           retention-days: 7
 
+  arch:
+    name: qtbridge (arch package)
+    needs: guard
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    permissions:
+      contents: read
+    steps:
+      - name: Install build dependencies.
+        run: |
+          pacman -Syu --noconfirm --needed git rust qt6-base qt6-declarative qt6-shadertools qt6-svg hicolor-icon-theme
+          useradd -m builder
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Stamp version from tag.
+        run: |
+          VER="${GITHUB_REF_NAME#qt-v}"
+          sed -i "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/qtbridge/Cargo.toml
+          echo "VER=$VER" >> "$GITHUB_ENV"
+
+      - name: makepkg.
+        run: |
+          chown -R builder .
+          su builder -c "BAKAJITEN_PKGVER=$VER makepkg -f -p PKGBUILD.ci --noconfirm --skippgpcheck" \
+            < /dev/null
+        working-directory: frontends/qtbridge/packaging/archlinux
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dist-arch
+          path: frontends/qtbridge/packaging/archlinux/bakajiten-*-x86_64.pkg.tar.zst
+          retention-days: 7
+
   publish:
     name: Publish release
-    needs: [test, linux, macos, windows]
+    needs: [test, linux, macos, windows, arch]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

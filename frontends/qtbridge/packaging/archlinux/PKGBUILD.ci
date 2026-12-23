@@ -1,0 +1,34 @@
+# Release package built by CI (qt.yml, `arch` job) from the tagged
+# checkout: dynamic Qt from the distro, no sources downloaded.
+# Not the AUR recipe (that is PKGBUILD, a -git package).
+#   BAKAJITEN_SRC    repository checkout (default: four dirs up)
+#   BAKAJITEN_PKGVER version without the qt-v prefix
+pkgname=bakajiten
+pkgver=${BAKAJITEN_PKGVER:-0.0.0}
+pkgrel=1
+pkgdesc='Japanese dictionary with handwriting recognition (Qt Quick frontend)'
+arch=('x86_64')
+url='https://github.com/bakatrouble/bakajiten'
+license=('LGPL-3.0-only')
+depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'hicolor-icon-theme')
+makedepends=('rust')
+conflicts=('bakajiten-git')
+options=('!lto' '!debug')
+
+_src=${BAKAJITEN_SRC:-$(cd "$startdir/../../../.." && pwd)}
+
+build() {
+  # Isolated cargo home; build.rs finds rcc via qmake6 (qt6-base).
+  export CARGO_HOME="$srcdir/cargo-home"
+  export CARGO_TARGET_DIR="$srcdir/target"
+  unset SOURCE_DATE_EPOCH
+  cd "$_src"
+  QMAKE=qmake6 cargo build --release -p bakajiten-qtbridge
+}
+
+package() {
+  install -Dm755 "$srcdir/target/release/bakajiten-qtbridge" "$pkgdir/usr/bin/bakajiten"
+  install -Dm644 "$startdir/bakajiten.desktop" "$pkgdir/usr/share/applications/bakajiten.desktop"
+  install -Dm644 "$startdir/bakajiten.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/bakajiten.svg"
+  install -Dm644 "$_src/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
