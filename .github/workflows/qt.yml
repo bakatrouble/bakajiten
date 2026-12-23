@@ -58,6 +58,10 @@ jobs:
           sed -i.bak "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/qtbridge/Cargo.toml
           rm -f frontends/qtbridge/Cargo.toml.bak
 
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: qtbridge-linux-static
+
       # Qt itself is baked into the published image.
       - name: Pull the static Qt image.
         run: |
@@ -117,6 +121,10 @@ jobs:
           sed -i.bak "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/qtbridge/Cargo.toml
           rm -f frontends/qtbridge/Cargo.toml.bak
 
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: qtbridge-windows-static
+
       # Qt itself is baked into the published image.
       - name: Pull the static Qt image.
         run: docker pull "$IMAGE"
@@ -171,9 +179,19 @@ jobs:
           sed -i "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/qtbridge/Cargo.toml
           echo "VER=$VER" >> "$GITHUB_ENV"
 
+      # Container job: plain cache of makepkg's cargo home and target
+      # (BUILDDIR/bakajiten/src), restored before makepkg runs.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            /home/builder/build/bakajiten/src/cargo-home
+            /home/builder/build/bakajiten/src/target
+          key: qtbridge-arch-${{ hashFiles('Cargo.lock') }}
+          restore-keys: qtbridge-arch-
+
       - name: makepkg.
         run: |
-          chown -R builder .
+          chown -R builder . /home/builder
           su builder -c "BUILDDIR=/home/builder/build BAKAJITEN_PKGVER=$VER makepkg -f -p PKGBUILD.ci --noconfirm --skippgpcheck" \
             < /dev/null
         working-directory: frontends/qtbridge/packaging/archlinux

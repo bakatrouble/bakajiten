@@ -40,6 +40,10 @@ jobs:
       - name: Rust toolchain.
         run: rustup toolchain install stable --profile minimal && rustup default stable
 
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: qtbridge-macos-static
+
       - name: Build tools.
         run: brew install cmake ninja
 
