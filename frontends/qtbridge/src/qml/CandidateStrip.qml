@@ -74,14 +74,14 @@ ListView {
     onContentXChanged: contentMoved()
 
     // Vertical wheel scrolls horizontally via Flickable.flick
-    // at absolute velocity (dy * 5): each event flings a
+    // at absolute velocity (dy * 7): each event flings a
     // bounded distance like the table's native wheel scroll,
     // no accumulated momentum. Hi-res small deltas give small
     // velocities that still move while events stream.
     function scrollByWheel(dy) {
         if (dy === 0)
             return false
-        flick(dy * 5, 0)
+        flick(dy * 7, 0)
         return true
     }
 
