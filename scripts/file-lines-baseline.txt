@@ -5,7 +5,6 @@
 # ArticlePane grew past 400 when qmlformat expanded its
 # one-liners; split it when next touched for other reasons.
 frontends/qtbridge/src/qml/ArticlePane.qml 521
-# data_backend.rs is one qobject impl TU; update_all pushed it
-# over the limit. Split the handwriting worker out when next
-# touched for other reasons.
-frontends/qtbridge/src/data_backend.rs 411
+# ResultsTable grew past 400 when the resize-debounce timer
+# landed; split it when next touched for other reasons.
+frontends/qtbridge/src/qml/ResultsTable.qml 408

@@ -27,7 +27,9 @@ pub mod backend {
     use qtbridge::{QListModel, QListModelBase};
 
     use super::fetch::{fetch_bytes, fetch_text};
-    use super::row::{DataRow, RELEASE_BASE, dir_bytes, format_mb, model_root};
+    use super::row::{DataRow, RELEASE_BASE, model_root};
+
+    mod handwriting;
     use super::status::status_for;
     use crate::store::store;
     #[derive(Default)]
@@ -35,6 +37,7 @@ pub mod backend {
         rows: Vec<DataRow>,
         info_text: String,
         handwriting_busy: bool,
+        download_busy: bool,
     }
 
     impl QListModel for DataBackend {
@@ -77,46 +80,6 @@ pub mod backend {
 
         #[qsignal]
         fn row_progress(&mut self, index: i32, done: u64, total: u64);
-
-        /// Handwriting pack row (renderHandwritingRow parity):
-        /// flying / cached (Downloaded (size)) / missing (two-line
-        /// status + sized Download action), no Remove.
-        fn handwriting_row(&self) -> DataRow {
-            let root = model_root();
-            let present = crate::model_fetch::is_cached(crate::model_fetch::HANDWRITING_TAG, &root);
-            let (status, action) = if self.handwriting_busy {
-                (
-                    String::from("Downloading handwriting model…"),
-                    String::from("Downloading…"),
-                )
-            } else if present {
-                (
-                    format!("Downloaded ({})", format_mb(dir_bytes(&root))),
-                    String::from("Up to date"),
-                )
-            } else {
-                let size = format_mb(
-                    crate::model_fetch::JA_SPECS
-                        .iter()
-                        .map(|s| s.zip_size)
-                        .sum(),
-                );
-                (
-                    format!("Not downloaded\nJapanese model · {size} download"),
-                    format!("Download ({size})"),
-                )
-            };
-            DataRow {
-                file: String::from("handwriting"),
-                label: String::from("Japanese handwriting"),
-                status,
-                progress: if present { 100 } else { 0 },
-                present,
-                optional: false,
-                action,
-                busy: self.handwriting_busy,
-            }
-        }
 
         /// Rebuild rows (dialog open / after download/remove).
         #[qslot]
@@ -240,135 +203,132 @@ pub mod backend {
         }
 
         /// Download every row `apply_remote` marked stale (present,
-        /// non-busy, action `Update`), in row order. Indices stay
-        /// valid across each download's `refresh()` (row order is
-        /// fixed); a row still showing `Update` afterwards failed
-        /// (the failure paths return before `refresh()`).
+        /// non-busy, action `Update`), in row order, on a worker
+        /// thread (one at a time): rows are marked busy up front,
+        /// each finished file fills its bar, and one `refresh()`
+        /// lands at the end with the summary. A click while a
+        /// download is flying is ignored.
         #[qslot]
         fn update_all(&mut self) {
-            let stale: Vec<(String, i32)> = self
+            if self.download_busy {
+                return;
+            }
+            let stale: Vec<String> = self
                 .rows
                 .iter()
-                .enumerate()
-                .filter(|(_, row)| row.present && !row.busy && row.action == "Update")
-                .map(|(i, row)| (row.file.clone(), i as i32))
+                .filter(|row| row.present && !row.busy && row.action == "Update")
+                .map(|row| row.file.clone())
                 .collect();
             if stale.is_empty() {
                 self.set_info_text(String::from("Everything is up to date."));
                 return;
             }
-            let total = stale.len();
-            let mut failed = 0;
-            for (file, index) in &stale {
-                self.download(file.clone(), *index);
-                if matches!(self.rows.get(*index as usize), Some(row) if row.action == "Update") {
-                    failed += 1;
+            self.download_busy = true;
+            self.set_info_text(String::from("Downloading updates…"));
+            for row in &mut self.rows {
+                if stale.contains(&row.file) {
+                    row.busy = true;
+                    row.status = String::from("Downloading…");
+                    row.action = String::from("Downloading…");
+                    row.progress = 0;
                 }
             }
-            self.set_info_text(if failed == 0 {
-                String::from("All updates installed.")
-            } else {
-                format!("{failed} of {total} updates failed.")
-            });
-        }
-
-        /// Download the handwriting pack set on a worker thread
-        /// (recognizer download pattern): catalog zips via
-        /// dl.google.com, sha1-verified, converted once; progress
-        /// rides the row. A second click while flying is ignored.
-        fn download_handwriting(&mut self, index: i32) {
-            if self.handwriting_busy {
-                return;
-            }
-            self.handwriting_busy = true;
-            self.set_info_text("Downloading Japanese handwriting…".to_string());
-            if let Some(row) = self.rows.get_mut(index.max(0) as usize) {
-                row.busy = true;
-                row.status = String::from("Downloading handwriting model…");
-                row.action = String::from("Downloading…");
-                row.progress = 0;
-            }
             self.reset();
+            let jobs: Vec<(String, std::path::PathBuf)> = stale
+                .iter()
+                .map(|f| (f.clone(), super::data_file(f)))
+                .collect();
+            let total = jobs.len();
             let handle = self.get_thread_handle();
-            let root = model_root();
-            let row_index = index.max(0) as usize;
             std::thread::spawn(move || {
-                let total_all: u64 = crate::model_fetch::JA_SPECS
-                    .iter()
-                    .map(|s| s.zip_size)
-                    .sum();
-                let result = crate::model_fetch::ensure_pack(
-                    crate::model_fetch::HANDWRITING_TAG,
-                    &root,
-                    |p| {
-                        let done: u64 = crate::model_fetch::JA_SPECS
-                            .iter()
-                            .take(p.file_index.saturating_sub(1))
-                            .map(|s| s.zip_size)
-                            .sum::<u64>()
-                            + p.received;
-                        let pct = (done * 100 / total_all.max(1)) as i32;
-                        handle.invoke_mut(move |backend: &mut DataBackend| {
-                            if let Some(row) = backend.rows.get_mut(row_index) {
-                                row.progress = pct;
-                            }
-                            backend.reset();
-                        });
-                    },
-                );
-                handle.invoke_mut(move |backend: &mut DataBackend| {
-                    backend.handwriting_busy = false;
-                    match result {
-                        Ok(_) => {
-                            backend.refresh();
-                            backend.set_info_text(String::from("Handwriting model ready."));
-                        }
-                        Err(e) => {
-                            backend.refresh();
-                            backend.set_info_text(format!("Download failed: {e}"));
-                        }
+                let mut failed = 0;
+                for (file, dest) in &jobs {
+                    let result = Self::fetch_and_save(file, dest);
+                    if result.is_err() {
+                        failed += 1;
                     }
+                    let done = file.clone();
+                    handle.invoke_mut(move |backend: &mut DataBackend| {
+                        if let Some(row) = backend.rows.iter_mut().find(|r| r.file == done) {
+                            row.progress = 100;
+                        }
+                        backend.reset();
+                    });
+                }
+                handle.invoke_mut(move |backend: &mut DataBackend| {
+                    backend.download_busy = false;
+                    backend.refresh();
+                    backend.set_info_text(if failed == 0 {
+                        String::from("All updates installed.")
+                    } else {
+                        format!("{failed} of {total} updates failed.")
+                    });
                 });
             });
         }
 
-        /// Download one artifact (`.bin.gz` transport, unpacked on
+        /// Fetch one artifact (`.bin.gz` transport, unpacked on
         /// the fly like the Widgets zlib path; atomic tmp+rename).
-        /// The handwriting pack rides its own worker path.
+        /// Runs on a worker thread; errors come back as the exact
+        /// status strings the synchronous path used.
+        fn fetch_and_save(file: &str, dest: &std::path::Path) -> Result<(), String> {
+            let url = format!("{RELEASE_BASE}/{file}.gz");
+            let bytes =
+                fetch_bytes(&url).map_err(|e| format!("Download failed for {file}: {e}"))?;
+            let mut decoder = flate2::read::GzDecoder::new(bytes.as_slice());
+            let mut plain = Vec::new();
+            if std::io::Read::read_to_end(&mut decoder, &mut plain).is_err() {
+                return Err(format!("Download failed for {file}: bad gzip"));
+            }
+            if let Some(parent) = dest.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let tmp = dest.with_extension("part");
+            if std::fs::write(&tmp, &plain).is_err() || std::fs::rename(tmp, dest).is_err() {
+                return Err(format!("Could not save {file}."));
+            }
+            Ok(())
+        }
+
+        /// Download one artifact on a worker thread (recognizer
+        /// download pattern): the row goes busy at once, fetch +
+        /// gunzip + save happen off the UI thread, and completion
+        /// marshals back into `refresh()`. The handwriting pack
+        /// rides its own worker path. A second click while flying
+        /// is ignored.
         #[qslot]
         fn download(&mut self, file: String, index: i32) {
             if file == "handwriting" {
                 self.download_handwriting(index);
                 return;
             }
-            let url = format!("{RELEASE_BASE}/{file}.gz");
+            if self.download_busy {
+                return;
+            }
+            self.download_busy = true;
+            let index = index.max(0);
             self.set_info_text(format!("Downloading {file}…"));
-            self.row_progress(index, 0, 100);
-            let bytes = match fetch_bytes(&url) {
-                Ok(bytes) => bytes,
-                Err(e) => {
-                    self.set_info_text(format!("Download failed for {file}: {e}"));
-                    return;
-                }
-            };
-            let mut decoder = flate2::read::GzDecoder::new(bytes.as_slice());
-            let mut plain = Vec::new();
-            if std::io::Read::read_to_end(&mut decoder, &mut plain).is_err() {
-                self.set_info_text(format!("Download failed for {file}: bad gzip"));
-                return;
+            if let Some(row) = self.rows.get_mut(index as usize) {
+                row.busy = true;
+                row.status = String::from("Downloading…");
+                row.action = String::from("Downloading…");
+                row.progress = 50;
             }
+            self.row_progress(index, 50, 100);
+            self.reset();
             let dest = super::data_file(&file);
-            if let Some(parent) = dest.parent() {
-                let _ = std::fs::create_dir_all(parent);
-            }
-            let tmp = dest.with_extension("part");
-            if std::fs::write(&tmp, &plain).is_err() || std::fs::rename(&tmp, &dest).is_err() {
-                self.set_info_text(format!("Could not save {file}."));
-                return;
-            }
-            self.row_progress(index, 100, 100);
-            self.refresh();
-            self.set_info_text(format!("{file} ready."));
+            let handle = self.get_thread_handle();
+            std::thread::spawn(move || {
+                let result = Self::fetch_and_save(&file, &dest);
+                handle.invoke_mut(move |backend: &mut DataBackend| {
+                    backend.download_busy = false;
+                    backend.refresh();
+                    backend.set_info_text(match result {
+                        Ok(()) => format!("{file} ready."),
+                        Err(e) => e,
+                    });
+                });
+            });
         }
 
         /// Remove a downloaded artifact (the handwriting pack
