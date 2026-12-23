@@ -149,6 +149,12 @@ pub mod backend {
         /// freshly read local versions).
         #[qslot]
         fn refresh(&mut self) {
+            // Pick up dictionaries downloaded since the store was
+            // first loaded (versions/search work without restart).
+            store()
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .reload_missing();
             let sizes: std::collections::HashMap<String, u64> = self
                 .rows
                 .iter()
@@ -366,14 +372,15 @@ pub mod backend {
 
         /// Required files still missing (startup gate: open the
         /// dialog when non-empty, like the Widgets main window;
-        /// the handwriting pack is required too).
+        /// the handwriting pack is required too). File-presence
+        /// based, not store-load based: the store caches `None`
+        /// from a first launch before downloads, which made the
+        /// gate fire even with every file on disk.
         #[qslot]
         fn missing_required(&self) -> Vec<String> {
-            let mut missing: Vec<String> = store()
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .missing_required()
-                .into_iter()
+            let mut missing: Vec<String> = super::REQUIRED_FILES
+                .iter()
+                .filter(|f| !super::data_file(f).is_file())
                 .map(|f| f.to_string())
                 .collect();
             if !crate::model_fetch::is_cached(crate::model_fetch::HANDWRITING_TAG, &model_root()) {

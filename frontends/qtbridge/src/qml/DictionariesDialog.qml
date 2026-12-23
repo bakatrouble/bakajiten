@@ -74,17 +74,18 @@ Sh.Dialog {
     }
 
     // Row texts compose here from backend data roles
-    // (present/version/updateVersion/size/localSize/busy).
+    // (present/version/update_version/size/local_size/busy;
+    // roles are verbatim field names).
     function rowStatus(m) {
         if (m.busy)
             return m.file === "handwriting" ? "Downloading handwriting model…" : "Downloading…"
         if (!m.present)
             return "Not downloaded"
         if (m.file === "handwriting")
-            return "Downloaded (" + fmtMb(m.localSize) + ")"
+            return "Downloaded (" + fmtMb(m.local_size) + ")"
         let s = m.version ? "Ready · " + m.version : "Ready"
-        if (m.updateVersion)
-            s += " · update " + m.updateVersion + " available"
+        if (m.update_version)
+            s += " · update " + m.update_version + " available"
         return s
     }
 
@@ -93,7 +94,7 @@ Sh.Dialog {
             return "Downloading…"
         if (!m.present)
             return m.size > 0 ? "Download (" + fmtMb(m.size) + ")" : "Download"
-        if (m.updateVersion)
+        if (m.update_version)
             return m.size > 0 ? "Update (" + fmtMb(m.size) + ")" : "Update"
         return "Up to date"
     }
@@ -192,7 +193,7 @@ Sh.Dialog {
                             // announced remote version reuses download.
                             variant: Sh.Button.Secondary
                             text: root.rowAction(model)
-                            enabled: !model.busy && (model.updateVersion !== "" || !model.present)
+                            enabled: !model.busy && (model.update_version !== "" || !model.present)
                             onClicked: root.backend.download(model.file, index)
                         }
                         Sh.Button {

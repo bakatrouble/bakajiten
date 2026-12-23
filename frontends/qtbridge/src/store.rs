@@ -131,6 +131,26 @@ impl Store {
         }
     }
 
+    /// Fill in any dictionaries that failed to load earlier
+    /// (e.g. downloaded in-app after a first launch with files
+    /// missing; the OnceLock store otherwise caches `None` for
+    /// the whole session).
+    pub fn reload_missing(&mut self) {
+        let dir = data_dir();
+        if self.words.is_none() {
+            self.words = NativeDict::load(&dir.join("jmdict.bin")).map(Arc::new);
+        }
+        if self.names.is_none() {
+            self.names = NativeDict::load(&dir.join("jmnedict.bin")).map(Arc::new);
+        }
+        if self.kokugo.is_none() {
+            self.kokugo = NativeDict::load(&dir.join("kokugo.bin")).map(Arc::new);
+        }
+        if self.kanji.is_none() {
+            self.kanji = NativeKanji::load(&dir.join("kanji.bin")).map(Arc::new);
+        }
+    }
+
     pub fn missing_required(&self) -> Vec<&'static str> {
         let mut out = Vec::new();
         if self.words.is_none() {
