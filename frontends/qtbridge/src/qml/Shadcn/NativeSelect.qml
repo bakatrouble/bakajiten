@@ -174,10 +174,12 @@ C.ComboBox {
         }
 
         // Plain highlight: hover / current row fills the whole row (no per-item check mark).
+        // bakajiten patch: foreground wash instead of accent —
+        // accent (#262626) collides with our brightened popover.
         background: Rectangle {
             visible: item._isItem && (item.hovered || item._selected)
             radius: Theme.radiusSm
-            color: Theme.accent
+            color: Theme.alpha(Theme.foreground, 0.16)
         }
     }
 
