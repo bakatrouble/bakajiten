@@ -25,8 +25,14 @@ Sh.Dialog {
     }
     // The popup window is created at open from the current
     // (possibly pre-polish) width and breaks the binding, so
-    // reassert the floor once on open.
+    // reassert the floor on open — and whenever the floor
+    // grows after polish/fonts settle (closed popups are not
+    // polished, so the first open reads implicit widths ~0).
     onOpened: width = contentMinWidth
+    onContentMinWidthChanged: {
+        if (opened && width < contentMinWidth)
+            width = contentMinWidth
+    }
     height: 440
     modal: true
     popupType: Popup.Window

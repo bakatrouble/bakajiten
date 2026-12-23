@@ -22,6 +22,13 @@ Sh.Dialog {
         if (width < contentMinWidth)
             width = contentMinWidth
     }
+    // Closed popups are not polished, so the floor reads ~0 at
+    // first open; follow it upward once polish lands.
+    onOpened: width = contentMinWidth
+    onContentMinWidthChanged: {
+        if (opened && width < contentMinWidth)
+            width = contentMinWidth
+    }
     modal: true
     popupType: Popup.Window
     cornerRadius: 0
