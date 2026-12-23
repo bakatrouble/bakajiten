@@ -11,9 +11,8 @@ ListView {
     orientation: ListView.Horizontal
     boundsBehavior: Flickable.StopAtBounds
     clip: true
-    // 2px gaps so each bordered cell reads separately (Breeze
-    // toolbar rhythm); indexAt still resolves (gaps hit no cell).
-    spacing: 2
+    // No gaps: cells butt against each other (CandidateList parity).
+    spacing: 0
     flickDeceleration: 8000
 
     property int cellSize: 44
@@ -113,12 +112,17 @@ ListView {
                 return modelData
             return ""
         }
+        // CandidateListDelegate parity: square, borderless;
+        // hover inverts in dark, washes in light.
         Rectangle {
             anchors.fill: parent
-            radius: Sh.Theme.radius
-            border.width: 1
-            border.color: Sh.Theme.border
-            color: chipMouse.pressed ? Sh.Theme.primary : chipMouse.containsMouse ? Sh.Theme.alpha(Sh.Theme.foreground, 0.16) : Sh.Theme.secondary
+            color: {
+                if (!chipMouse.containsMouse && !chipMouse.pressed)
+                    return "transparent"
+                if (Sh.Theme.dark)
+                    return Sh.Theme.foreground
+                return Sh.Theme.muted
+            }
         }
         Label {
             id: chipLabel
@@ -128,7 +132,7 @@ ListView {
                 family: Sh.Theme.fontSans,
                 pixelSize: (root.fixedCellSize ? 24 : 20) * Sh.Theme.uiScale
             })
-            color: chipMouse.pressed ? "white" : Sh.Theme.foreground
+            color: (chipMouse.containsMouse || chipMouse.pressed) && Sh.Theme.dark ? Sh.Theme.background : Sh.Theme.foreground
         }
         MouseArea {
             id: chipMouse
