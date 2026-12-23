@@ -85,7 +85,7 @@ Item {
             id: header
             objectName: "trigger"
             width: parent.width
-            height: 32 // bakajiten patch: header height (gap to strip)
+            height: 40 // bakajiten patch: header height (gap to strip)
             opacity: item.enabled ? 1.0 : 0.5   // aria-disabled:opacity-50
             color: item.expanded ? Theme.alpha(Theme.muted, 0.5) : "transparent"
 
