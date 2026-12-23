@@ -37,7 +37,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
         Sh.Button {
             id: suffixButton
-            variant: Sh.Button.Ghost
+            variant: Sh.Button.Outline
             size: Sh.Button.IconLg
             iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
             iconName: shaper.icon("suffix", checked ? Sh.Theme.background.toString() : root.ink())
@@ -51,7 +51,7 @@ Item {
         }
         Sh.Button {
             id: prefixButton
-            variant: Sh.Button.Ghost
+            variant: Sh.Button.Outline
             size: Sh.Button.IconLg
             iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
             iconName: shaper.icon("prefix", checked ? Sh.Theme.background.toString() : root.ink())
@@ -66,7 +66,7 @@ Item {
         }
         Sh.Button {
             id: recogButton
-            variant: Sh.Button.Ghost
+            variant: Sh.Button.Outline
             size: Sh.Button.IconLg
             iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
             iconName: shaper.icon("pen", checked ? Sh.Theme.background.toString() : root.ink())
@@ -224,7 +224,7 @@ Item {
             Layout.maximumHeight: 30 * Sh.Theme.uiScale
             Layout.alignment: Qt.AlignVCenter
         Sh.Button {
-            variant: Sh.Button.Ghost
+            variant: Sh.Button.Outline
             size: Sh.Button.IconLg
             iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
             iconName: shaper.icon("kana", checked ? Sh.Theme.background.toString() : root.ink())
@@ -237,7 +237,7 @@ Item {
             onClicked: { dict.set_mode(true); host.rawInput = ""; searchField.clear() }
         }
         Sh.Button {
-            variant: Sh.Button.Ghost
+            variant: Sh.Button.Outline
             size: Sh.Button.IconLg
             iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
             iconName: shaper.icon("latin", checked ? Sh.Theme.background.toString() : root.ink())
