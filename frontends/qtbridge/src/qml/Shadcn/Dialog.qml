@@ -237,12 +237,7 @@ C.Dialog {
         }
     }
 
-    // Enter/exit: zoom only (scale 0.95->1); the surface stays opaque to avoid an
-    // opening flash of the dark scrim showing through. Mirrors zoom-in-95.
-    enter: Transition {
-        NumberAnimation { property: "scale"; from: 0.95; to: 1; duration: Theme.durBase; easing.type: Easing.OutCubic }
-    }
-    exit: Transition {
-        NumberAnimation { property: "scale"; from: 1; to: 0.95; duration: Theme.durFast; easing.type: Easing.InCubic }
-    }
+    // bakajiten patch: enter/exit zoom transitions removed —
+    // dialogs appear/disappear instantly (per-instance empty
+    // Transitions still left a close delay).
 }

@@ -50,7 +50,9 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
   back to a text glyph in the delegate color.
 - `Dialog.qml`: added a per-dialog `cornerRadius` override
   (-1 = `Theme.radiusXl`); bakajiten dialogs set it to 0 for
-  square corners. Added `showHeader` (default true); bakajiten
+  square corners. Enter/exit zoom transitions removed
+  (dialogs appear/disappear instantly). Added `showHeader`
+  (default true); bakajiten
   window dialogs set it false — the window manager title bar
   already shows title + close button for top-level windows.
 - `Button.qml`: checked toggle state (Ghost/Secondary/Outline)
