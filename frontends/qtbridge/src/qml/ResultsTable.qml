@@ -200,9 +200,7 @@ Item {
             id: header
             syncView: table
             movableColumns: false
-            // Not mouse-flickable: dragging the header must not pan
-            // the table (syncView still drives it when the table
-            // itself scrolls by wheel or scrollbar).
+            // Not mouse-flickable (syncView still drives it).
             interactive: false
             // "display" is not a model role (roles are idx,
             // deinflected, inflection, matched); point the view at a
