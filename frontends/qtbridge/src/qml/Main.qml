@@ -394,8 +394,8 @@ ApplicationWindow {
         // Accent orange darker than shadcn amber primary:
         // pre-shadcn accent pair; foreground ink is the
         // window background color (knockout on the fill).
-        Sh.Theme.setToken("primary", "#D97706", true)
-        Sh.Theme.setToken("primary", "#B45309", false)
+        Sh.Theme.setToken("primary", "#B45309", true)
+        Sh.Theme.setToken("primary", "#92400E", false)
         Sh.Theme.setToken("primaryForeground", "#2C2C2C", true)
         Sh.Theme.setToken("primaryForeground", "#F8F8F9", false)
         // The shadcn modal backdrop replaces captured content
