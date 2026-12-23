@@ -191,15 +191,26 @@ ApplicationWindow {
         cornerRadius: 0
         showHeader: false
         anchors.centerIn: parent
-        readonly property real contentMinWidth: Math.max(aboutLabel.implicitWidth + 2 * Sh.Theme.space4, aboutFooterRow.implicitWidth + 2 * Sh.Theme.space4)
+        readonly property real contentMinWidth: Math.max(aboutLabel.width + 2 * Sh.Theme.space4, aboutFooterRow.implicitWidth + 2 * Sh.Theme.space4)
         width: contentMinWidth
         onWidthChanged: {
             if (width < contentMinWidth)
                 width = contentMinWidth
         }
+        // Content copied from the Widgets About box
+        // (MainWindow.cpp): version matches the crate version
+        // in Cargo.toml (0.3.4).
         Label {
             id: aboutLabel
-            text: "bakajiten — Japanese dictionary (Qt Quick port)."
+            width: 520 * Sh.Theme.uiScale
+            wrapMode: Text.WordWrap
+            textFormat: Text.RichText
+            font: Qt.font({
+                family: Sh.Theme.fontSans,
+                pointSize: 10 * Sh.Theme.uiScale
+            })
+            text: "bakajiten 0.3.4 by <a href=\"https://github.com/bakatrouble/\">bakatrouble</a><br>Japanese dictionary lookup with handwriting recognition.<br><br>Dictionaries: <a href=\"http://www.edrdg.org/\">JMdict</a>, <a href=\"http://www.edrdg.org/\">JMnedict</a> and <a href=\"http://www.edrdg.org/\">KANJIDIC2</a> (Electronic Dictionary Research and Development Group, CC-BY-SA); kokugo entries from <a href=\"https://kaikki.org/jawiktionary/rawdata.html\">Japanese Wiktionary</a> (CC-BY-SA 4.0) and the <a href=\"https://bond-lab.github.io/wnja/\">Japanese WordNet</a> (CC-BY 4.0); JLPT levels by Jonathan Waller (<a href=\"http://www.tanos.co.uk/jlpt/\">Tanos</a>, CC-BY).<br><br>Kanji: stroke data from <a href=\"https://kanjivg.tagaini.net/\">KanjiVG</a> (CC-BY-SA 3.0).<br><br>Japanese font fallback (Windows): <a href=\"https://github.com/google/fonts\">Noto Sans JP</a> (SIL Open Font License 1.1, bundled).<br><br>Inspiration: handwriting recognition, deinflection, relevance ranking — and the interface itself — follow <a href=\"https://github.com/z1dev/zkanji\">zkanji</a> by Sólyom Zoltán (see the <a href=\"https://zkanji.wordpress.com/2011/01/09/zkanji-under-the-hood-handwriting-recognition/\">under-the-hood writeup</a>)."
+            onLinkActivated: link => Qt.openUrlExternally(link)
         }
         footerContent: RowLayout {
             id: aboutFooterRow
@@ -222,15 +233,25 @@ ApplicationWindow {
         cornerRadius: 0
         showHeader: false
         anchors.centerIn: parent
-        readonly property real contentMinWidth: Math.max(aboutQtLabel.implicitWidth + 2 * Sh.Theme.space4, aboutQtFooterRow.implicitWidth + 2 * Sh.Theme.space4)
+        readonly property real contentMinWidth: Math.max(aboutQtLabel.width + 2 * Sh.Theme.space4, aboutQtFooterRow.implicitWidth + 2 * Sh.Theme.space4)
         width: contentMinWidth
         onWidthChanged: {
             if (width < contentMinWidth)
                 width = contentMinWidth
         }
+        // Qt 6.12 QMessageBox::aboutQt strings (extracted from
+        // libQt6Widgets), version from the runtime.
         Label {
             id: aboutQtLabel
-            text: "Built with Qt Quick and Rust."
+            width: 520 * Sh.Theme.uiScale
+            wrapMode: Text.WordWrap
+            textFormat: Text.RichText
+            font: Qt.font({
+                family: Sh.Theme.fontSans,
+                pointSize: 10 * Sh.Theme.uiScale
+            })
+            text: "<h3>About Qt</h3><p>This program uses Qt version " + Qt.qVersion() + ".</p><p>Qt is a C++ toolkit for cross-platform application development.</p><p>Qt provides single-source portability across all major desktop operating systems. It is also available for embedded Linux and other embedded and mobile operating systems.</p><p>Qt is available under multiple licensing options designed to accommodate the needs of our various users.</p><p>Qt licensed under our commercial license agreement is appropriate for development of proprietary/commercial software where you do not want to share any source code with third parties or otherwise cannot comply with the terms of GNU (L)GPL.</p><p>Qt licensed under GNU (L)GPL is appropriate for the development of Qt applications provided you can comply with the terms and conditions of the respective licenses.</p><p>Please see <a href=\"https://qt.io/licensing/\">qt.io/licensing</a> for an overview of Qt licensing.</p><p>Copyright (C) The Qt Company Ltd. and other contributors.</p><p>Qt and the Qt logo are trademarks of The Qt Company Ltd.</p><p>Qt is The Qt Company Ltd. product developed as an open source project. See <a href=\"https://qt.io/\">qt.io</a> for more information.</p>"
+            onLinkActivated: link => Qt.openUrlExternally(link)
         }
         footerContent: RowLayout {
             id: aboutQtFooterRow
