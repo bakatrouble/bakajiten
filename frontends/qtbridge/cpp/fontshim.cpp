@@ -48,9 +48,17 @@ size_t bj_japanese_families(char *buf, size_t cap) {
     return writeList(covering, buf, cap);
 }
 
-// Every installed family (same buffer protocol).
+// Installed families with a real Latin face (same buffer protocol):
+// the writing-system query is loose, so each candidate must carry
+// A, a and 0 in its own primary face.
 size_t bj_all_families(char *buf, size_t cap) {
-    return writeList(QFontDatabase::families(), buf, cap);
+    QStringList latin;
+    for (const QString &family : QFontDatabase::families(QFontDatabase::Latin)) {
+        const QFontMetricsF metrics{QFont(family)};
+        if (metrics.inFontUcs4(0x41) && metrics.inFontUcs4(0x61) && metrics.inFontUcs4(0x30))
+            latin.append(family);
+    }
+    return writeList(latin, buf, cap);
 }
 
 // `japanese` and `hangul` are UTF-8, newline-separated family lists

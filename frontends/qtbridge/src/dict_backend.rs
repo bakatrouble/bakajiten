@@ -197,6 +197,17 @@ pub mod backend {
             mem.col1 = self.col_width_1.max(40) as u32;
             mem.save();
         }
+        /// Remembered main window state: [width, height, maximized].
+        #[qslot]
+        fn window_state(&self) -> Vec<i32> {
+            let mem = Memorized::load();
+            vec![mem.win_w as i32, mem.win_h as i32, i32::from(mem.win_max)]
+        }
+        /// Persist the windowed size and maximized flag on exit.
+        #[qslot]
+        fn save_window_state(&self, width: i32, height: i32, maximized: bool) {
+            Memorized::save_window(width.max(0) as u32, height.max(0) as u32, maximized);
+        }
         fn set_dark_theme(&mut self, v: bool) {
             self.dark_theme = v;
             self.dark_theme_changed();

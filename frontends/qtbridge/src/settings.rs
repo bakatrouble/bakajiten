@@ -206,6 +206,10 @@ pub struct Memorized {
     pub col1: u32,
     pub panel_w: u32,
     pub panel_h: u32,
+    /// Main window windowed size and maximized flag.
+    pub win_w: u32,
+    pub win_h: u32,
+    pub win_max: bool,
     pub skipped_update_version: String,
 }
 
@@ -216,6 +220,9 @@ impl Default for Memorized {
             col1: 140,
             panel_w: 266,
             panel_h: 300,
+            win_w: 1100,
+            win_h: 750,
+            win_max: false,
             skipped_update_version: String::new(),
         }
     }
@@ -235,6 +242,7 @@ impl Memorized {
                 "skippedUpdateVersion" => {
                     out.skipped_update_version = value.trim().to_string();
                 }
+                "winMax" => out.win_max = matches!(value.trim(), "true" | "1" | "yes"),
                 key => {
                     let parsed = value.trim().parse::<u32>().unwrap_or(0);
                     match key {
@@ -242,6 +250,8 @@ impl Memorized {
                         "col1" => out.col1 = parsed.max(40),
                         "panelW" => out.panel_w = parsed.clamp(200, 1200),
                         "panelH" => out.panel_h = parsed.clamp(200, 1200),
+                        "winW" => out.win_w = parsed.clamp(400, 16000),
+                        "winH" => out.win_h = parsed.clamp(300, 16000),
                         _ => {}
                     }
                 }
@@ -254,8 +264,15 @@ impl Memorized {
         write_atomic(
             &memorized_path(),
             &format!(
-                "col0: {}\ncol1: {}\npanelW: {}\npanelH: {}\nskippedUpdateVersion: {}\n",
-                self.col0, self.col1, self.panel_w, self.panel_h, self.skipped_update_version
+                "col0: {}\ncol1: {}\npanelW: {}\npanelH: {}\nwinW: {}\nwinH: {}\nwinMax: {}\nskippedUpdateVersion: {}\n",
+                self.col0,
+                self.col1,
+                self.panel_w,
+                self.panel_h,
+                self.win_w,
+                self.win_h,
+                self.win_max,
+                self.skipped_update_version
             ),
         );
     }
@@ -265,6 +282,15 @@ impl Memorized {
         let mut mem = Self::load();
         mem.panel_w = width.clamp(200, 1200);
         mem.panel_h = height.clamp(200, 1200);
+        mem.save();
+    }
+
+    /// Persist the main window's windowed size and maximized flag.
+    pub fn save_window(width: u32, height: u32, maximized: bool) {
+        let mut mem = Self::load();
+        mem.win_w = width.clamp(400, 16000);
+        mem.win_h = height.clamp(300, 16000);
+        mem.win_max = maximized;
         mem.save();
     }
 

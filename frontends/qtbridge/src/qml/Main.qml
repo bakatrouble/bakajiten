@@ -3,6 +3,7 @@
 // Dictionaries and Quit (Widgets parity); theme + scale apply live.
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Window
 import QtQuick.Layouts
 import bakajiten_qtbridge
 import Shadcn as Sh
@@ -321,7 +322,24 @@ ApplicationWindow {
         dictBackend.darkTheme = dark
     }
 
+    // Windowed size is tracked while not maximized, so a
+    // maximized exit still restores to the last normal size.
+    property int windowedWidth: width
+    property int windowedHeight: height
+    onWidthChanged: if (visibility === Window.Windowed)
+        windowedWidth = width
+    onHeightChanged: if (visibility === Window.Windowed)
+        windowedHeight = height
+    onClosing: dictBackend.save_window_state(windowedWidth, windowedHeight, visibility === Window.Maximized)
+
     Component.onCompleted: {
+        let ws = dictBackend.window_state()
+        root.width = ws[0]
+        root.height = ws[1]
+        windowedWidth = ws[0]
+        windowedHeight = ws[1]
+        if (ws[2] === 1)
+            root.visibility = Window.Maximized
         // Pre-shadcn window background (Audacity-derived Theme
         // surfaces): dark #2C2C2C / light #F8F8F9, kept over the
         // shadcn defaults (#0a0a0a / #ffffff).

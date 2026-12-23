@@ -93,3 +93,18 @@ fn store_lists_and_labels() {
     }
     let _ = data_dir();
 }
+
+#[test]
+fn window_state_roundtrip() {
+    let dir = std::env::temp_dir().join(format!("bj-e2e-win-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    with_data_dir(&dir, || {
+        let m = Memorized::load();
+        assert_eq!((m.win_w, m.win_h, m.win_max), (1100, 750, false));
+        Memorized::save_window(900, 640, true);
+        let back = Memorized::load();
+        assert_eq!((back.win_w, back.win_h, back.win_max), (900, 640, true));
+        assert_eq!(back.col0, m.col0, "other fields survive");
+    });
+    std::fs::remove_dir_all(&dir).ok();
+}
