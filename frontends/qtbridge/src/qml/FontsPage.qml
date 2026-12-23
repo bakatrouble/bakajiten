@@ -78,6 +78,7 @@ ColumnLayout {
     // downloadable list scrolls.
     Label {
         Layout.fillWidth: true
+        Layout.preferredWidth: 1
         text: root.fonts ? root.fonts.infoText || "The primary font is the interface and Latin text; the system and downloadable fonts below fill in kana, kanji and Hangul." : ""
         font: root.bodyFont
         color: Sh.Theme.mutedForeground
@@ -215,6 +216,7 @@ ColumnLayout {
                                 color: Sh.Theme.foreground
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
+                                Layout.preferredWidth: 1
                             }
 
                             Label {
@@ -223,6 +225,7 @@ ColumnLayout {
                                 color: Sh.Theme.mutedForeground
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
+                                Layout.preferredWidth: 1
                             }
                         }
 
