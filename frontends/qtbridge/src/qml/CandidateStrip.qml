@@ -70,20 +70,14 @@ ListView {
 
     onContentXChanged: contentMoved()
 
-    // Vertical wheel scrolls horizontally via Flickable.flick:
-    // absolute target velocity from the delta, relative to the
-    // current velocity (Qt Forum pattern) — repeated hi-res
-    // events accumulate into sustained motion instead of
-    // restarting a tiny flick per event.
+    // Vertical wheel scrolls horizontally, directly: no
+    // momentum (stops with the wheel, high-res deltas move
+    // proportionally little and often).
     function scrollByWheel(dy) {
         if (dy === 0)
             return false
-        let target = dy * 5
-        if (horizontalOvershoot !== 0.0 || (target > 0 && horizontalVelocity <= 0) || (target < 0 && horizontalVelocity >= 0)) {
-            flick(target - horizontalVelocity, 0)
-        } else {
-            cancelFlick()
-        }
+        let maxX = Math.max(0, contentWidth - width)
+        contentX = Math.max(0, Math.min(maxX, contentX - dy * 0.5))
         return true
     }
 
