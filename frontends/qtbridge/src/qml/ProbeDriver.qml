@@ -202,6 +202,17 @@ Item {
             probe.note("kanjiHeader", String(driver.kanjiDialog && driver.kanjiDialog.showHeader))
             probe.note("kanjiWindow", String(driver.kanjiDialog && driver.kanjiDialog.popupType))
             probe.note("overlayBlur", String(Sh.Theme.overlayBlur))
+            if (dd) {
+                dd.width = 10
+                probe.note("dictMinClamp", String(Math.round(dd.width)))
+                probe.note("dictMinFloor", String(Math.round(dd.contentMinWidth)))
+            }
+            const sd = driver.settingsDialog
+            if (sd) {
+                sd.width = 10
+                probe.note("settingsMinClamp", String(Math.round(sd.width)))
+                probe.note("settingsMinFloor", String(Math.round(sd.contentMinWidth)))
+            }
             if (dd)
                 dd.visible = false
         }

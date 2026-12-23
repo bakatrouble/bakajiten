@@ -18,7 +18,14 @@ Sh.Dialog {
     // and playback controls) at the UI scale, like the other
     // dialogs: fonts and button sizes grow with uiScale and
     // would overflow a fixed 800px width.
-    width: Math.max(800 * Sh.Theme.uiScale, dialogLayout.implicitWidth + 2 * Sh.Theme.space4)
+    readonly property real contentMinWidth: Math.max(800 * Sh.Theme.uiScale, dialogLayout.implicitWidth + 2 * Sh.Theme.space4)
+    width: contentMinWidth
+    // A manual resize breaks the width binding; reassert the
+    // floor so the popup cannot collapse below its content.
+    onWidthChanged: {
+        if (width < contentMinWidth)
+            width = contentMinWidth
+    }
     height: 570
     modal: false
     popupType: Popup.Window

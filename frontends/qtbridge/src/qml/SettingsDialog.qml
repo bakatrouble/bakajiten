@@ -14,7 +14,14 @@ Sh.Dialog {
     // the scale slider applies live on release, and its wider
     // fonts/spacing would otherwise squeeze the page and push
     // the footer buttons out of the fixed 600px design width.
-    width: Math.max(600 * Sh.Theme.uiScale, contentCol.implicitWidth + 2 * Sh.Theme.space4, footerRow.implicitWidth + 2 * Sh.Theme.space4)
+    readonly property real contentMinWidth: Math.max(600 * Sh.Theme.uiScale, contentCol.implicitWidth + 2 * Sh.Theme.space4, footerRow.implicitWidth + 2 * Sh.Theme.space4)
+    width: contentMinWidth
+    // A manual resize breaks the width binding; reassert the
+    // floor so the popup cannot collapse below its content.
+    onWidthChanged: {
+        if (width < contentMinWidth)
+            width = contentMinWidth
+    }
     modal: true
     popupType: Popup.Window
     cornerRadius: 0

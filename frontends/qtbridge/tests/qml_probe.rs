@@ -195,6 +195,21 @@ fn check_extra_notes(notes: &HashMap<String, String>) {
         Some("true"),
         "dictionaries dialog must open"
     );
+    // Popup has no minimum-size API (Qt 6.12): the dialogs clamp
+    // width back to their content floor after a manual resize
+    // breaks the width binding. Force-collapse both and check.
+    for (clamp, floor) in [("dictMinClamp", "dictMinFloor"), ("settingsMinClamp", "settingsMinFloor")] {
+        assert_eq!(
+            notes.get(clamp),
+            notes.get(floor),
+            "{clamp} must clamp back to {floor}, notes: {notes:?}"
+        );
+        let floor_w: i32 = notes
+            .get(floor)
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0);
+        assert!(floor_w >= 300, "{floor} must be a real floor, got {floor_w}");
+    }
     for key in ["dictWindow", "settingsWindow", "aboutWindow", "kanjiWindow"] {
         assert_eq!(
             notes.get(key).map(String::as_str),
