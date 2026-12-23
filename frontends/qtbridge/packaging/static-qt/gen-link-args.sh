@@ -19,7 +19,9 @@ cmake -S "$src" -B "$build" -G Ninja -DCMAKE_PREFIX_PATH="$prefix" \
   -DCMAKE_BUILD_TYPE=Release ${STUB_CMAKE_ARGS:-} >/dev/null
 ninja -C "$build" >/dev/null
 mkdir -p "$(dirname "$out")"
-cp "$build/CMakeFiles/stub.dir/imports.cpp.o" "$(dirname "$out")/imports.o"
+# Object extension is .o (ELF/Mach-O) or .obj (Windows toolchains).
+obj=$(ls "$build"/CMakeFiles/stub.dir/imports.cpp.o* | head -1)
+cp "$obj" "$(dirname "$out")/imports.o"
 cmd=$(ninja -C "$build" -t commands stub | tail -1)
 # Everything after "-o stub" is the link line proper; drop the
 # stub's own objects (stubmain defines a second `main`).

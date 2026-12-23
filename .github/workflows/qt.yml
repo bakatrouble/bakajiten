@@ -195,6 +195,57 @@ jobs:
           path: bakajiten-linux-x86_64.tar.gz
           retention-days: 7
 
+  windows:
+    name: qtbridge (windows, static Qt cross-build)
+    needs: guard
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    env:
+      IMAGE: ghcr.io/bakatrouble/bakajiten-static-qt:win64-6.10.3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Stamp version from tag.
+        run: |
+          VER="${GITHUB_REF_NAME#qt-v}"
+          sed -i.bak "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/qtbridge/Cargo.toml
+          rm -f frontends/qtbridge/Cargo.toml.bak
+
+      # Qt itself is baked into the image (static-qt-images.yml).
+      - name: Pull the static Qt image.
+        run: docker pull "$IMAGE"
+
+      - name: Release build.
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work \
+            -e CARGO_PROFILE_RELEASE_LTO=true \
+            -e CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 \
+            -e CARGO_PROFILE_RELEASE_STRIP=symbols \
+            "$IMAGE" bash frontends/qtbridge/packaging/static-qt-win/build.sh
+          sudo chown -R "$(id -u):$(id -g)" target
+
+      - name: Check only Windows system DLLs are imported.
+        run: |
+          EXE=target/win/x86_64-pc-windows-gnu/release/bakajiten-qtbridge.exe
+          docker run --rm -v "$PWD:/work" -w /work "$IMAGE" \
+            x86_64-w64-mingw32-objdump -p "$EXE" | grep 'DLL Name' | sort -u
+          ! docker run --rm -v "$PWD:/work" -w /work "$IMAGE" \
+            x86_64-w64-mingw32-objdump -p "$EXE" | grep -iE 'DLL Name: (zlib1|libstdc|libgcc|libwinpthread)'
+
+      - name: Package.
+        run: |
+          mkdir dist
+          cp target/win/x86_64-pc-windows-gnu/release/bakajiten-qtbridge.exe dist/
+          (cd dist && zip -q -9 "../bakajiten-win-x86_64.zip" bakajiten-qtbridge.exe)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dist-windows
+          path: bakajiten-win-x86_64.zip
+          retention-days: 7
+
   macos:
     name: qtbridge (macOS arm64, static Qt)
     needs: guard
@@ -263,7 +314,7 @@ jobs:
 
   publish:
     name: Publish release
-    needs: [test, linux, macos]
+    needs: [test, linux, macos, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

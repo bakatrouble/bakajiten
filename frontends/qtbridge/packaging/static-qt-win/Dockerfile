@@ -93,3 +93,10 @@ EOT
 FROM base AS final
 COPY --from=declarative /opt/qt6-static /opt/qt6-static
 COPY win64-toolchain.cmake qt-toolchain.cmake /opt/toolchain/
+# Fedora ships both static archives and DLL import libraries for
+# these; the linker prefers the import libs for a plain -l, which
+# makes the exe need libstdc++/winpthread/zlib DLLs. Drop them so
+# only the static archives remain (single-exe target).
+RUN rm -f /usr/x86_64-w64-mingw32/sys-root/mingw/lib/libstdc++.dll.a \
+          /usr/x86_64-w64-mingw32/sys-root/mingw/lib/libwinpthread.dll.a \
+          /usr/x86_64-w64-mingw32/sys-root/mingw/lib/libz.dll.a

@@ -53,8 +53,11 @@ fn main() {
 
     let rcc = rcc_binary();
     let out = out_dir.join("bakajiten.rcc");
+    // `--no-zstd`: a cross build's host rcc would zstd-compress the
+    // bundle, which a static Qt without zstd refuses to register.
     let status = Command::new(&rcc)
         .arg("--binary")
+        .arg("--no-zstd")
         .arg("-o")
         .arg(&out)
         .arg(&qrc_path)
@@ -118,6 +121,15 @@ fn link_static_qt() {
     }
     for arg in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
         println!("cargo::rustc-link-arg={arg}");
+    }
+    // rustc links windows-gnu with -nodefaultlibs: the MinGW C
+    // runtime the static Qt archives need comes from here, and
+    // `-static` keeps libstdc++/libgcc/winpthreads out of DLLs.
+    if std::env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "windows") {
+        println!("cargo::rustc-link-arg=-static");
+        for lib in ["-lmingwex", "-lmingw32", "-lmsvcrt", "-lkernel32"] {
+            println!("cargo::rustc-link-arg={lib}");
+        }
     }
     if group {
         println!("cargo::rustc-link-arg=-Wl,--end-group");
