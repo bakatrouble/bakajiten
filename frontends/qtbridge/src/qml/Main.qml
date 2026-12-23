@@ -322,59 +322,14 @@ ApplicationWindow {
         dictBackend.darkTheme = dark
     }
 
-    // Windowed size and maximized flag are tracked separately.
-    // A maximize resizes the window before `visibility` flips, so
-    // size changes only commit after a short settle and a flip to
-    // Maximized discards the pending one; the flag is tracked from
-    // visibility itself because windows are already hidden when
-    // aboutToQuit fires.
-    property int windowedWidth: 1100
-    property int windowedHeight: 750
-    property bool isMaximized: false
-    Timer {
-        id: windowedSettle
-        interval: 200
-        onTriggered: if (root.visibility === Window.Windowed) {
-            root.windowedWidth = root.width
-            root.windowedHeight = root.height
-        }
-    }
-    onWidthChanged: windowedSettle.restart()
-    onHeightChanged: windowedSettle.restart()
-    onVisibilityChanged: vis => {
-        if (vis === Window.Maximized) {
-            windowedSettle.stop()
-            isMaximized = true
-        } else if (vis === Window.Windowed) {
-            // Un-maximize returns to the remembered windowed size,
-            // not the full-screen one the compositor last saw.
-            if (isMaximized) {
-                width = windowedWidth
-                height = windowedHeight
-            }
-            isMaximized = false
-            windowedSettle.restart()
-        }
-    }
-    // Qt.quit() (File > Quit) bypasses `closing`; aboutToQuit
-    // covers every exit path.
-    Connections {
-        target: Qt.application
-        function onAboutToQuit() {
-            dictBackend.save_window_state(root.windowedWidth, root.windowedHeight, root.isMaximized)
-        }
+    WindowState {
+        id: windowState
+        window: root
+        backend: dictBackend
     }
 
     Component.onCompleted: {
-        let ws = dictBackend.window_state()
-        root.width = ws[0]
-        root.height = ws[1]
-        windowedWidth = ws[0]
-        windowedHeight = ws[1]
-        if (ws[2] === 1) {
-            root.isMaximized = true
-            root.visibility = Window.Maximized
-        }
+        windowState.restore()
         // Pre-shadcn window background (Audacity-derived Theme
         // surfaces): dark #2C2C2C / light #F8F8F9, kept over the
         // shadcn defaults (#0a0a0a / #ffffff).
