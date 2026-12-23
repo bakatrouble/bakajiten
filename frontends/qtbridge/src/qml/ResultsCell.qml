@@ -37,7 +37,7 @@ Item {
             if (row === host.currentRow)
                 return Sh.Theme.primary
             if (row === host.hoverRow)
-                return Sh.Theme.muted
+                return Sh.Theme.alpha(Sh.Theme.foreground, 0.16)
             if (model.deinflected)
                 return Sh.Theme.dark ? "#26926BFF" : "#1AA09EEF"
             return "transparent"

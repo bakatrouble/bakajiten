@@ -172,6 +172,10 @@ Item {
             }
             const view2 = findByName(table, "resultsTableView")
             probe.note("tableY2", String(view2 ? view2.contentY : -1))
+            const hcell = findCell(view2, 9, 0)
+            if (hcell)
+                probeTester.mouseMove(hcell, 20, Math.round(hcell.height / 2), 0, Qt.NoButton)
+            probe.note("hoverRow", String(table.hoverRow))
         } else if (phase === 27) {
             probe.note("menuImplicitW", String(Math.round(driver.fileMenu.implicitWidth)))
             probe.note("menuImplicitH", String(Math.round(driver.fileMenu.implicitHeight)))

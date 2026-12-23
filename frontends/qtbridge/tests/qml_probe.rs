@@ -153,6 +153,11 @@ fn check_notes(notes: &HashMap<String, String>) {
         "recognizer panel must open from the pen button, notes: {notes:?}"
     );
     assert_eq!(
+        notes.get("hoverRow").map(String::as_str),
+        Some("9"),
+        "hovering a cell must set the hover row, notes: {notes:?}"
+    );
+    assert_eq!(
         notes.get("tableY2").map(String::as_str),
         notes.get("tableY0").map(String::as_str),
         "wheel over the recognizer panel must not scroll the main table, notes: {notes:?}"
