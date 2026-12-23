@@ -50,7 +50,17 @@ Item {
         glyph = ch
         if (parent) {
             var p = parent.mapFromGlobal(gx, gy)
-            root.x = Math.round(p.x)
+            // Confine the card to the window: centered popup on
+            // a 24px anchor overhangs by (cardWidth-24)/2 each
+            // side; clamp the anchor, and flip above the
+            // trigger when the card would cross the bottom edge.
+            var half = (shadcnCard.cardWidth - width) / 2
+            var lo = half
+            var hi = parent.width - half - width
+            root.x = Math.round(hi >= lo ? Math.max(lo, Math.min(p.x, hi)) : p.x)
+            var cardH = cardCol.implicitHeight + 2 * Sh.Theme.space2_5
+            shadcnCard.side = (p.y + height + shadcnCard.sideOffset + cardH > parent.height)
+                              ? Sh.HoverCard.Side.TopEdge : Sh.HoverCard.Side.BottomEdge
             root.y = Math.round(p.y)
         }
         visible = true
@@ -70,6 +80,7 @@ Item {
         side: Sh.HoverCard.Side.BottomEdge
 
         ColumnLayout {
+            id: cardCol
             spacing: 2
             // Confined to the card: content width is the popup's
             // available width (cardWidth minus padding), so
