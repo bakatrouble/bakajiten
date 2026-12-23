@@ -330,7 +330,19 @@ ApplicationWindow {
         windowedWidth = width
     onHeightChanged: if (visibility === Window.Windowed)
         windowedHeight = height
-    onClosing: dictBackend.save_window_state(windowedWidth, windowedHeight, visibility === Window.Maximized)
+    // Un-maximizing can resize before the visibility flips.
+    onVisibilityChanged: if (visibility === Window.Windowed) {
+        windowedWidth = width
+        windowedHeight = height
+    }
+    // Qt.quit() (File > Quit) bypasses `closing`; aboutToQuit
+    // covers every exit path.
+    Connections {
+        target: Qt.application
+        function onAboutToQuit() {
+            dictBackend.save_window_state(root.windowedWidth, root.windowedHeight, root.visibility === Window.Maximized)
+        }
+    }
 
     Component.onCompleted: {
         let ws = dictBackend.window_state()
