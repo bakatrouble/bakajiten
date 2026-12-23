@@ -56,6 +56,12 @@ impl DataBackend {
                 .iter()
                 .map(|s| s.zip_size)
                 .sum();
+            // Progress arrives per read chunk (16KB TLS records);
+            // marshaling a full model reset() per chunk recreates
+            // every delegate and saturates the UI thread. Only
+            // report whole-percent changes (<=100 resets total).
+            let mut last_pct: i32 = -1;
+            let mut last_at = std::time::Instant::now();
             let result = crate::model_fetch::ensure_pack(
                 crate::model_fetch::HANDWRITING_TAG,
                 &root,
@@ -67,6 +73,11 @@ impl DataBackend {
                         .sum::<u64>()
                         + p.received;
                     let pct = (done * 100 / total_all.max(1)) as i32;
+                    if pct == last_pct || last_at.elapsed() < std::time::Duration::from_millis(100) {
+                        return;
+                    }
+                    last_pct = pct;
+                    last_at = std::time::Instant::now();
                     handle.invoke_mut(move |backend: &mut DataBackend| {
                         if let Some(row) = backend.rows.get_mut(row_index) {
                             row.progress = pct;
