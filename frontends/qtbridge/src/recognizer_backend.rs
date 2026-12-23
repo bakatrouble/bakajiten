@@ -15,7 +15,10 @@
 //! locally. Downloads run on a worker thread with the status line
 //! as progress.
 
-use std::sync::Arc;
+mod load;
+
+use load::load_cached;
+pub use load::model_root;
 
 use qtbridge::qobject;
 
@@ -24,23 +27,6 @@ use qtbridge::QModelItem;
 #[derive(Clone, Default, QModelItem)]
 pub struct CandidateRow {
     pub text: String,
-}
-
-/// Model root: Google's packs unpack under the data dir.
-pub fn model_root() -> std::path::PathBuf {
-    crate::store::data_dir().join("mlkit-ink")
-}
-
-/// Loaded recognizer for the cached pack, if any.
-fn load_cached() -> Option<Arc<recognizer::ffi::Recognizer>> {
-    let tag = crate::model_fetch::HANDWRITING_TAG;
-    let root = model_root();
-    if !crate::model_fetch::is_cached(tag, &root) {
-        return None;
-    }
-    let paths = crate::model_fetch::pack_paths(tag, &root).ok()?;
-    let bundle = std::fs::read(&paths.bundle).ok()?;
-    recognizer::ffi::Recognizer::new(bundle).ok()
 }
 
 #[qobject(Base = QListModel)]
@@ -69,6 +55,7 @@ pub mod backend {
         panel_height: i32,
         loaded: Option<Arc<recognizer::ffi::Recognizer>>,
         downloading: bool,
+        loading: bool,
     }
 
     impl Default for RecognizerBackend {
@@ -91,6 +78,7 @@ pub mod backend {
                 panel_height: Memorized::load().panel_h as i32,
                 loaded: None,
                 downloading: false,
+                loading: false,
             }
         }
     }
@@ -238,8 +226,29 @@ pub mod backend {
                 return;
             }
             if self.loaded.is_none() {
-                self.loaded = super::load_cached();
-                self.set_model_ready(self.loaded.is_some());
+                // Model load (16MB parse) happens on a worker:
+                // doing it here froze the UI thread for seconds
+                // on first stroke / right after download.
+                if !self.loading {
+                    self.loading = true;
+                    self.set_status_text(String::from("Loading handwriting model…"));
+                    let handle = self.get_thread_handle();
+                    std::thread::spawn(move || {
+                        let loaded = super::load_cached();
+                        handle.invoke_mut(move |backend: &mut RecognizerBackend| {
+                            backend.loading = false;
+                            backend.loaded = loaded;
+                            backend.set_model_ready(backend.loaded.is_some());
+                            if backend.loaded.is_some() {
+                                backend.rank_current();
+                            } else {
+                                backend
+                                    .set_status_text(String::from("Handwriting model not downloaded."));
+                            }
+                        });
+                    });
+                }
+                return;
             }
             let Some(recognizer) = self.loaded.clone() else {
                 self.rows.clear();
