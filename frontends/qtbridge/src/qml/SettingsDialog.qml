@@ -16,17 +16,12 @@ Sh.Dialog {
     // the footer buttons out of the fixed 600px design width.
     readonly property real contentMinWidth: Math.max(600 * Sh.Theme.uiScale, contentCol.implicitWidth + 2 * Sh.Theme.space4, footerRow.implicitWidth + 2 * Sh.Theme.space4)
     width: contentMinWidth
-    // A manual resize breaks the width binding; reassert the
-    // floor so the popup cannot collapse below its content.
-    onWidthChanged: {
-        if (width < contentMinWidth)
-            width = contentMinWidth
-    }
+    minimumWidth: contentMinWidth
+    height: contentCol.implicitHeight + footerRow.implicitHeight + 4 * Sh.Theme.space4
     modal: true
     popupType: Popup.Window
     cornerRadius: 0
     showHeader: false
-    anchors.centerIn: parent
     visible: false
     onVisibleChanged: {
         // Live theme preview (and released scale) reverts when the dialog closes

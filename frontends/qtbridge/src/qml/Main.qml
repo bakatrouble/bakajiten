@@ -159,6 +159,7 @@ ApplicationWindow {
     SettingsDialog {
         id: settingsDialog
         objectName: "settingsDialog"
+        transientParent: root
         backend: settingsBackend
         onAcceptedSettings: {
             Sh.Theme.uiScale = settingsBackend.appliedScale
@@ -169,11 +170,13 @@ ApplicationWindow {
     DictionariesDialog {
         id: dictsDialogObj
         objectName: "dictionariesDialog"
+        transientParent: root
         backend: dataBackend
     }
     KanjiDialog {
         id: kanjiDialog
         objectName: "kanjiDialog"
+        transientParent: root
         kanji: kanjiBackend
         dict: dictBackend
         recog: recogBackend
@@ -187,17 +190,15 @@ ApplicationWindow {
         id: aboutDialog
         objectName: "aboutDialog"
         title: "About bakajiten"
+        transientParent: root
         modal: true
         popupType: Popup.Window
         cornerRadius: 0
         showHeader: false
-        anchors.centerIn: parent
         readonly property real contentMinWidth: Math.max(360 * Sh.Theme.uiScale, aboutLabel.implicitWidth + 2 * Sh.Theme.space4, aboutFooterRow.implicitWidth + 2 * Sh.Theme.space4)
         width: contentMinWidth
-        onWidthChanged: {
-            if (width < contentMinWidth)
-                width = contentMinWidth
-        }
+        minimumWidth: contentMinWidth
+        height: aboutLabel.implicitHeight + aboutFooterRow.implicitHeight + 4 * Sh.Theme.space4
         Label {
             id: aboutLabel
             text: "bakajiten — Japanese dictionary (Qt Quick port)."
@@ -218,17 +219,15 @@ ApplicationWindow {
         id: aboutQtDialog
         objectName: "aboutQtDialog"
         title: "About Qt"
+        transientParent: root
         modal: true
         popupType: Popup.Window
         cornerRadius: 0
         showHeader: false
-        anchors.centerIn: parent
         readonly property real contentMinWidth: Math.max(360 * Sh.Theme.uiScale, aboutQtLabel.implicitWidth + 2 * Sh.Theme.space4, aboutQtFooterRow.implicitWidth + 2 * Sh.Theme.space4)
         width: contentMinWidth
-        onWidthChanged: {
-            if (width < contentMinWidth)
-                width = contentMinWidth
-        }
+        minimumWidth: contentMinWidth
+        height: aboutQtLabel.implicitHeight + aboutQtFooterRow.implicitHeight + 4 * Sh.Theme.space4
         Label {
             id: aboutQtLabel
             text: "Built with Qt Quick and Rust."

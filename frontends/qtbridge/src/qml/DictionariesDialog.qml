@@ -17,18 +17,12 @@ Sh.Dialog {
     // design width and would clip at the right edge.
     readonly property real contentMinWidth: Math.max(680 * Sh.Theme.uiScale, footerRow.implicitWidth + 2 * Sh.Theme.space4)
     width: contentMinWidth
-    // A manual resize breaks the width binding; reassert the
-    // floor so the popup cannot collapse below its buttons.
-    onWidthChanged: {
-        if (width < contentMinWidth)
-            width = contentMinWidth
-    }
+    minimumWidth: contentMinWidth
     height: 440
     modal: true
     popupType: Popup.Window
     cornerRadius: 0
     showHeader: false
-    anchors.centerIn: parent
     visible: false
 
     property var backend
