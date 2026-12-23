@@ -89,10 +89,9 @@ Item {
             id: searchField
             objectName: "searchField"
             Layout.fillWidth: true
-            // Full toolbar height: the CJK fallback font's line
-            // box overflows a 32px field (glyphs clip at the top).
-            Layout.preferredHeight: 40 * Sh.Theme.uiScale
-            Layout.maximumHeight: 40 * Sh.Theme.uiScale
+            // Same height as the toggle buttons.
+            Layout.preferredHeight: 30 * Sh.Theme.uiScale
+            Layout.maximumHeight: 30 * Sh.Theme.uiScale
             Layout.alignment: Qt.AlignVCenter
             verticalAlignment: Text.AlignVCenter
             hoverEnabled: true
@@ -255,8 +254,8 @@ Item {
             ToolTip.text: "Dictionary scope"
             ToolTip.visible: hovered
             font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
-            Layout.preferredHeight: 40 * Sh.Theme.uiScale
-            Layout.maximumHeight: 40 * Sh.Theme.uiScale
+            Layout.preferredHeight: 30 * Sh.Theme.uiScale
+            Layout.maximumHeight: 30 * Sh.Theme.uiScale
             Layout.alignment: Qt.AlignVCenter
             model: ["English", "Names", "Kokugo"]
             onActivated: index => dict.set_scope(index)
