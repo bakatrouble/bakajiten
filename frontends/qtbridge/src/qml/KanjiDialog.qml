@@ -84,9 +84,9 @@ Sh.Dialog {
         // Parts enable rule (KanjiDialog parity): only when the
         // character decomposes into other parts.
         let decomposable = info !== null && info.parts.length > 0 && !(info.parts.length === 1 && info.parts[0] === info.character)
-        dialogLists.partsCheck.enabled = decomposable
+        dialogLists.partsItem.enabled = decomposable
         if (!decomposable)
-            dialogLists.partsCheck.checked = false
+            dialogLists.partsItem.expanded = false
         dialogLists.partOfModel.refresh()
         if (kanji.character !== "")
             words.load(kanji.character, 50, dict ? dict.scopeIndex : 0)
