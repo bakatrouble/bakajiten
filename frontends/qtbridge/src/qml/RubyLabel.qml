@@ -21,12 +21,12 @@ Row {
     // measure inside multi-char (kana) runs. Surrogate pairs move
     // as one.
     function charAt(x) {
-        var acc = 0
-        for (var i = 0; i < spanRepeater.count; i++) {
-            var item = spanRepeater.itemAt(i)
+        let acc = 0
+        for (let i = 0; i < spanRepeater.count; i++) {
+            let item = spanRepeater.itemAt(i)
             if (item === null)
                 continue
-            var w = item.width
+            let w = item.width
             if (x >= acc && x < acc + w)
                 return charInSpan(spanRepeater.model[i], x - acc)
             acc += w
@@ -38,15 +38,15 @@ Row {
     // label-local x (charAt's index counterpart for drag
     // selection): walk span columns, then nearest boundary.
     function indexAt(x) {
-        var accX = 0
-        var accI = 0
-        for (var i = 0; i < spanRepeater.count; i++) {
-            var item = spanRepeater.itemAt(i)
+        let accX = 0
+        let accI = 0
+        for (let i = 0; i < spanRepeater.count; i++) {
+            let item = spanRepeater.itemAt(i)
             if (item === null)
                 continue
-            var w = item.width
-            var span = spanRepeater.model[i]
-            var base = span ? (span.text || "") : ""
+            let w = item.width
+            let span = spanRepeater.model[i]
+            let base = span ? (span.text || "") : ""
             if (x >= accX && x < accX + w)
                 return accI + indexInSpan(span, x - accX, w)
             accX += w
@@ -56,15 +56,15 @@ Row {
     }
 
     function indexInSpan(span, x, w) {
-        var base = span ? (span.text || "") : ""
-        var chars = Array.from(base)
+        let base = span ? (span.text || "") : ""
+        let chars = Array.from(base)
         if (chars.length <= 1)
             return x < w / 2 ? 0 : chars.length
-        var lo = 0
-        var hi = chars.length
+        let lo = 0
+        let hi = chars.length
         while (lo < hi) {
-            var mid = (lo + hi) >> 1
-            var pre = chars.slice(0, mid + 1).join("")
+            let mid = (lo + hi) >> 1
+            let pre = chars.slice(0, mid + 1).join("")
             if (baseMetrics.advanceWidth(pre) <= x)
                 lo = mid + 1
             else
@@ -72,8 +72,8 @@ Row {
         }
         // lo = first char whose end is past x; snap to nearest edge.
         if (lo > 0 && lo < chars.length) {
-            var before = baseMetrics.advanceWidth(chars.slice(0, lo).join(""))
-            var after = baseMetrics.advanceWidth(chars.slice(0, lo + 1).join(""))
+            let before = baseMetrics.advanceWidth(chars.slice(0, lo).join(""))
+            let after = baseMetrics.advanceWidth(chars.slice(0, lo + 1).join(""))
             if (x - before > after - x)
                 return lo + 1
         }
@@ -83,15 +83,15 @@ Row {
     // Label-local x of a base-text boundary index (selection
     // highlight geometry, left-aligned measure like charAt).
     function xForIndex(idx) {
-        var accX = 0
-        var accI = 0
-        for (var i = 0; i < spanRepeater.count; i++) {
-            var item = spanRepeater.itemAt(i)
+        let accX = 0
+        let accI = 0
+        for (let i = 0; i < spanRepeater.count; i++) {
+            let item = spanRepeater.itemAt(i)
             if (item === null)
                 continue
-            var span = spanRepeater.model[i]
-            var base = span ? (span.text || "") : ""
-            var chars = Array.from(base)
+            let span = spanRepeater.model[i]
+            let base = span ? (span.text || "") : ""
+            let chars = Array.from(base)
             if (idx <= accI)
                 return accX
             if (idx < accI + chars.length)
@@ -103,17 +103,17 @@ Row {
     }
 
     function charInSpan(span, x) {
-        var base = span ? (span.text || "") : ""
+        let base = span ? (span.text || "") : ""
         if (base === "")
             return ""
         // Single base char (the kanji case): the whole column.
-        var chars = Array.from(base)
+        let chars = Array.from(base)
         if (chars.length === 1)
             return base
-        var lo = 0, hi = chars.length
+        let lo = 0, hi = chars.length
         while (lo < hi) {
-            var mid = (lo + hi) >> 1
-            var pre = chars.slice(0, mid + 1).join("")
+            let mid = (lo + hi) >> 1
+            let pre = chars.slice(0, mid + 1).join("")
             if (baseMetrics.advanceWidth(pre) <= x)
                 lo = mid + 1
             else

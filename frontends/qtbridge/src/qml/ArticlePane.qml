@@ -34,12 +34,12 @@ Item {
         State {
             name: "shown"
             when: root.cardShown
-            PropertyChanges { target: paneBody; x: 4 }
+            PropertyChanges { paneBody.x: 4 }
         },
         State {
             name: "hidden"
             when: !root.cardShown
-            PropertyChanges { target: paneBody; x: root.width }
+            PropertyChanges { paneBody.x: root.width }
         }
     ]
     transitions: [
@@ -93,9 +93,9 @@ Item {
     function indexAtX(text, x, fm) {
         if (fm === undefined || fm === null)
             return 0
-        var chars = Array.from(text || ""), acc = 0
-        for (var i = 0; i < chars.length; i++) {
-            var w = fm.advanceWidth(chars[i])
+        let chars = Array.from(text || ""), acc = 0
+        for (let i = 0; i < chars.length; i++) {
+            let w = fm.advanceWidth(chars[i])
             if (x < acc + w / 2)
                 return i
             acc += w
@@ -116,20 +116,20 @@ Item {
                               : root.xForIndex(root.article ? root.article.heading : "", idx, headingFm)
     }
     function segByKind(kind, n) {
-        for (var i = 0; i < segments.length; i++)
+        for (let i = 0; i < segments.length; i++)
             if (segments[i].kind === kind && (kind !== "sense" || segments[i].n === n))
                 return segments[i]
         return null
     }
     // Block-local slice of the global range ({from,to} or -1s).
     function localRangeFor(kind, n) {
-        var none = {from: -1, to: -1}
+        let none = {from: -1, to: -1}
         if (selTo <= selFrom)
             return none
-        var seg = segByKind(kind, n)
+        let seg = segByKind(kind, n)
         if (seg === null)
             return none
-        var f = Math.max(selFrom, seg.start), t = Math.min(selTo, seg.end)
+        let f = Math.max(selFrom, seg.start), t = Math.min(selTo, seg.end)
         return t <= f ? none : {from: f - seg.start, to: t - seg.start}
     }
     function segItem(seg) {
@@ -151,7 +151,7 @@ Item {
         if (seg.kind === "forms")
             return indexAtX(formsComp.formsLabel.text, p.x, bodyFm)
         if (seg.kind === "sense") {
-            var d = senseRepeater.itemAt(seg.pos)
+            let d = senseRepeater.itemAt(seg.pos)
             return d !== null ? d.pointToIndex(p.x, p.y) : 0
         }
         return 0
@@ -161,13 +161,13 @@ Item {
     function globalIndexAt(cx, cy) {
         if (segments.length === 0)
             return 0
-        var best = null, bestD = 0, bestItem = null
-        for (var i = 0; i < segments.length; i++) {
-            var seg = segments[i], item = segItem(seg)
+        let best = null, bestD = 0, bestItem = null
+        for (let i = 0; i < segments.length; i++) {
+            let seg = segments[i], item = segItem(seg)
             if (item === null)
                 continue
-            var o = item.mapToItem(articleFlick.contentItem, 0, 0)
-            var d = cy < o.y ? o.y - cy : (cy >= o.y + item.height ? cy - (o.y + item.height) : 0)
+            let o = item.mapToItem(articleFlick.contentItem, 0, 0)
+            let d = cy < o.y ? o.y - cy : (cy >= o.y + item.height ? cy - (o.y + item.height) : 0)
             if (best === null || d < bestD) {
                 best = seg; bestD = d; bestItem = item
                 if (d === 0)
@@ -176,24 +176,24 @@ Item {
         }
         if (best === null)
             return 0
-        var p = bestItem.mapFromItem(articleFlick.contentItem, cx, cy)
+        let p = bestItem.mapFromItem(articleFlick.contentItem, cx, cy)
         return best.start + segIndexAt(best, p)
     }
     function readingIndexAt(mx, my) {
         // positionAt outside the ink returns the far index,
         // so clamp on the content geometry first.
-        var label = readComp.readingLabel
+        let label = readComp.readingLabel
         if (mx <= 0)
             return 0
         if (mx >= label.contentWidth)
             return label.length
-        var p = label.positionAt(mx, my)
+        let p = label.positionAt(mx, my)
         if (p < 0)
             p = mx < label.contentWidth / 2 ? 0 : label.length
         return Math.max(0, Math.min(label.length, p))
     }
     function syncReading() {
-        var r = localRangeFor("reading", 0), label = readComp.readingLabel
+        let r = localRangeFor("reading", 0), label = readComp.readingLabel
         if (r.from < 0)
             label.deselect()
         else
@@ -205,7 +205,7 @@ Item {
             return
         }
         selFrom = from; selTo = to
-        var text = Array.from(plainAll).slice(from, to).join("")
+        let text = Array.from(plainAll).slice(from, to).join("")
         if (text !== "") {
             copyBin.text = text; copyBin.selectAll(); copyBin.forceActiveFocus()
         }
@@ -215,8 +215,8 @@ Item {
     function dragMovedTo(cx, cy) {
         if (dragAnchor < 0)
             dragAnchor = globalIndexAt(cx, cy)
-        var cur = globalIndexAt(cx, cy)
-        var from = Math.min(dragAnchor, cur), to = Math.max(dragAnchor, cur)
+        let cur = globalIndexAt(cx, cy)
+        let from = Math.min(dragAnchor, cur), to = Math.max(dragAnchor, cur)
         if (to <= from) {
             // Collapsed onto the anchor: clear the paint
             // but KEEP the anchor, or no drag accumulates.
@@ -299,8 +299,8 @@ Item {
                 contentWidth: width; contentHeight: articleCol.implicitHeight
                 onContentYChanged: {
                     // Gliding under a static cursor drops run tips.
-                    for (var j = 0; j < senseRepeater.count; j++) {
-                        var d = senseRepeater.itemAt(j)
+                    for (let j = 0; j < senseRepeater.count; j++) {
+                        let d = senseRepeater.itemAt(j)
                         if (d !== null) {
                             try { d.hideTip() } catch (e) {}
                         }
@@ -357,7 +357,7 @@ Item {
     function inside(item, g) {
         if (item === null || item === undefined || !item.visible)
             return null
-        var p = item.mapFromGlobal(g.x, g.y)
+        let p = item.mapFromGlobal(g.x, g.y)
         if (p.x < 0 || p.y < 0 || p.x >= item.width || p.y >= item.height)
             return null
         return p
@@ -369,27 +369,27 @@ Item {
     // the ruby heading resolves its precise span character;
     // wrapped labels resolve to the first kanji of their text.
     function kanjiAtGlobal(g) {
-        var p = inside(headingComp.rubyHeading, g)
+        let p = inside(headingComp.rubyHeading, g)
         if (p !== null && root.hasRuby()) {
-            var c = ""
+            let c = ""
             try { c = headingComp.rubyHeading.charAt(p.x) } catch (e) {}
             if (c !== "")
                 return c
         }
-        var labels = [readComp.readingLabel, formsComp.formsLabel]
-        for (var i = 0; i < labels.length; i++) {
+        let labels = [readComp.readingLabel, formsComp.formsLabel]
+        for (let i = 0; i < labels.length; i++) {
             if (inside(labels[i], g) !== null) {
-                var k = firstKanjiOf(labels[i].text)
+                let k = firstKanjiOf(labels[i].text)
                 if (k !== "")
                     return k
             }
         }
-        for (var j = 0; j < senseRepeater.count; j++) {
-            var d = senseRepeater.itemAt(j)
+        for (let j = 0; j < senseRepeater.count; j++) {
+            let d = senseRepeater.itemAt(j)
             if (d === null)
                 continue
             if (inside(d, g) !== null) {
-                var gk = ""
+                let gk = ""
                 try { gk = firstKanjiOf(d.glossText) } catch (e) {}
                 if (gk !== "")
                     return gk

@@ -24,11 +24,11 @@ RunFlow {
     selFrom: host.localRangeFor("sense", modelData.n).from
     selTo: host.localRangeFor("sense", modelData.n).to
     onDragStarted: (x, y) => {
-        var p = mapToItem(flick.contentItem, x, y)
+        let p = mapToItem(flick.contentItem, x, y)
         host.dragStartAt(p.x, p.y)
     }
     onDragMoved: (x, y) => {
-        var p = mapToItem(flick.contentItem, x, y)
+        let p = mapToItem(flick.contentItem, x, y)
         host.dragMovedTo(p.x, p.y)
     }
     onDragClicked: host.clearSelection()

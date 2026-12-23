@@ -17,8 +17,8 @@ ColumnLayout {
     property var recog
     property var kanji
     property var hover
-    property alias resultsTable: resultsTable
-    property alias articlePane: articlePane
+    property alias resultsTable: resultsTableObj
+    property alias articlePane: articlePaneObj
     property alias recogButton: searchRowObj.recogButton
     signal openRecognizer()
     signal openKanji(string ch)
@@ -178,7 +178,7 @@ ColumnLayout {
         anchors.fill: parent
 
         ResultsTable {
-            id: resultsTable
+            id: resultsTableObj
             objectName: "resultsTable"
             SplitView.preferredWidth: parent.width
             SplitView.fillHeight: true
@@ -206,7 +206,7 @@ ColumnLayout {
         // right 40% of the table while a row is picked; the card
         // slides in/out inside it (see ArticlePane).
         ArticlePane {
-            id: articlePane
+            id: articlePaneObj
             objectName: "articlePane"
             anchors.right: parent.right
             anchors.top: parent.top

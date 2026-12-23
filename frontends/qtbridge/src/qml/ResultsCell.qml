@@ -173,8 +173,8 @@ Item {
             // drag starting in the cell's top/bottom padding
             // would anchor at the wrong end. Selection is an
             // x-only gesture (Widgets indexAtX parity).
-            var ly = Math.max(2, Math.min(cellText.height - 2, my - cellText.y))
-            var p = cellText.positionAt(mx - cellText.x, ly)
+            let ly = Math.max(2, Math.min(cellText.height - 2, my - cellText.y))
+            let p = cellText.positionAt(mx - cellText.x, ly)
             if (p < 0)
                 p = mx - cellText.x < 0 ? 0 : cellText.length
             return Math.max(0, Math.min(cellText.length, p))
@@ -196,7 +196,7 @@ Item {
                 anchorPos = textPos(pressX, pressY)
             dragged = true
             host.selectedCell = cellText
-            var cur = textPos(mouse.x, mouse.y)
+            let cur = textPos(mouse.x, mouse.y)
             cellText.select(Math.min(anchorPos, cur), Math.max(anchorPos, cur))
         }
         onReleased: mouse => {
@@ -216,14 +216,14 @@ Item {
             host.rowSelected(row)
             cellText.deselect()
             if (host.wordMode) {
-                var h = shaped.heading !== undefined ? shaped.heading : ""
+                let h = shaped.heading !== undefined ? shaped.heading : ""
                 host.openWord(h)
                 return
             }
             // Kanji dialog for the character under the
             // cursor only; kana/latin yields nothing (the
             // backend/dialog filter rejects non-kanji).
-            var ch = host.kanjiAtGlobal(cellMouse.mapToGlobal(mouse.x, mouse.y))
+            let ch = host.kanjiAtGlobal(cellMouse.mapToGlobal(mouse.x, mouse.y))
             if (ch !== "")
                 host.openKanji(ch)
         }

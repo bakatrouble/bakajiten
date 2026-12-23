@@ -60,7 +60,7 @@ Item {
                 dragged = false
                 pressX = mouse.x
                 pressY = mouse.y
-                var p = mapToItem(flick.contentItem, mouse.x, mouse.y)
+                let p = mapToItem(flick.contentItem, mouse.x, mouse.y)
                 host.dragStartAt(p.x, p.y)
             }
             onPositionChanged: mouse => {
@@ -69,7 +69,7 @@ Item {
                 if (!dragged && Math.abs(mouse.x - pressX) + Math.abs(mouse.y - pressY) < 4)
                     return
                 dragged = true
-                var p = mapToItem(flick.contentItem, mouse.x, mouse.y)
+                let p = mapToItem(flick.contentItem, mouse.x, mouse.y)
                 host.dragMovedTo(p.x, p.y)
             }
             onClicked: {
@@ -83,7 +83,7 @@ Item {
                 host.clearSelection()
             }
             onDoubleClicked: {
-                var seg = host.segByKind("reading", 0)
+                let seg = host.segByKind("reading", 0)
                 if (seg !== null)
                     host.setSelectionGlobal(seg.start, seg.end)
                 readingLabel.forceActiveFocus()

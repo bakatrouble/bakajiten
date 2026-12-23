@@ -26,7 +26,7 @@ Canvas {
         requestPaint()
     }
     onPaint: {
-        var ctx = getContext("2d")
+        let ctx = getContext("2d")
         // Paper + grid + ink (Audacity tertiary surface roles).
         ctx.fillStyle = Sh.Theme.muted.toString()
         ctx.fillRect(0, 0, width, height)
@@ -34,19 +34,19 @@ Canvas {
             // Uniform lattice, refit every paint: as many 40px
             // cells as fit (at least one each way), grown uniformly
             // to fill, block centered. Mirrors CanvasWidget.
-            var m = 40
-            var cols = Math.max(1, Math.floor(width / m))
-            var rows = Math.max(1, Math.floor(height / m))
-            var cell = Math.max(1, Math.floor(Math.min(width / cols, height / rows)))
-            var ox = (width - cols * cell) / 2, oy = (height - rows * cell) / 2
+            let m = 40
+            let cols = Math.max(1, Math.floor(width / m))
+            let rows = Math.max(1, Math.floor(height / m))
+            let cell = Math.max(1, Math.floor(Math.min(width / cols, height / rows)))
+            let ox = (width - cols * cell) / 2, oy = (height - rows * cell) / 2
             ctx.strokeStyle = Sh.Theme.border.toString()
             ctx.lineWidth = 1
             ctx.beginPath()
-            for (var i = 0; i <= cols; i++) {
+            for (let i = 0; i <= cols; i++) {
                 ctx.moveTo(ox + i * cell, oy)
                 ctx.lineTo(ox + i * cell, oy + rows * cell)
             }
-            for (var j = 0; j <= rows; j++) {
+            for (let j = 0; j <= rows; j++) {
                 ctx.moveTo(ox, oy + j * cell)
                 ctx.lineTo(ox + cols * cell, oy + j * cell)
             }
@@ -59,15 +59,15 @@ Canvas {
             if (pts.length === 0)
                 return
             ctx.beginPath()
-            var p0 = pts[0]
+            let p0 = pts[0]
             ctx.moveTo(p0[0], p0[1])
-            for (var i = 1; i < pts.length; i++) {
-                var p = pts[i]
+            for (let i = 1; i < pts.length; i++) {
+                let p = pts[i]
                 ctx.lineTo(p[0], p[1])
             }
             ctx.stroke()
         }
-        for (var i = 0; i < strokes.length; i++)
+        for (let i = 0; i < strokes.length; i++)
             paintStroke(strokes[i])
         // Open stroke reads amber (activeStroke parity).
         ctx.strokeStyle = Sh.Theme.primary.toString()

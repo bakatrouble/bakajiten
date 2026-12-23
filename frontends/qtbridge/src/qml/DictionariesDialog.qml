@@ -38,7 +38,7 @@ Sh.Dialog {
     }
 
     function clearCachedFiles() {
-        for (var i = 0; i < managedFiles.length; i++)
+        for (let i = 0; i < managedFiles.length; i++)
             backend.remove_file(managedFiles[i])
     }
 
@@ -92,7 +92,7 @@ Sh.Dialog {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.topMargin: Sh.Theme.space2
-                    height: 1
+                    Layout.preferredHeight: 1
                     color: Sh.Theme.border
                     visible: section === "true"
                 }

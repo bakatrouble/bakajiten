@@ -4,7 +4,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtTest
 import bakajiten_qtbridge
 import Shadcn as Sh
 
@@ -29,7 +28,7 @@ ApplicationWindow {
     // reachable by walking the child tree, so the test-only
     // wrapper binds these. Production code uses the ids.
     property alias kanjiDialog: kanjiDialog
-    property alias dictsDialog: dictsDialog
+    property alias dictsDialog: dictsDialogObj
     property alias settingsDialog: settingsDialog
     property alias aboutDialog: aboutDialog
     property alias aboutQtDialog: aboutQtDialog
@@ -138,7 +137,7 @@ ApplicationWindow {
         }
     }
     DictionariesDialog {
-        id: dictsDialog
+        id: dictsDialogObj
         objectName: "dictionariesDialog"
         backend: dataBackend
     }
@@ -198,7 +197,7 @@ ApplicationWindow {
     // mode follows this, "light"/"dark" override it.
     property bool systemDark: true
     function applyThemeMode(mode) {
-        var dark = mode === "dark" ? true : mode === "light" ? false : root.systemDark
+        let dark = mode === "dark" ? true : mode === "light" ? false : root.systemDark
         Sh.Theme.dark = dark
         dictBackend.darkTheme = dark
     }
@@ -227,7 +226,7 @@ ApplicationWindow {
         settingsBackend.reload()
         Sh.Theme.uiScale = settingsBackend.appliedScale > 0 ? settingsBackend.appliedScale : 1.0
         dictBackend.submit_search("")
-        var w = paletteProbe.palette.window
+        let w = paletteProbe.palette.window
         root.systemDark = (0.299 * w.r + 0.587 * w.g + 0.114 * w.b) < 0.5
         root.applyThemeMode(settingsBackend.theme)
         dataBackend.refresh()

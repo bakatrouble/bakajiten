@@ -47,7 +47,7 @@ Item {
             visible = false
             return
         }
-        var p = root.parent.mapFromGlobal(pos.x, pos.y)
+        let p = root.parent.mapFromGlobal(pos.x, pos.y)
         x = Math.max(0, p.x - 8)
         y = Math.max(0, p.y - 8)
         visible = true
@@ -187,8 +187,8 @@ Item {
                         onPressed: mouse => lastPos = {x: mouse.x, y: mouse.y}
                         onPositionChanged: mouse => {
                             if (pressed) {
-                                var p = mapToItem(root.parent, mouse.x, mouse.y)
-                                var o = mapToItem(root.parent, lastPos.x, lastPos.y)
+                                let p = mapToItem(root.parent, mouse.x, mouse.y)
+                                let o = mapToItem(root.parent, lastPos.x, lastPos.y)
                                 root.x += p.x - o.x
                                 root.y += p.y - o.y
                             }
@@ -303,7 +303,7 @@ Item {
                     property real startGX: 0
                     property real startGY: 0
                     onPressed: mouse => {
-                        var g = mapToGlobal(mouse.x, mouse.y)
+                        let g = mapToGlobal(mouse.x, mouse.y)
                         startGX = g.x
                         startGY = g.y
                         startW = root.width
@@ -312,17 +312,17 @@ Item {
                     onPositionChanged: mouse => {
                         if (!pressed)
                             return
-                        var maxW = root.parent ? root.parent.width - root.x : 1200
-                        var maxH = root.parent ? root.parent.height - root.y : 1200
+                        let maxW = root.parent ? root.parent.width - root.x : 1200
+                        let maxH = root.parent ? root.parent.height - root.y : 1200
                         // Global deltas: the grip itself moves as the
                         // panel grows, so grip-local deltas would
                         // shrink mid-drag and oscillate. Minimums are
                         // the scale-aware content floor (canvas +
                         // toolbar box / half strip + status + shadow).
-                        var g = mapToGlobal(mouse.x, mouse.y)
-                        var minW = Math.ceil(root.minBodyW() + 16)
-                        var minH = Math.ceil(root.minBodyH() + 16)
-                        var s = root.clampSize(startW + (g.x - startGX), startH + (g.y - startGY), minW, minH, Math.max(minW, maxW), Math.max(minH, maxH))
+                        let g = mapToGlobal(mouse.x, mouse.y)
+                        let minW = Math.ceil(root.minBodyW() + 16)
+                        let minH = Math.ceil(root.minBodyH() + 16)
+                        let s = root.clampSize(startW + (g.x - startGX), startH + (g.y - startGY), minW, minH, Math.max(minW, maxW), Math.max(minH, maxH))
                         root.width = s[0]
                         root.height = s[1]
                     }

@@ -44,15 +44,15 @@ Item {
     function gradeText() {
         if (!info || info.grade <= 0)
             return "Grade: -"
-        var g = info.grade
-        var name = (g >= 1 && g <= 6) ? "Kyouiku" : g === 8 ? "Jouyou" : (g === 9 || g === 10) ? "Jinmeiyou" : "Grade"
+        let g = info.grade
+        let name = (g >= 1 && g <= 6) ? "Kyouiku" : g === 8 ? "Jouyou" : (g === 9 || g === 10) ? "Jinmeiyou" : "Grade"
         return name + ": " + g
     }
 
     // Global screen point in (the controller already resolves in
     // global coordinates). Non-kanji never opens a card.
     function showFor(ch, gx, gy) {
-        var ok = isKanji(ch)
+        let ok = isKanji(ch)
         info = ok ? cardBackend.card_for(ch) : null
         if (!ok || info === null || info.character === "") {
             close()
@@ -60,18 +60,18 @@ Item {
         }
         glyph = ch
         if (parent) {
-            var p = parent.mapFromGlobal(gx, gy)
+            let p = parent.mapFromGlobal(gx, gy)
             // Confine the card to the window with edge padding:
             // centered popup on a 24px anchor overhangs by
             // (cardWidth-24)/2 each side; clamp the anchor, and
             // flip above the trigger when the card would cross
             // the bottom padding edge.
-            var pad = 8 * Sh.Theme.uiScale
-            var half = (shadcnCard.cardWidth - width) / 2
-            var lo = half + pad
-            var hi = parent.width - half - width - pad
+            let pad = 8 * Sh.Theme.uiScale
+            let half = (shadcnCard.cardWidth - width) / 2
+            let lo = half + pad
+            let hi = parent.width - half - width - pad
             root.x = Math.round(hi >= lo ? Math.max(lo, Math.min(p.x, hi)) : p.x)
-            var cardH = cardCol.implicitHeight + 2 * Sh.Theme.space2_5
+            let cardH = cardCol.implicitHeight + 2 * Sh.Theme.space2_5
             if (p.y + height + shadcnCard.sideOffset + cardH + pad <= parent.height) {
                 shadcnCard.side = Sh.HoverCard.Side.BottomEdge
                 // Card top = root.y + height + sideOffset; p.y-20
@@ -177,9 +177,9 @@ Item {
             }
             Rectangle {
                 Layout.fillWidth: true
+                Layout.preferredHeight: 1
                 Layout.topMargin: Sh.Theme.space2
                 Layout.bottomMargin: Sh.Theme.space2
-                height: 1
                 color: Sh.Theme.border
             }
             RowLayout {

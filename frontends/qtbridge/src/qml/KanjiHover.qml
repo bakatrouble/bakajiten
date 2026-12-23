@@ -29,9 +29,9 @@ Item {
     // Global hover point in: widget under cursor, then character
     // under cursor (KanjiHover::eventFilter MouseMove parity).
     function resolve(g) {
-        var ch = ""
-        for (var i = 0; i < surfaces.length; i++) {
-            var s = surfaces[i]
+        let ch = ""
+        for (let i = 0; i < surfaces.length; i++) {
+            let s = surfaces[i]
             if (s === null || s === undefined)
                 continue
             try {

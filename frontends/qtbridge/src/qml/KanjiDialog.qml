@@ -76,14 +76,14 @@ Sh.Dialog {
         // nothing opens (Widgets kanjiAt parity). first_kanji
         // alone passes latin letters (KanjiVG ships them), so
         // the kanji-only filter applies on top.
-        var target = kanji.first_kanji(ch)
+        let target = kanji.first_kanji(ch)
         if (target === "" || !kanji.is_kanji(target))
             return
         kanji.open(ch)
         info = kanji.info
         // Parts enable rule (KanjiDialog parity): only when the
         // character decomposes into other parts.
-        var decomposable = info !== null && info.parts.length > 0 && !(info.parts.length === 1 && info.parts[0] === info.character)
+        let decomposable = info !== null && info.parts.length > 0 && !(info.parts.length === 1 && info.parts[0] === info.character)
         dialogLists.partsCheck.enabled = decomposable
         if (!decomposable)
             dialogLists.partsCheck.checked = false
@@ -135,11 +135,11 @@ Sh.Dialog {
     function buildInfoHtml() {
         if (root.info === null || root.info.details === undefined)
             return ""
-        var dim = Sh.Theme.mutedForeground.toString()
-        var body = Sh.Theme.foreground.toString()
-        var out = ""
-        for (var i = 0; i < root.info.details.length; i++) {
-            var d = root.info.details[i]
+        let dim = Sh.Theme.mutedForeground.toString()
+        let body = Sh.Theme.foreground.toString()
+        let out = ""
+        for (let i = 0; i < root.info.details.length; i++) {
+            let d = root.info.details[i]
             if (i > 0)
                 out += "<br>"
             out += "<span style=\"color:" + dim + ";font-weight:bold\">" + escHtml(captionFor(d.key)) + " </span>"

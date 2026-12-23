@@ -63,7 +63,7 @@ RowLayout {
                 pressX = mouse.x
                 pressY = mouse.y
                 dragged = false
-                var p = mapToItem(flick.contentItem, mouse.x, mouse.y)
+                let p = mapToItem(flick.contentItem, mouse.x, mouse.y)
                 host.dragStartAt(p.x, p.y)
             }
             onPositionChanged: mouse => {
@@ -72,7 +72,7 @@ RowLayout {
                 if (!dragged && Math.abs(mouse.x - pressX) + Math.abs(mouse.y - pressY) < 4)
                     return
                 dragged = true
-                var p = mapToItem(flick.contentItem, mouse.x, mouse.y)
+                let p = mapToItem(flick.contentItem, mouse.x, mouse.y)
                 host.dragMovedTo(p.x, p.y)
             }
             onClicked: {

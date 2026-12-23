@@ -101,7 +101,7 @@ Sh.Dialog {
             Rectangle {
                 // 1px divider between the category list and the page.
                 Layout.fillHeight: true
-                width: 1
+                Layout.preferredWidth: 1
                 color: Sh.Theme.border
             }
             StackLayout {
@@ -153,7 +153,7 @@ Sh.Dialog {
                         Layout.fillWidth: true
                         Layout.topMargin: Sh.Theme.space2
                         Layout.bottomMargin: Sh.Theme.space2
-                        height: 1
+                        Layout.preferredHeight: 1
                         color: Sh.Theme.border
                     }
                     // Section: theme (light/dark/system, applied live).
@@ -183,7 +183,7 @@ Sh.Dialog {
                         Layout.fillWidth: true
                         Layout.topMargin: Sh.Theme.space2
                         Layout.bottomMargin: Sh.Theme.space2
-                        height: 1
+                        Layout.preferredHeight: 1
                         color: Sh.Theme.border
                     }
                     // Section: readings.

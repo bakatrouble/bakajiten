@@ -4,7 +4,6 @@
 // the shared hover card, and re-opening for an accepted kanji,
 // all reached through the signals below.
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Shadcn as Sh
 

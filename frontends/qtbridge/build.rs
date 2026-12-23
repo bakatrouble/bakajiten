@@ -80,7 +80,13 @@ fn main() {
         "cargo::rustc-env=BAKAJITEN_QML_BUNDLE={:x}",
         bundle_hash(&blob)
     );
+
+    // qmltypes for qmllint (scripts/check-qmllint.sh); no effect
+    // on the shipped binary.
+    generate_qmltypes(&manifest, &out_dir);
 }
+
+include!("build_qmltypes.rs");
 
 /// Collect `.qml`, `qmldir`, `.ttf` and `.js` files under `dir`
 /// (recursive), alias = path relative to the qml root.

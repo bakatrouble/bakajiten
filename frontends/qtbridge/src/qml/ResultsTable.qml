@@ -81,13 +81,13 @@ Item {
             hideTagTip()
             return
         }
-        var pos = cellText.positionAt(mx - cellText.x, my - cellText.y)
+        let pos = cellText.positionAt(mx - cellText.x, my - cellText.y)
         if (pos < 0) {
             hideTagTip()
             return
         }
-        var tip = ""
-        for (var i = 0; i < spans.length; i++) {
+        let tip = ""
+        for (let i = 0; i < spans.length; i++) {
             if (pos >= spans[i].s && pos < spans[i].e) {
                 tip = spans[i].tip
                 break
@@ -97,7 +97,7 @@ Item {
             hideTagTip()
             return
         }
-        var p = mouse.mapToItem(Overlay.overlay, mx, my)
+        let p = mouse.mapToItem(Overlay.overlay, mx, my)
         tagTip.x = p.x + 12
         tagTip.y = p.y + 18
         tagTip.text = tip
@@ -117,11 +117,11 @@ Item {
     function charAtX(text, x) {
         if (!text || x < 0)
             return ""
-        var chars = Array.from(text)
-        var lo = 0, hi = chars.length
+        let chars = Array.from(text)
+        let lo = 0, hi = chars.length
         while (lo < hi) {
-            var mid = (lo + hi) >> 1
-            var pre = chars.slice(0, mid + 1).join("")
+            let mid = (lo + hi) >> 1
+            let pre = chars.slice(0, mid + 1).join("")
             if (cellMetrics.advanceWidth(pre) <= x)
                 lo = mid + 1
             else
@@ -144,20 +144,20 @@ Item {
     // is the content x (`p + contentX`) over the live column
     // widths. The delegate text sits 4 px inside the cell edge.
     function kanjiAtGlobal(g) {
-        var p = table.mapFromGlobal(g.x, g.y)
+        let p = table.mapFromGlobal(g.x, g.y)
         if (p.x < 0 || p.y < 0 || p.x >= table.width || p.y >= table.height)
             return ""
-        var rh = root.rowH()
-        var row = Math.floor((p.y + table.contentY) / rh)
+        let rh = root.rowH()
+        let row = Math.floor((p.y + table.contentY) / rh)
         if (row < 0 || row >= table.rows)
             return ""
-        var cx = p.x + table.contentX
-        var w0 = root.colWidths[0], w1 = root.colWidths[1]
-        var col = -1, cellX = 0
+        let cx = p.x + table.contentX
+        let w0 = root.colWidths[0], w1 = root.colWidths[1]
+        let col = -1, cellX = 0
         if (cx < w0) { col = 0; cellX = cx }
         else if (cx < w0 + w1) { col = 1; cellX = cx - w0 }
         else { col = 2; cellX = cx - w0 - w1 }
-        var text = ""
+        let text = ""
         try {
             text = root.model.hover_text(row, col)
         } catch (e) {
@@ -334,7 +334,7 @@ Item {
         onPositionChanged: mouse => {
             if (!pressed)
                 return
-            var w = Math.max(40, startW + (mapToGlobal(mouse.x, mouse.y).x - startGX))
+            let w = Math.max(40, startW + (mapToGlobal(mouse.x, mouse.y).x - startGX))
             root.colWidths = [w, root.colWidths[1]]
             root.layoutColumns()
         }
@@ -354,7 +354,7 @@ Item {
         onPositionChanged: mouse => {
             if (!pressed)
                 return
-            var w = Math.max(40, startW + (mapToGlobal(mouse.x, mouse.y).x - startGX))
+            let w = Math.max(40, startW + (mapToGlobal(mouse.x, mouse.y).x - startGX))
             root.colWidths = [root.colWidths[0], w]
             root.layoutColumns()
         }

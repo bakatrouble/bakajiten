@@ -28,5 +28,8 @@ ureq = { version = "3.4", default-features = false, features = ["rustls"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 flate2 = "1"
 
+[build-dependencies]
+syn = { version = "2", features = ["full"] }
+
 [lints]
 workspace = true

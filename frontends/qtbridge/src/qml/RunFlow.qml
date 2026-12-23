@@ -34,22 +34,22 @@ Column {
     // they wrap anywhere instead of overflowing.
     property var lines: splitLines(runs)
     function splitLines(runs) {
-        var out = [[]]
-        var off = 0
+        let out = [[]]
+        let off = 0
         if (runs === null || runs === undefined)
             return out
-        for (var i = 0; i < runs.length; i++) {
-            var parts = String(runs[i].text).split("\n")
-            for (var j = 0; j < parts.length; j++) {
+        for (let i = 0; i < runs.length; i++) {
+            let parts = String(runs[i].text).split("\n")
+            for (let j = 0; j < parts.length; j++) {
                 if (j > 0) {
                     out.push([])
                     off++
                 }
-                var words = parts[j].match(/[^ \t]+[ \t]*|[ \t]+/g) || []
-                for (var w = 0; w < words.length; w++) {
-                    var chars = Array.from(words[w])
-                    for (var c = 0; c < chars.length; c += 16) {
-                        var piece = chars.slice(c, c + 16).join("")
+                let words = parts[j].match(/[^ \t]+[ \t]*|[ \t]+/g) || []
+                for (let w = 0; w < words.length; w++) {
+                    let chars = Array.from(words[w])
+                    for (let c = 0; c < chars.length; c += 16) {
+                        let piece = chars.slice(c, c + 16).join("")
                         out[out.length - 1].push({run: runs[i], text: piece, off: off})
                         off += Array.from(piece).length
                     }
@@ -83,18 +83,18 @@ Column {
     // starting MouseArea, whose local coords can leave the run
     // entirely — hence the geometry walk from run-local points.
     function pointToIndex(px, py) {
-        var bestLine = -1
-        var bestDist = 0
-        for (var l = 0; l < lineRepeater.count; l++) {
-            var flow = lineRepeater.itemAt(l)
+        let bestLine = -1
+        let bestDist = 0
+        for (let l = 0; l < lineRepeater.count; l++) {
+            let flow = lineRepeater.itemAt(l)
             if (flow === null)
                 continue
-            var fo = flow.mapToItem(root, 0, 0)
+            let fo = flow.mapToItem(root, 0, 0)
             if (py >= fo.y && py < fo.y + flow.height) {
                 bestLine = l
                 break
             }
-            var d = Math.abs(py - (fo.y + flow.height / 2))
+            let d = Math.abs(py - (fo.y + flow.height / 2))
             if (bestLine < 0 || d < bestDist) {
                 bestDist = d
                 bestLine = l
@@ -102,17 +102,17 @@ Column {
         }
         if (bestLine < 0)
             return 0
-        var flow2 = lineRepeater.itemAt(bestLine)
+        let flow2 = lineRepeater.itemAt(bestLine)
         if (flow2 === null || flow2.runs.count === 0)
             return 0
-        var pick = -1
-        var firstX = 0
-        var lastEnd = 0
-        for (var r = 0; r < flow2.runs.count; r++) {
-            var item = flow2.runs.itemAt(r)
+        let pick = -1
+        let firstX = 0
+        let lastEnd = 0
+        for (let r = 0; r < flow2.runs.count; r++) {
+            let item = flow2.runs.itemAt(r)
             if (item === null)
                 continue
-            var o = item.mapToItem(root, 0, 0)
+            let o = item.mapToItem(root, 0, 0)
             if (r === 0)
                 firstX = o.x
             lastEnd = o.x + item.width
@@ -123,8 +123,8 @@ Column {
         }
         if (pick < 0)
             pick = px < firstX ? 0 : flow2.runs.count - 1
-        var chosen = flow2.runs.itemAt(pick)
-        var co = chosen.mapToItem(root, 0, 0)
+        let chosen = flow2.runs.itemAt(pick)
+        let co = chosen.mapToItem(root, 0, 0)
         return chosen.partOff + chosen.indexAtLocal(px - co.x)
     }
 
@@ -140,10 +140,10 @@ Column {
 
     // Plain sense text for copying: all runs concatenated.
     function plainText() {
-        var out = ""
+        let out = ""
         if (runs === null || runs === undefined)
             return out
-        for (var i = 0; i < runs.length; i++)
+        for (let i = 0; i < runs.length; i++)
             out += runs[i].text
         return out
     }
@@ -171,7 +171,7 @@ Column {
         tagTip.visible = false
         if (!hovering || (seg.tip || "") === "")
             return
-        var p = item.mapToItem(Overlay.overlay, mx, my)
+        let p = item.mapToItem(Overlay.overlay, mx, my)
         tagTip.x = p.x
         tagTip.y = p.y + 18
         tagTip.text = seg.tip
@@ -195,10 +195,10 @@ Column {
                     height: runLabel.implicitHeight
                     FontMetrics { id: runFm; font: runLabel.font }
                     function indexAtLocal(x) {
-                        var chars = Array.from(modelData.text)
-                        var acc = 0
-                        for (var i = 0; i < chars.length; i++) {
-                            var w = runFm.advanceWidth(chars[i])
+                        let chars = Array.from(modelData.text)
+                        let acc = 0
+                        for (let i = 0; i < chars.length; i++) {
+                            let w = runFm.advanceWidth(chars[i])
                             if (x < acc + w / 2)
                                 return i
                             acc += w
@@ -250,7 +250,7 @@ Column {
                             pressX = mouse.x
                             pressY = mouse.y
                             dragged = false
-                            var rp = runMouse.mapToItem(root, mouse.x, mouse.y)
+                            let rp = runMouse.mapToItem(root, mouse.x, mouse.y)
                             root.dragStarted(rp.x, rp.y)
                             // Press dismisses any showing tip (the
                             // next hover re-arms it).
@@ -269,7 +269,7 @@ Column {
                             if (!dragged && Math.abs(mouse.x - pressX) + Math.abs(mouse.y - pressY) < 8)
                                 return
                             dragged = true
-                            var cp = runMouse.mapToItem(root, mouse.x, mouse.y)
+                            let cp = runMouse.mapToItem(root, mouse.x, mouse.y)
                             root.dragMoved(cp.x, cp.y)
                         }
                         onContainsMouseChanged: root.tipHover(modelData.run, containsMouse, runMouse, mouseX, mouseY)
@@ -283,7 +283,7 @@ Column {
                             root.dragClicked()
                         }
                         onDoubleClicked: {
-                            var k = root.firstKanjiOf(modelData.text)
+                            let k = root.firstKanjiOf(modelData.text)
                             if (k !== "")
                                 root.openKanji(k)
                         }

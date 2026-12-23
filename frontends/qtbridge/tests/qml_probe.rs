@@ -115,18 +115,9 @@ fn check_notes(notes: &HashMap<String, String>) {
         "search must produce rows, notes: {:?}",
         notes
     );
-    assert_eq!(
-        notes.get("heading").map(String::as_str),
-        Some("手当て")
-    );
-    assert_eq!(
-        notes.get("hasArticle").map(String::as_str),
-        Some("true")
-    );
-    let selection = notes
-        .get("selection")
-        .map(String::as_str)
-        .unwrap_or("");
+    assert_eq!(notes.get("heading").map(String::as_str), Some("手当て"));
+    assert_eq!(notes.get("hasArticle").map(String::as_str), Some("true"));
+    let selection = notes.get("selection").map(String::as_str).unwrap_or("");
     assert!(
         selection.contains("当て"),
         "drag selection must span the heading tail, got {selection:?}"
@@ -134,14 +125,12 @@ fn check_notes(notes: &HashMap<String, String>) {
     assert_eq!(
         notes.get("hoverChar").map(String::as_str),
         Some("手"),
-        "hover over the heading kanji must resolve it, notes: {:?}",
-        notes
+        "hover over the heading kanji must resolve it, notes: {notes:?}"
     );
     assert_eq!(
         notes.get("hoverVisible").map(String::as_str),
         Some("true"),
-        "kanji hover card anchor must show, notes: {:?}",
-        notes
+        "kanji hover card anchor must show, notes: {notes:?}"
     );
     assert_eq!(
         notes.get("hoverOpened").map(String::as_str),
@@ -153,17 +142,20 @@ fn check_notes(notes: &HashMap<String, String>) {
         Some("true"),
         "double-click on the heading kanji must open the dialog"
     );
-    assert_eq!(
-        notes.get("dialogChar").map(String::as_str),
-        Some("手")
-    );
+    assert_eq!(notes.get("dialogChar").map(String::as_str), Some("手"));
     assert_eq!(
         notes.get("tableY1").map(String::as_str),
         notes.get("tableY0").map(String::as_str),
         "wheel over the article pane must not scroll the covered table, notes: {notes:?}"
     );
-    let menu_w: i32 = notes.get("menuImplicitW").and_then(|v| v.parse().ok()).unwrap_or(0);
-    let menu_h: i32 = notes.get("menuImplicitH").and_then(|v| v.parse().ok()).unwrap_or(0);
+    let menu_w: i32 = notes
+        .get("menuImplicitW")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    let menu_h: i32 = notes
+        .get("menuImplicitH")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
     assert!(
         menu_w > 100 && menu_h > 50,
         "File menu must have a real size, got {menu_w}x{menu_h}, notes: {notes:?}"
@@ -178,6 +170,12 @@ fn check_notes(notes: &HashMap<String, String>) {
         Some("true"),
         "dictionaries dialog must open"
     );
+    check_dialog_flags(notes);
+}
+
+/// Dialog modality/type/header assertions (split out for
+/// clippy cognitive-complexity).
+fn check_dialog_flags(notes: &HashMap<String, String>) {
     for key in ["dictWindow", "settingsWindow", "aboutWindow", "kanjiWindow"] {
         assert_eq!(
             notes.get(key).map(String::as_str),
@@ -190,7 +188,13 @@ fn check_notes(notes: &HashMap<String, String>) {
         Some("0"),
         "modal backdrop blur must stay off (unvendored shaders), notes: {notes:?}"
     );
-    for key in ["dictHeader", "settingsHeader", "aboutHeader", "aboutQtHeader", "kanjiHeader"] {
+    for key in [
+        "dictHeader",
+        "settingsHeader",
+        "aboutHeader",
+        "aboutQtHeader",
+        "kanjiHeader",
+    ] {
         assert_eq!(
             notes.get(key).map(String::as_str),
             Some("false"),

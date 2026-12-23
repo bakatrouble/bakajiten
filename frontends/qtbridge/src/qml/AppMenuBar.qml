@@ -72,7 +72,7 @@ MenuBar {
         contentItem: ListView {
             implicitHeight: contentHeight
             implicitWidth: { // widest delegate (list alone reports 0)
-                var w = 0
+                let w = 0
                 for (let i = 0; i < count; i++) {
                     const it = itemAtIndex(i)
                     if (it && it.implicitWidth > w)
@@ -148,7 +148,7 @@ MenuBar {
         contentItem: ListView {
             implicitHeight: contentHeight
             implicitWidth: { // widest delegate (list alone reports 0)
-                var w = 0
+                let w = 0
                 for (let i = 0; i < count; i++) {
                     const it = itemAtIndex(i)
                     if (it && it.implicitWidth > w)
