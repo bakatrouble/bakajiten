@@ -122,6 +122,15 @@ C.Dialog {
     background: Rectangle {
         color: Theme.popover
         radius: control._cornerRadius
+        // bakajiten patch: bleed surface color into the QPA
+        // window-decoration margins (10px+ on Wayland), so no
+        // transparent frame shows between chrome and surface.
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -64
+            color: parent.color
+            z: -1
+        }
         border.width: Theme.overlayRingWidth
         border.color: Theme.overlayRing
         layer.enabled: false // bakajiten patch: no layer padding hairline

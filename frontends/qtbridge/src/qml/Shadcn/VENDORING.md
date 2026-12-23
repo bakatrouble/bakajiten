@@ -55,7 +55,10 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
   MultiEffect shadow is disabled and the layer is off
   entirely (its padding strip was transparent at the window
   bottom and left an inner hairline; toplevel windows get
-  the compositor shadow). Added `showHeader`
+  the compositor shadow). The surface also bleeds its color
+  64px past its bounds (child rect) to fill QPA
+  window-decoration margins, which otherwise show as a
+  transparent frame between chrome and surface on Wayland. Added `showHeader`
   (default true); bakajiten
   window dialogs set it false — the window manager title bar
   already shows title + close button for top-level windows.

@@ -28,6 +28,13 @@ Sh.Dialog {
         radius: 0
         border.width: Sh.Theme.overlayRingWidth
         border.color: Sh.Theme.overlayRing
+        // Bleed into QPA window-decoration margins (see Dialog).
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -64
+            color: parent.color
+            z: -1
+        }
         layer.enabled: false
         layer.effect: MultiEffect {
             autoPaddingEnabled: true
