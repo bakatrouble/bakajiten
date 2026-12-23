@@ -89,12 +89,41 @@ ColumnLayout {
         }
 
         // Rows draw the family name in the family itself.
-        labelDelegate: Text {
-            text: parent.label
-            font.family: parent.value !== "" ? parent.value : Qt.application.font.family
-            font.pointSize: 11 * Sh.Theme.uiScale
-            color: parent.highlighted ? Sh.Theme.accentForeground : Sh.Theme.foreground
-            elide: Text.ElideRight
+        labelDelegate: Item {
+            id: row
+
+            readonly property string family: parent.value !== "" ? parent.value : Qt.application.font.family
+            readonly property color ink: parent.highlighted ? Sh.Theme.accentForeground : Sh.Theme.foreground
+
+            width: parent.width
+            implicitHeight: Math.max(nameText.implicitHeight, sampleText.implicitHeight)
+
+            Text {
+                id: nameText
+
+                anchors.left: parent.left
+                anchors.right: sampleText.visible ? sampleText.left : parent.right
+                anchors.rightMargin: Sh.Theme.space2
+                anchors.verticalCenter: parent.verticalCenter
+                text: row.parent.label
+                font.family: row.family
+                font.pointSize: 11 * Sh.Theme.uiScale
+                color: row.ink
+                elide: Text.ElideRight
+            }
+
+            // Japanese sample, right-aligned, in the same family.
+            Text {
+                id: sampleText
+
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                visible: row.parent.value !== ""
+                text: "\u3042\u30A2\u4E9C"
+                font.family: row.family
+                font.pointSize: 11 * Sh.Theme.uiScale
+                color: row.ink
+            }
         }
     }
 
