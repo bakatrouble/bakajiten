@@ -391,13 +391,12 @@ ApplicationWindow {
         // Popover (dialogs + table surface) brighter than the
         // shadcn default #171717 in dark; light stays white.
         Sh.Theme.setToken("popover", "#262626", true)
-        // Accent orange darker than shadcn amber primary:
-        // pre-shadcn accent pair; foreground ink is the
-        // window background color (knockout on the fill).
-        Sh.Theme.setToken("primary", "#B45309", true)
-        Sh.Theme.setToken("primary", "#92400E", false)
-        Sh.Theme.setToken("primaryForeground", "#2C2C2C", true)
-        Sh.Theme.setToken("primaryForeground", "#F8F8F9", false)
+        // Accent orange darker than shadcn amber primary,
+        // white foreground ink.
+        Sh.Theme.setToken("primary", "#92400E", true)
+        Sh.Theme.setToken("primary", "#78350F", false)
+        Sh.Theme.setToken("primaryForeground", "#FFFFFF", true)
+        Sh.Theme.setToken("primaryForeground", "#FFFFFF", false)
         // The shadcn modal backdrop replaces captured content
         // with a shader blur; the blur .qsb shaders are not
         // vendored, so the capture renders nothing and the
