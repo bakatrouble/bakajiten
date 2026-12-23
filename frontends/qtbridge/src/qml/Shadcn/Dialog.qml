@@ -127,7 +127,11 @@ C.Dialog {
         layer.enabled: true
         layer.effect: MultiEffect {
             autoPaddingEnabled: true
-            shadowEnabled: true
+            // bakajiten patch: shadow off — its padding area
+            // was left transparent at the window's bottom edge
+            // (see-through strip); toplevel windows get the
+            // compositor's shadow instead.
+            shadowEnabled: false
             shadowColor: Theme.shadowColor
             shadowBlur: Theme.shadowBlur
             shadowVerticalOffset: Theme.shadowOffset
