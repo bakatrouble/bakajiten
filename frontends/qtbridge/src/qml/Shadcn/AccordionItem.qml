@@ -85,7 +85,7 @@ Item {
             id: header
             objectName: "trigger"
             width: parent.width
-            height: 40 // bakajiten patch: header height (gap to strip)
+            height: 34
             opacity: item.enabled ? 1.0 : 0.5   // aria-disabled:opacity-50
             color: item.expanded ? Theme.alpha(Theme.muted, 0.5) : "transparent"
 
@@ -124,14 +124,14 @@ Item {
             objectName: "content"
             width: parent.width
             // Natural height plus bottom padding while open; 0 while closed.
-            height: item.expanded ? body.implicitHeight + Theme.space2 : 0 // bakajiten patch: collapsed bottom padding
+            height: item.expanded ? body.implicitHeight + Theme.space2 * 2 : 0 // bakajiten patch: symmetric body paddings
             clip: true
             Behavior on height { NumberAnimation { duration: Theme.durBase; easing.type: Easing.OutCubic } }
 
             ColumnLayout {
                 id: body
                 x: Theme.space2                       // px-2
-                y: 0
+                y: Theme.space2 // bakajiten patch: top body padding, matches bottom
                 width: parent.width - Theme.space2 * 2
                 spacing: Theme.space2
             }
