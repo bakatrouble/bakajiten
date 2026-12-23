@@ -125,7 +125,7 @@ impl Article {
             );
         }
         if !forms.is_empty() {
-            let text = forms.join("、");
+            let text = forms.join("\n");
             add("forms", 0, 0, &text, &mut segments, &mut parts, &mut off);
         }
         Self {

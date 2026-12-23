@@ -190,9 +190,9 @@ Item {
         if (seg.kind === "heading")
             return headingIndexAt(p.x)
         if (seg.kind === "reading")
-            return readingIndexAt(p.x, p.y)
+            return probe.indexAt(readComp.readingLabel, p.x, p.y)
         if (seg.kind === "forms")
-            return indexAtX(formsComp.formsLabel.text, p.x, bodyFm)
+            return probe.indexAt(formsComp.formsLabel, p.x, p.y)
         if (seg.kind === "sense") {
             let d = senseRepeater.itemAt(seg.pos)
             return d !== null ? d.pointToIndex(p.x, p.y) : 0
@@ -224,25 +224,16 @@ Item {
         let p = bestItem.mapFromItem(articleFlick.contentItem, cx, cy)
         return best.start + segIndexAt(best, p)
     }
-    function readingIndexAt(mx, my) {
-        // positionAt outside the ink returns the far index,
-        // so clamp on the content geometry first.
-        let label = readComp.readingLabel
-        if (mx <= 0)
-            return 0
-        if (mx >= label.contentWidth)
-            return label.length
-        let p = label.positionAt(mx, my)
-        if (p < 0)
-            p = mx < label.contentWidth / 2 ? 0 : label.length
-        return Math.max(0, Math.min(label.length, p))
-    }
-    function syncReading() {
-        let r = localRangeFor("reading", 0), label = readComp.readingLabel
+    function syncEdit(kind, label) {
+        let r = localRangeFor(kind, 0)
         if (r.from < 0)
             label.deselect()
         else
             label.select(r.from, r.to)
+    }
+    function syncReading() {
+        syncEdit("reading", readComp.readingLabel)
+        syncEdit("forms", formsComp.formsLabel)
     }
     function setSelectionGlobal(from, to) {
         if (from < 0 || to <= from) {
@@ -284,6 +275,7 @@ Item {
         selTo = -1
         dragAnchor = -1
         readComp.readingLabel.deselect()
+        formsComp.formsLabel.deselect()
     }
     function showArticle(newArticle) {
         clearSelection()

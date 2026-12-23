@@ -22,14 +22,6 @@ RowLayout {
     visible: host.article !== null && host.article.kanji.length > 0
     Layout.fillWidth: true
 
-    FontMetrics {
-        id: bodyFm
-        font: Qt.font({
-            family: Sh.Theme.fontSans,
-            pointSize: 10 * Sh.Theme.uiScale
-        })
-    }
-
     Label {
         text: "Forms:"
         font: Qt.font({
@@ -43,26 +35,24 @@ RowLayout {
     Item {
         id: formsItem
         Layout.fillWidth: true
-        implicitHeight: formsLabel.implicitHeight
-        Rectangle {
-            visible: host.localRangeFor("forms", 0).from >= 0
-            x: host.xForIndex(formsLabel.text, Math.max(0, host.localRangeFor("forms", 0).from), bodyFm)
-            width: host.xForIndex(formsLabel.text, host.localRangeFor("forms", 0).to, bodyFm) - x
-            y: 0
-            height: parent.height
-            color: Sh.Theme.primary
-            opacity: 0.35
-        }
-        Label {
+        implicitHeight: formsText.implicitHeight
+        TextEdit {
             id: formsText
             width: parent.width
-            text: host.article ? host.article.kanji.join("、") : ""
+            // One form per line (matches the copy text).
+            text: host.article ? host.article.kanji.join("\n") : ""
             font: Qt.font({
                 family: Sh.Theme.fontSans,
                 pointSize: 10 * Sh.Theme.uiScale
             })
             color: Sh.Theme.mutedForeground
             wrapMode: Text.Wrap
+            readOnly: true
+            selectByMouse: false
+            cursorVisible: false
+            activeFocusOnPress: false
+            selectionColor: Sh.Theme.primary
+            selectedTextColor: "white"
         }
         MouseArea {
             anchors.fill: parent
