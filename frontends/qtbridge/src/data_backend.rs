@@ -49,6 +49,7 @@ pub mod backend {
         manifest_sizes: std::collections::HashMap<String, u64>,
         remote_versions: std::collections::HashMap<String, String>,
         store_reload_attempted: bool,
+        dirty_dicts: Vec<String>,
     }
 
     impl QListModel for DataBackend {
@@ -321,9 +322,7 @@ pub mod backend {
             }
         }
 
-        /// Download one artifact on a worker thread (parallel
-        /// with other downloads): row goes busy, fetch+gunzip+
-        /// save off-thread, completion into `refresh()`.
+        /// Download one artifact on a worker thread (parallel).
         #[qslot]
         fn download(&mut self, file: String, index: i32) {
             if file == "handwriting" {
@@ -349,6 +348,7 @@ pub mod backend {
                 let result = downloads::fetch_and_save(&file, &dest);
                 handle.invoke_mut(move |backend: &mut DataBackend| {
                     backend.busy_files.remove(&file);
+                    if result.is_ok() { backend.dirty_dicts.push(file.clone()); }
                     backend.store_reload_attempted = false;
                     backend.refresh();
                     backend.set_info_text(match result {

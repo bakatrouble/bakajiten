@@ -61,6 +61,7 @@ impl DataBackend {
         let handle = self.get_thread_handle();
         std::thread::spawn(move || {
             let mut failed = 0;
+            let mut succeeded: Vec<String> = Vec::new();
             for (file, dest) in &jobs {
                 let started = file.clone();
                 handle.invoke_mut(move |backend: &mut DataBackend| {
@@ -73,6 +74,8 @@ impl DataBackend {
                 let result = fetch_and_save(file, dest);
                 if result.is_err() {
                     failed += 1;
+                } else {
+                    succeeded.push(file.clone());
                 }
                 let done = file.clone();
                 handle.invoke_mut(move |backend: &mut DataBackend| {
@@ -88,6 +91,7 @@ impl DataBackend {
                 for file in &names {
                     backend.busy_files.remove(file);
                 }
+                backend.dirty_dicts.extend(succeeded);
                 backend.store_reload_attempted = false;
                 backend.refresh();
                 backend.set_info_text(if failed == 0 {
@@ -140,17 +144,18 @@ impl DataBackend {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .any_missing();
-        if !missing {
+        if !missing && self.dirty_dicts.is_empty() {
             return;
         }
         self.store_reload_attempted = true;
+        let force = std::mem::take(&mut self.dirty_dicts);
         let handle = self.get_thread_handle();
         std::thread::spawn(move || {
             let loaded = crate::store::load_missing();
             handle.invoke_mut(move |backend: &mut DataBackend| {
                 let still_missing = {
                     let mut store = store().lock().unwrap_or_else(|e| e.into_inner());
-                    store.assign_missing(loaded);
+                    store.assign_loaded(&loaded, &force);
                     store.any_missing()
                 };
                 // Failed loads stay attempted (no respawn loop);

@@ -131,20 +131,30 @@ impl Store {
         }
     }
 
-    /// Assign freshly loaded dictionaries into still-`None`
-    /// slots (see `load_missing`).
-    pub fn assign_missing(&mut self, loaded: LoadedDicts) {
+    /// Assign freshly loaded dictionaries: fill still-`None`
+    /// slots, and replace the slots for `force` files (just
+    /// downloaded — their previous in-memory copy is stale).
+    pub fn assign_loaded(&mut self, loaded: &LoadedDicts, force: &[String]) {
         if self.words.is_none() {
-            self.words = loaded.words;
+            self.words = loaded.words.clone();
         }
         if self.names.is_none() {
-            self.names = loaded.names;
+            self.names = loaded.names.clone();
         }
         if self.kokugo.is_none() {
-            self.kokugo = loaded.kokugo;
+            self.kokugo = loaded.kokugo.clone();
         }
         if self.kanji.is_none() {
-            self.kanji = loaded.kanji;
+            self.kanji = loaded.kanji.clone();
+        }
+        for file in force {
+            match file.as_str() {
+                "jmdict.bin" if loaded.words.is_some() => self.words = loaded.words.clone(),
+                "jmnedict.bin" if loaded.names.is_some() => self.names = loaded.names.clone(),
+                "kokugo.bin" if loaded.kokugo.is_some() => self.kokugo = loaded.kokugo.clone(),
+                "kanji.bin" if loaded.kanji.is_some() => self.kanji = loaded.kanji.clone(),
+                _ => {}
+            }
         }
     }
 
