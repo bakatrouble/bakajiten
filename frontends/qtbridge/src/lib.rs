@@ -27,8 +27,8 @@ use qtbridge::{QApp, QVariantConvertible};
 
 /// App preparation shared by the binary and the offscreen probe
 /// tests: QML resource bundle, debug font sidecar URL, backend
-/// type registrations, import path. No Quick Controls style is
-/// forced (the QML widgets carry their own themed faces).
+/// type registrations, import path. The Quick Controls style is
+/// chosen in `main` (default Basic).
 pub fn prepare_app(app: &mut QApp) {
     qml_bundle::register();
     app.set_initial_property("cjkFontUrl", qml_bundle::font_url().to_qvariant());

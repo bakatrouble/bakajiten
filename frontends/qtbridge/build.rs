@@ -100,6 +100,33 @@ fn main() {
     // qmltypes for qmllint (scripts/check-qmllint.sh); no effect
     // on the shipped binary.
     generate_qmltypes(&manifest, &out_dir);
+
+    link_static_qt();
+}
+
+/// Static Qt: the Qt libraries pulled in by qtbridge only carry
+/// their own symbols. Static plugins (platform, QML modules) and
+/// the system libraries they need come from a link-argument file
+/// generated against the static Qt install (one argument per line,
+/// see `packaging/static-qt/`); empty/unset = shared Qt, no change.
+fn link_static_qt() {
+    println!("cargo::rerun-if-env-changed=BAKAJITEN_STATIC_LINK_ARGS");
+    let Ok(file) = std::env::var("BAKAJITEN_STATIC_LINK_ARGS") else {
+        return;
+    };
+    if file.is_empty() {
+        return;
+    }
+    println!("cargo::rerun-if-changed={file}");
+    let text = std::fs::read_to_string(&file)
+        .unwrap_or_else(|e| panic!("bakajiten-qt: read {file}: {e}"));
+    // A group lets the plugin archives and Qt libs resolve each
+    // other regardless of order.
+    println!("cargo::rustc-link-arg=-Wl,--start-group");
+    for arg in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        println!("cargo::rustc-link-arg={arg}");
+    }
+    println!("cargo::rustc-link-arg=-Wl,--end-group");
 }
 
 include!("build_qmltypes.rs");

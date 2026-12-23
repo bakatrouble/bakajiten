@@ -1,0 +1,20 @@
+#include <QtPlugin>
+Q_IMPORT_PLUGIN(QXcbIntegrationPlugin)
+Q_IMPORT_PLUGIN(QXcbGlxIntegrationPlugin)
+Q_IMPORT_PLUGIN(QXcbEglIntegrationPlugin)
+Q_IMPORT_PLUGIN(QWaylandIntegrationPlugin)
+Q_IMPORT_PLUGIN(QWaylandXdgShellIntegrationPlugin)
+Q_IMPORT_PLUGIN(QWaylandEglClientBufferPlugin)
+Q_IMPORT_PLUGIN(QWaylandBradientDecorationPlugin)
+#include <QtQml/qqmlextensionplugin.h>
+Q_IMPORT_QML_PLUGIN(QtQuick2Plugin)
+Q_IMPORT_QML_PLUGIN(QtQuickLayoutsPlugin)
+Q_IMPORT_QML_PLUGIN(QtQuickEffectsPlugin)
+Q_IMPORT_QML_PLUGIN(QtQuickControls2Plugin)
+Q_IMPORT_QML_PLUGIN(QtQuickControls2BasicStylePlugin)
+Q_IMPORT_QML_PLUGIN(QtQuickTemplates2Plugin)
+Q_IMPORT_QML_PLUGIN(QtQmlModelsPlugin)
+Q_IMPORT_QML_PLUGIN(QtQmlLabsModelsPlugin)
+Q_IMPORT_QML_PLUGIN(QtQmlPlugin)
+Q_IMPORT_QML_PLUGIN(QtQmlCorePlugin)
+
