@@ -324,16 +324,8 @@ Item {
             }
             // Both scrollbars stay live (vertical wheel/drag on the
             // bar, horizontal for wide resized columns).
-            ScrollBar.vertical: ScrollBar {
-                background: Rectangle {
-                    color: "transparent"
-                }
-            }
-            ScrollBar.horizontal: ScrollBar {
-                background: Rectangle {
-                    color: "transparent"
-                }
-            }
+            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.horizontal: ScrollBar {}
 
             delegate: ResultsCell {
                 host: root
