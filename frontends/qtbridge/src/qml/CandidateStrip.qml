@@ -14,6 +14,7 @@ ListView {
     // 2px gaps so each bordered cell reads separately (Breeze
     // toolbar rhythm); indexAt still resolves (gaps hit no cell).
     spacing: 2
+    flickDeceleration: 8000
 
     property int cellSize: 44
     property bool fixedCellSize: true
@@ -74,14 +75,15 @@ ListView {
     onContentXChanged: contentMoved()
 
     // Vertical wheel scrolls horizontally via Flickable.flick
-    // at absolute velocity (dy * 7): each event flings a
+    // at absolute velocity (dy * 12, flickDeceleration 8000):
+    // each event flings a bounded distance, snappy accel/decel.
     // bounded distance like the table's native wheel scroll,
     // no accumulated momentum. Hi-res small deltas give small
     // velocities that still move while events stream.
     function scrollByWheel(dy) {
         if (dy === 0)
             return false
-        flick(dy * 7, 0)
+        flick(dy * 12, 0)
         return true
     }
 
