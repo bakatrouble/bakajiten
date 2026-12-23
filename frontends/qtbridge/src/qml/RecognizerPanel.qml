@@ -78,12 +78,12 @@ Item {
     // spill outside the panel at minimum size.
     function minBodyW() {
         // 8px inner padding on each side.
-        return 200 + 40 + 16
+        return Math.max(200 + 40 + 16, bodyLayout.Layout.minimumWidth + 16)
     }
     function minBodyH() {
         // 8px inner padding top/bottom (16) + four 8px column gaps
         // (32) + two 1px separators.
-        return 200 + 44 + 18 + 16 + 32 + 2
+        return Math.max(200 + 44 + 18 + 16 + 32 + 2, bodyLayout.Layout.minimumHeight + 16)
     }
 
     MultiEffect {
@@ -111,6 +111,7 @@ Item {
         radius: Sh.Theme.radius
 
         ColumnLayout {
+            id: bodyLayout
             // Breeze-like inner padding: 8px around the content,
             // 8px between the blocks, 1px stroke separators between
             // the canvas row, the strip and the status row.
