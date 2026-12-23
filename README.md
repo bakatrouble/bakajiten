@@ -52,13 +52,11 @@ cargo run --release -p utils --bin pack-data -- --kanjivg dataimports/kanjivg \
     --kokugo dataimports/kokugo/kokugo.jsonl --kokugo-out data/kokugo.bin
 ```
 
-Desktop app (Qt6, C++26, `uniffi-bindgen-cpp` on PATH, system yaml-cpp):
+Desktop app (Qt 6 with `qmake6` on PATH, Rust):
 
 ```sh
 git clone git@github.com:bakatrouble/bakajiten.git
-cmake -S frontends/qt -B frontends/qt/build
-cmake --build frontends/qt/build
-cd frontends/qt && ./build/bakajiten
+cargo run -p bakajiten-qtbridge
 ```
 
 Android (JDK 17, Android SDK/NDK, Rust, `uniffi` 0.31, and `cargo-ndk`):
@@ -100,10 +98,9 @@ follow [zkanji](https://github.com/z1dev/zkanji) by Sólyom Zoltán.
 lib/librecognizer/ handwriting recognition (thin wrapper around external/mlkit-ink)
 lib/libdict/       dictionary storage + lookup, UniFFI boundary
 utils/             data pipeline: fetch-data (incl. kokugo import), pack-data
-frontends/qt/      Qt Widgets desktop app
 frontends/android/ Android Compose app
 frontends/web/     Vue/Vite web app
-frontends/qtbridge/ shared Qt bridge/backend crate
+frontends/qtbridge/ Qt Quick desktop app (Rust + QML)
 dataimports/       bulk sources (not in git)
 data/              packed artifacts (not in git)
 ```

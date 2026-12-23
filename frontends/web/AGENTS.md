@@ -16,8 +16,8 @@ with `components.json` + `@/` alias; `cn` from the `cn` package).
 Theme tokens live in `src/assets/css/main.css` — dark background
 #2C2C2C, orange primary. The persisted theme drives
 dark mode through the `.dark` class).
-Shared icons come from the Qt frontend
-(`frontends/qt/resources/icons/`, `currentColor` SVGs via
+Shared icons mirror the desktop app's set
+(`currentColor` SVGs via
 `src/components/AppIcon.vue`).
 The results list holds the full index hit list and virtualizes
 rows (`searchIndices` + per-row `entryAt`, measured uniform row

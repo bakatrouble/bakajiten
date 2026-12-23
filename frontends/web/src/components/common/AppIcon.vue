@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// Shared icon set, mirrored from the Qt frontend
-// (frontends/qt/resources/icons/*.svg). All glyphs paint in
+// Shared icon set, mirrored from the desktop app. All glyphs paint in
 // currentColor, so they follow the theme like ButtonIcon re-tints.
 import closeSvg from '../../assets/icons/close.svg?raw';
 import dictionarySvg from '../../assets/icons/dictionary.svg?raw';

@@ -1,3 +1,2 @@
-# Rust style: defaults, with the 100-column limit shared with the
-# C++ side (frontends/qt/.clang-format).
+# Rust style: defaults, with a 100-column limit.
 max_width = 100

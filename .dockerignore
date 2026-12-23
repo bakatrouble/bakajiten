@@ -5,9 +5,8 @@
 target/
 data/
 dataimports/
-# Packaging outputs (all live under frontends/qt/build-*/).
+# Packaging outputs.
 build-*/
-frontends/qt/build*/
 Bakajiten-*.AppImage
 AppDir/
 # Dev scratch.
