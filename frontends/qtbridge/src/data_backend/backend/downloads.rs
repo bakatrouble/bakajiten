@@ -8,6 +8,7 @@ use qtbridge::{QListModelBase, QmlObject};
 use super::super::fetch::fetch_bytes;
 use super::super::row::RELEASE_BASE;
 use super::DataBackend;
+use crate::store::store;
 
 /// Fetch one artifact (`.bin.gz` transport, unpacked on the fly
 /// like the Widgets zlib path; atomic tmp+rename). Runs on a
@@ -81,12 +82,14 @@ impl DataBackend {
             }
             handle.invoke_mut(move |backend: &mut DataBackend| {
                 backend.download_busy = false;
+                backend.store_reload_attempted = false;
                 backend.refresh();
                 backend.set_info_text(if failed == 0 {
                     String::from("All downloads finished.")
                 } else {
                     format!("{failed} of {total} downloads failed.")
                 });
+                backend.drain_download_queue();
             });
         });
     }
@@ -115,5 +118,51 @@ impl DataBackend {
             }
         }
         any.then_some(total)
+    }
+
+    /// Load dictionaries downloaded since the store was first
+    /// loaded (e.g. in-app after a first launch with files
+    /// missing; the OnceLock store otherwise caches `None` for
+    /// the whole session) — on a worker thread: full validation
+    /// of every artifact takes seconds and must not block the
+    /// UI thread. Completion re-runs refresh so row versions
+    /// appear.
+    pub(super) fn maybe_reload_store(&mut self) {
+        if self.store_reload_attempted {
+            return;
+        }
+        let missing = store()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .any_missing();
+        if !missing {
+            return;
+        }
+        self.store_reload_attempted = true;
+        let handle = self.get_thread_handle();
+        std::thread::spawn(move || {
+            let loaded = crate::store::load_missing();
+            handle.invoke_mut(move |backend: &mut DataBackend| {
+                let still_missing = {
+                    let mut store = store().lock().unwrap_or_else(|e| e.into_inner());
+                    store.assign_missing(loaded);
+                    store.any_missing()
+                };
+                // Failed loads stay attempted (no respawn loop);
+                // download completions reset the flag.
+                backend.store_reload_attempted = still_missing;
+                backend.refresh();
+            });
+        });
+    }
+
+    /// Start queued single downloads (clicked while busy) after
+    /// the current transfer finishes.
+    pub(super) fn drain_download_queue(&mut self) {
+        if self.download_queue.is_empty() {
+            return;
+        }
+        let queued = std::mem::take(&mut self.download_queue);
+        self.download_files(queued);
     }
 }

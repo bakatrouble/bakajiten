@@ -32,7 +32,6 @@ pub mod backend {
     mod downloads;
     mod handwriting;
     use super::status::file_state;
-    use crate::store::store;
     #[derive(Default)]
     pub struct DataBackend {
         rows: Vec<DataRow>,
@@ -48,6 +47,8 @@ pub mod backend {
         update_total_known: bool,
         manifest_sizes: std::collections::HashMap<String, u64>,
         remote_versions: std::collections::HashMap<String, String>,
+        download_queue: Vec<String>,
+        store_reload_attempted: bool,
     }
 
     impl QListModel for DataBackend {
@@ -149,12 +150,6 @@ pub mod backend {
         /// freshly read local versions).
         #[qslot]
         fn refresh(&mut self) {
-            // Pick up dictionaries downloaded since the store was
-            // first loaded (versions/search work without restart).
-            store()
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .reload_missing();
             let sizes: std::collections::HashMap<String, u64> = self
                 .rows
                 .iter()
@@ -209,6 +204,7 @@ pub mod backend {
                     if missing == 1 { "" } else { "s" }
                 )
             });
+            self.maybe_reload_store();
         }
 
         /// Check the remote manifest for updates without freezing
@@ -317,12 +313,9 @@ pub mod backend {
             }
         }
 
-        /// Download one artifact on a worker thread (recognizer
-        /// download pattern): the row goes busy at once, fetch +
-        /// gunzip + save happen off the UI thread, and completion
-        /// marshals back into `refresh()`. The handwriting pack
-        /// rides its own worker path. A second click while flying
-        /// is ignored.
+        /// Download one artifact on a worker thread: row goes
+        /// busy, fetch+gunzip+save off-thread, completion into
+        /// `refresh()`. Clicks while flying queue up.
         #[qslot]
         fn download(&mut self, file: String, index: i32) {
             if file == "handwriting" {
@@ -330,6 +323,12 @@ pub mod backend {
                 return;
             }
             if self.download_busy {
+                let queued = self.download_queue.contains(&file)
+                    || self.rows.iter().any(|r| r.file == file && r.busy);
+                if !queued {
+                    self.set_info_text(format!("Queued {file}…"));
+                    self.download_queue.push(file);
+                }
                 return;
             }
             self.download_busy = true;
@@ -348,11 +347,13 @@ pub mod backend {
                 let result = downloads::fetch_and_save(&file, &dest);
                 handle.invoke_mut(move |backend: &mut DataBackend| {
                     backend.download_busy = false;
+                    backend.store_reload_attempted = false;
                     backend.refresh();
                     backend.set_info_text(match result {
                         Ok(()) => format!("{file} ready."),
                         Err(e) => e,
                     });
+                    backend.drain_download_queue();
                 });
             });
         }

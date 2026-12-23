@@ -122,7 +122,7 @@ impl Store {
         }
     }
 
-    /// Handle for one scope index: 0 English, 1 Names, 2 Kokugo.
+/// Handle for one scope index: 0 English, 1 Names, 2 Kokugo.
     pub fn scope(&self, index: usize) -> Option<Arc<NativeDict>> {
         match index {
             0 => self.words.clone(),
@@ -131,24 +131,26 @@ impl Store {
         }
     }
 
-    /// Fill in any dictionaries that failed to load earlier
-    /// (e.g. downloaded in-app after a first launch with files
-    /// missing; the OnceLock store otherwise caches `None` for
-    /// the whole session).
-    pub fn reload_missing(&mut self) {
-        let dir = data_dir();
+    /// Assign freshly loaded dictionaries into still-`None`
+    /// slots (see `load_missing`).
+    pub fn assign_missing(&mut self, loaded: LoadedDicts) {
         if self.words.is_none() {
-            self.words = NativeDict::load(&dir.join("jmdict.bin")).map(Arc::new);
+            self.words = loaded.words;
         }
         if self.names.is_none() {
-            self.names = NativeDict::load(&dir.join("jmnedict.bin")).map(Arc::new);
+            self.names = loaded.names;
         }
         if self.kokugo.is_none() {
-            self.kokugo = NativeDict::load(&dir.join("kokugo.bin")).map(Arc::new);
+            self.kokugo = loaded.kokugo;
         }
         if self.kanji.is_none() {
-            self.kanji = NativeKanji::load(&dir.join("kanji.bin")).map(Arc::new);
+            self.kanji = loaded.kanji;
         }
+    }
+
+    /// True when any dictionary slot is still unloaded.
+    pub fn any_missing(&self) -> bool {
+        self.words.is_none() || self.names.is_none() || self.kokugo.is_none() || self.kanji.is_none()
     }
 
     pub fn missing_required(&self) -> Vec<&'static str> {
@@ -160,6 +162,26 @@ impl Store {
             out.push("kanji.bin");
         }
         out
+    }
+}
+
+/// Dictionaries loaded off-thread by `load_missing`.
+pub struct LoadedDicts {
+    pub words: Option<Arc<NativeDict>>,
+    pub names: Option<Arc<NativeDict>>,
+    pub kokugo: Option<Arc<NativeDict>>,
+    pub kanji: Option<Arc<NativeKanji>>,
+}
+
+/// Load every dictionary from the data dir (worker-thread use:
+/// full validation takes seconds on large artifacts).
+pub fn load_missing() -> LoadedDicts {
+    let dir = data_dir();
+    LoadedDicts {
+        words: NativeDict::load(&dir.join("jmdict.bin")).map(Arc::new),
+        names: NativeDict::load(&dir.join("jmnedict.bin")).map(Arc::new),
+        kokugo: NativeDict::load(&dir.join("kokugo.bin")).map(Arc::new),
+        kanji: NativeKanji::load(&dir.join("kanji.bin")).map(Arc::new),
     }
 }
 
