@@ -14,23 +14,28 @@ Sh.Dialog {
     title: "Dictionaries"
     // Minimum width follows the footer buttons (content only, no
     // design-width floor): the Window enforces it in the WM.
-    readonly property real contentMinWidth: footerRow.implicitWidth + 2 * Sh.Theme.space4
+    // Full button set measured regardless of visibility, so the
+    // dialog does not shrink/grow as bulk buttons come and go.
+    readonly property real contentMinWidth: Math.max(footerRow.implicitWidth, requiredBtn.implicitWidth + updateAllBtn.implicitWidth + checkBtn.implicitWidth + clearBtn.implicitWidth + openDirBtn.implicitWidth + closeBtn.implicitWidth + 5 * footerRow.spacing) + 2 * Sh.Theme.space4
     width: contentMinWidth
-    minimumWidth: contentMinWidth
+    // A manual resize breaks the width binding; reassert the
+    // floor so the popup cannot collapse below its content.
+    onWidthChanged: {
+        if (width < contentMinWidth)
+            width = contentMinWidth
+    }
     height: 440
     modal: true
     popupType: Popup.Window
     cornerRadius: 0
     showHeader: false
+    anchors.centerIn: parent
     visible: false
-    // Not closable while required files are missing: refuse the
-    // WM close request (X button) so the dialog stays up until
-    // the downloads land. Esc and the Close button gate likewise.
-    onClosing: close => {
-        if (backend && backend.requiredMissing) {
-            close.accepted = false
-            backend.infoText = "Download the required dictionaries first."
-        }
+    // While required files are missing, any close path exits
+    // the app instead (the app is unusable without them).
+    onClosed: {
+        if (backend && backend.requiredMissing)
+            Qt.quit()
     }
 
     property var backend
@@ -55,6 +60,35 @@ Sh.Dialog {
         bold: true
     })
 
+    function fmtMb(bytes) {
+        return (bytes / 1048576).toFixed(1) + " MB"
+    }
+
+    // Row texts compose here from backend data roles
+    // (present/version/updateVersion/size/localSize/busy).
+    function rowStatus(m) {
+        if (m.busy)
+            return m.file === "handwriting" ? "Downloading handwriting model…" : "Downloading…"
+        if (!m.present)
+            return "Not downloaded"
+        if (m.file === "handwriting")
+            return "Downloaded (" + fmtMb(m.localSize) + ")"
+        let s = m.version ? "Ready · " + m.version : "Ready"
+        if (m.updateVersion)
+            s += " · update " + m.updateVersion + " available"
+        return s
+    }
+
+    function rowAction(m) {
+        if (m.busy)
+            return "Downloading…"
+        if (!m.present)
+            return m.size > 0 ? "Download (" + fmtMb(m.size) + ")" : "Download"
+        if (m.updateVersion)
+            return m.size > 0 ? "Update (" + fmtMb(m.size) + ")" : "Update"
+        return "Up to date"
+    }
+
     function openDialog() {
         backend.refresh()
         visible = true
@@ -73,7 +107,7 @@ Sh.Dialog {
         sequences: ["Esc"]
         onActivated: {
             if (root.backend && root.backend.requiredMissing)
-                root.backend.infoText = "Download the required dictionaries first."
+                Qt.quit()
             else
                 root.visible = false
         }
@@ -147,11 +181,9 @@ Sh.Dialog {
                             // Widgets parity: a current file shows a
                             // disabled bordered "Up to date" state; an
                             // announced remote version reuses download.
-                            // (Action text computed backend-side; the
-                            // handwriting row adds sizes/flying state.)
                             variant: Sh.Button.Secondary
-                            text: model.action
-                            enabled: !model.busy && model.action !== "Up to date" && model.action !== "Downloading…"
+                            text: root.rowAction(model)
+                            enabled: !model.busy && (model.updateVersion !== "" || !model.present)
                             onClicked: root.backend.download(model.file, index)
                         }
                         Sh.Button {
@@ -165,7 +197,7 @@ Sh.Dialog {
                         Layout.fillWidth: true
                         Layout.leftMargin: Sh.Theme.space2
                         Layout.rightMargin: Sh.Theme.space4
-                        text: model.status
+                        text: root.rowStatus(model)
                         font: root.bodyFont
                         color: Sh.Theme.mutedForeground
                         wrapMode: Text.Wrap
@@ -174,7 +206,7 @@ Sh.Dialog {
                         Layout.fillWidth: true
                         Layout.leftMargin: Sh.Theme.space2
                         Layout.rightMargin: Sh.Theme.space4
-                        visible: model.progress > 0 && model.progress < 100
+                        visible: model.busy
                         value: model.progress
                     }
                 }
@@ -182,25 +214,45 @@ Sh.Dialog {
         }
     }
 
+    // Footer (C++ DictionaryManagerDialog.ui order): Download
+    // required / Update all (sized, visibility by state), Check
+    // for updates, Clear cached files, Open data directory,
+    // stretch, Close. Bulk buttons disable while downloading.
     footerContent: RowLayout {
         id: footerRow
         spacing: Sh.Theme.space1_5
         Sh.Button {
+            id: requiredBtn
             variant: Sh.Button.Secondary
-            text: "Check for updates"
-            onClicked: root.backend.check_remote()
+            visible: root.backend && root.backend.requiredMissing
+            text: root.backend && root.backend.requiredTotalKnown ? "Download required (" + root.fmtMb(root.backend.requiredTotalBytes) + ")" : "Download required"
+            enabled: !root.backend || !root.backend.downloadsBusy
+            onClicked: root.backend.download_required()
         }
         Sh.Button {
+            id: updateAllBtn
             variant: Sh.Button.Secondary
-            text: "Update all"
+            visible: root.backend && root.backend.hasUpdates
+            text: root.backend && root.backend.updateTotalKnown ? "Update all (" + root.fmtMb(root.backend.updateTotalBytes) + ")" : "Update all"
+            enabled: !root.backend || !root.backend.downloadsBusy
             onClicked: root.backend.update_all()
         }
         Sh.Button {
+            id: checkBtn
+            variant: Sh.Button.Secondary
+            text: "Check for updates"
+            enabled: !root.backend || !root.backend.downloadsBusy
+            onClicked: root.backend.check_remote()
+        }
+        Sh.Button {
+            id: clearBtn
             variant: Sh.Button.Secondary
             text: "Clear cached files"
+            enabled: !root.backend || !root.backend.downloadsBusy
             onClicked: root.clearCachedFiles()
         }
         Sh.Button {
+            id: openDirBtn
             variant: Sh.Button.Secondary
             text: "Open data directory"
             onClicked: root.openDataDirectory()
@@ -209,10 +261,15 @@ Sh.Dialog {
             Layout.fillWidth: true
         }
         Sh.Button {
+            id: closeBtn
             variant: Sh.Button.Secondary
-            text: "✕ Close"
-            enabled: !root.backend || !root.backend.requiredMissing
-            onClicked: root.visible = false
+            text: "Close"
+            onClicked: {
+                if (root.backend && root.backend.requiredMissing)
+                    Qt.quit()
+                else
+                    root.visible = false
+            }
         }
     }
 }

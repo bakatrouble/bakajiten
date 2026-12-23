@@ -26,11 +26,12 @@ pub mod backend {
     use qtbridge::QmlObject;
     use qtbridge::{QListModel, QListModelBase};
 
-    use super::fetch::{fetch_bytes, fetch_text, parse_manifest};
+    use super::fetch::{fetch_text, parse_manifest};
     use super::row::{DataRow, RELEASE_BASE, model_root};
 
+    mod downloads;
     mod handwriting;
-    use super::status::status_for;
+    use super::status::file_state;
     use crate::store::store;
     #[derive(Default)]
     pub struct DataBackend {
@@ -39,6 +40,14 @@ pub mod backend {
         required_missing: bool,
         handwriting_busy: bool,
         download_busy: bool,
+        has_updates: bool,
+        downloads_busy: bool,
+        required_total: u64,
+        required_total_known: bool,
+        update_total: u64,
+        update_total_known: bool,
+        manifest_sizes: std::collections::HashMap<String, u64>,
+        remote_versions: std::collections::HashMap<String, String>,
     }
 
     impl QListModel for DataBackend {
@@ -76,10 +85,36 @@ pub mod backend {
             self.info_text_changed();
         }
 
-        // Read-only: true while any required file (incl.
-        // handwriting) is missing; the dialog refuses to close
-        // then. Updated by refresh().
+        // Read-only footer state (C++ bulk-button parity), kept
+        // in sync by sync_footer_state(): requiredMissing gates
+        // closing; hasUpdates/downloadsBusy drive visibility and
+        // enabled state; the totals are raw gz bytes (known only
+        // when every pending/stale size came from the manifest).
+        // QML composes the button texts from these values.
         qproperty!("requiredMissing", Member = required_missing, Notify = required_missing_changed);
+        qproperty!("hasUpdates", Member = has_updates, Notify = has_updates_changed);
+        qproperty!("downloadsBusy", Member = downloads_busy, Notify = downloads_busy_changed);
+        qproperty!("requiredTotalBytes", Member = required_total, Notify = required_total_bytes_changed);
+        qproperty!("requiredTotalKnown", Member = required_total_known, Notify = required_total_known_changed);
+        qproperty!("updateTotalBytes", Member = update_total, Notify = update_total_bytes_changed);
+        qproperty!("updateTotalKnown", Member = update_total_known, Notify = update_total_known_changed);
+
+        fn sync_footer_state(&mut self) {
+            self.has_updates = self.rows.iter().any(|r| !r.update_version.is_empty());
+            self.downloads_busy = self.download_busy || self.handwriting_busy;
+            let required = self.pending_total(false);
+            self.required_total_known = required.is_some();
+            self.required_total = required.unwrap_or(0);
+            let update = self.pending_total(true);
+            self.update_total_known = update.is_some();
+            self.update_total = update.unwrap_or(0);
+            self.has_updates_changed();
+            self.downloads_busy_changed();
+            self.required_total_bytes_changed();
+            self.required_total_known_changed();
+            self.update_total_bytes_changed();
+            self.update_total_known_changed();
+        }
 
         #[qsignal]
         fn info_text_changed(&mut self);
@@ -88,49 +123,63 @@ pub mod backend {
         fn required_missing_changed(&mut self);
 
         #[qsignal]
+        fn has_updates_changed(&mut self);
+
+        #[qsignal]
+        fn downloads_busy_changed(&mut self);
+
+        #[qsignal]
+        fn required_total_bytes_changed(&mut self);
+
+        #[qsignal]
+        fn required_total_known_changed(&mut self);
+
+        #[qsignal]
+        fn update_total_bytes_changed(&mut self);
+
+        #[qsignal]
+        fn update_total_known_changed(&mut self);
+
+        #[qsignal]
         fn row_progress(&mut self, index: i32, done: u64, total: u64);
 
         /// Rebuild rows (dialog open / after download/remove).
-        /// Manifest download sizes learned by `apply_remote` carry
-        /// over, so sized Download/Update actions survive rebuilds.
+        /// Manifest sizes and stale markers learned by
+        /// `apply_remote` carry over (recomputed against the
+        /// freshly read local versions).
         #[qslot]
         fn refresh(&mut self) {
-            let sizes: std::collections::HashMap<String, String> = self
+            let sizes: std::collections::HashMap<String, u64> = self
                 .rows
                 .iter()
-                .map(|r| (r.file.clone(), r.download_size.clone()))
+                .map(|r| (r.file.clone(), r.size))
                 .collect();
             let mut rows = Vec::new();
             for file in super::REQUIRED_FILES
                 .iter()
                 .chain(super::OPTIONAL_FILES.iter())
             {
-                let (status, present) = status_for(file);
-                let size = sizes.get(*file).cloned().unwrap_or_default();
-                let sized = |verb: &str| {
-                    if size.is_empty() {
-                        verb.to_string()
-                    } else {
-                        format!("{verb} ({size})")
-                    }
-                };
-                let action = if !present {
-                    sized("Download")
-                } else if status.contains("update") {
-                    sized("Update")
+                let (present, version, local_size) = file_state(file);
+                let update_version = if present {
+                    self.remote_versions
+                        .get(*file)
+                        .filter(|want| !want.is_empty() && !version.contains(want.as_str()))
+                        .cloned()
+                        .unwrap_or_default()
                 } else {
-                    String::from("Up to date")
+                    String::new()
                 };
                 rows.push(DataRow {
                     file: file.to_string(),
                     label: super::display_name(file).to_string(),
-                    status,
+                    version,
+                    update_version,
+                    size: sizes.get(*file).copied().unwrap_or(0),
+                    local_size,
                     progress: if present { 100 } else { 0 },
                     present,
                     optional: super::OPTIONAL_FILES.contains(file),
-                    action,
                     busy: false,
-                    download_size: size,
                 });
                 if *file == "kanji.bin" {
                     rows.push(self.handwriting_row());
@@ -145,6 +194,7 @@ pub mod backend {
                 .count();
             self.required_missing = missing > 0;
             self.required_missing_changed();
+            self.sync_footer_state();
             self.set_info_text(if missing == 0 {
                 String::from("All required dictionaries are ready.")
             } else {
@@ -188,26 +238,29 @@ pub mod backend {
             }
             let mut stale = 0;
             for row in &mut self.rows {
-                let Some((want, size)) = remote.get(&row.file) else {
+                let Some((want, gz)) = remote.get(&row.file) else {
                     continue;
                 };
-                if !size.is_empty() {
-                    row.download_size.clone_from(size);
+                if *gz > 0 {
+                    self.manifest_sizes.insert(row.file.clone(), *gz);
+                    row.size = *gz;
                 }
-                if row.present && !row.status.contains(want) {
-                    row.status = format!("{} · update {} available", row.status, want);
-                    if !row.busy {
-                        row.action = if size.is_empty() {
-                            String::from("Update")
-                        } else {
-                            format!("Update ({size})")
-                        };
-                    }
+                if !want.is_empty() {
+                    self.remote_versions.insert(row.file.clone(), want.clone());
+                }
+                row.update_version = if row.present
+                    && !want.is_empty()
+                    && !row.version.contains(want.as_str())
+                {
+                    want.clone()
+                } else {
+                    String::new()
+                };
+                if !row.update_version.is_empty() {
                     stale += 1;
-                } else if !row.present && !row.busy && !size.is_empty() {
-                    row.action = format!("Download ({size})");
                 }
             }
+            self.sync_footer_state();
             self.reset();
             self.set_info_text(if stale == 0 {
                 String::from("Everything is up to date.")
@@ -219,92 +272,43 @@ pub mod backend {
             });
         }
 
-        /// Download every row `apply_remote` marked stale (present,
-        /// non-busy, action `Update`), in row order, on a worker
-        /// thread (one at a time): rows are marked busy up front,
-        /// each finished file fills its bar, and one `refresh()`
-        /// lands at the end with the summary. A click while a
-        /// download is flying is ignored.
+        /// Update all (C++ parity): download every stale row.
         #[qslot]
         fn update_all(&mut self) {
-            if self.download_busy {
-                return;
-            }
             let stale: Vec<String> = self
                 .rows
                 .iter()
-                .filter(|row| row.present && !row.busy && row.action.starts_with("Update"))
+                .filter(|row| row.present && !row.busy && !row.update_version.is_empty())
                 .map(|row| row.file.clone())
                 .collect();
             if stale.is_empty() {
                 self.set_info_text(String::from("Everything is up to date."));
                 return;
             }
-            self.download_busy = true;
-            self.set_info_text(String::from("Downloading updates…"));
-            for row in &mut self.rows {
-                if stale.contains(&row.file) {
-                    row.busy = true;
-                    row.status = String::from("Downloading…");
-                    row.action = String::from("Downloading…");
-                    row.progress = 0;
-                }
-            }
-            self.reset();
-            let jobs: Vec<(String, std::path::PathBuf)> = stale
-                .iter()
-                .map(|f| (f.clone(), super::data_file(f)))
-                .collect();
-            let total = jobs.len();
-            let handle = self.get_thread_handle();
-            std::thread::spawn(move || {
-                let mut failed = 0;
-                for (file, dest) in &jobs {
-                    let result = Self::fetch_and_save(file, dest);
-                    if result.is_err() {
-                        failed += 1;
-                    }
-                    let done = file.clone();
-                    handle.invoke_mut(move |backend: &mut DataBackend| {
-                        if let Some(row) = backend.rows.iter_mut().find(|r| r.file == done) {
-                            row.progress = 100;
-                        }
-                        backend.reset();
-                    });
-                }
-                handle.invoke_mut(move |backend: &mut DataBackend| {
-                    backend.download_busy = false;
-                    backend.refresh();
-                    backend.set_info_text(if failed == 0 {
-                        String::from("All updates installed.")
-                    } else {
-                        format!("{failed} of {total} updates failed.")
-                    });
-                });
-            });
+            self.download_files(stale);
         }
 
-        /// Fetch one artifact (`.bin.gz` transport, unpacked on
-        /// the fly like the Widgets zlib path; atomic tmp+rename).
-        /// Runs on a worker thread; errors come back as the exact
-        /// status strings the synchronous path used.
-        fn fetch_and_save(file: &str, dest: &std::path::Path) -> Result<(), String> {
-            let url = format!("{RELEASE_BASE}/{file}.gz");
-            let bytes =
-                fetch_bytes(&url).map_err(|e| format!("Download failed for {file}: {e}"))?;
-            let mut decoder = flate2::read::GzDecoder::new(bytes.as_slice());
-            let mut plain = Vec::new();
-            if std::io::Read::read_to_end(&mut decoder, &mut plain).is_err() {
-                return Err(format!("Download failed for {file}: bad gzip"));
+        /// Download required (C++ parity): every missing required
+        /// artifact, handwriting pack included (its own worker).
+        #[qslot]
+        fn download_required(&mut self) {
+            let pending: Vec<String> = self
+                .rows
+                .iter()
+                .filter(|r| !r.present && !r.optional && r.file != "handwriting")
+                .map(|r| r.file.clone())
+                .collect();
+            let handwriting = self
+                .rows
+                .iter()
+                .position(|r| r.file == "handwriting" && !r.present)
+                .map(|i| i as i32);
+            if !pending.is_empty() {
+                self.download_files(pending);
             }
-            if let Some(parent) = dest.parent() {
-                let _ = std::fs::create_dir_all(parent);
+            if let Some(index) = handwriting {
+                self.download_handwriting(index);
             }
-            let tmp = dest.with_extension("part");
-            if std::fs::write(&tmp, &plain).is_err() || std::fs::rename(tmp, dest).is_err() {
-                return Err(format!("Could not save {file}."));
-            }
-            Ok(())
         }
 
         /// Download one artifact on a worker thread (recognizer
@@ -323,12 +327,11 @@ pub mod backend {
                 return;
             }
             self.download_busy = true;
+            self.sync_footer_state();
             let index = index.max(0);
             self.set_info_text(format!("Downloading {file}…"));
             if let Some(row) = self.rows.get_mut(index as usize) {
                 row.busy = true;
-                row.status = String::from("Downloading…");
-                row.action = String::from("Downloading…");
                 row.progress = 50;
             }
             self.row_progress(index, 50, 100);
@@ -336,7 +339,7 @@ pub mod backend {
             let dest = super::data_file(&file);
             let handle = self.get_thread_handle();
             std::thread::spawn(move || {
-                let result = Self::fetch_and_save(&file, &dest);
+                let result = downloads::fetch_and_save(&file, &dest);
                 handle.invoke_mut(move |backend: &mut DataBackend| {
                     backend.download_busy = false;
                     backend.refresh();

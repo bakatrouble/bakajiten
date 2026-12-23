@@ -195,13 +195,14 @@ fn check_extra_notes(notes: &HashMap<String, String>) {
         Some("true"),
         "dictionaries dialog must open"
     );
-    // Dialogs are real Windows (rewritten Sh.Dialog): the WM
-    // enforces minimumWidth, which must equal the content floor.
+    // Popup has no minimum-size API (Qt 6.12): the dialogs clamp
+    // width back to their content floor after a manual resize
+    // breaks the width binding. Force-collapse both and check.
     for (clamp, floor) in [("dictMinClamp", "dictMinFloor"), ("settingsMinClamp", "settingsMinFloor")] {
         assert_eq!(
             notes.get(clamp),
             notes.get(floor),
-            "{clamp} (minimumWidth) must equal {floor}, notes: {notes:?}"
+            "{clamp} must clamp back to {floor}, notes: {notes:?}"
         );
         let floor_w: i32 = notes
             .get(floor)
@@ -213,7 +214,7 @@ fn check_extra_notes(notes: &HashMap<String, String>) {
         assert_eq!(
             notes.get(key).map(String::as_str),
             Some("1"),
-            "{key} must be a window with a transient parent (1), notes: {notes:?}"
+            "{key} must be a top-level window popup (Popup.Window=1), notes: {notes:?}"
         );
     }
     assert_eq!(
@@ -237,8 +238,8 @@ fn check_extra_notes(notes: &HashMap<String, String>) {
     for key in ["dictModal", "settingsModal", "aboutModal"] {
         assert_eq!(
             notes.get(key).map(String::as_str),
-            Some("1"),
-            "{key} must be WindowModal (1), notes: {notes:?}"
+            Some("true"),
+            "{key} must be modal, notes: {notes:?}"
         );
     }
 }

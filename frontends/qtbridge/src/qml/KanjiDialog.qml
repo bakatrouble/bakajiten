@@ -7,6 +7,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Effects
 import Shadcn as Sh
 
 Sh.Dialog {
@@ -19,15 +20,41 @@ Sh.Dialog {
     // would overflow a fixed 800px width.
     readonly property real contentMinWidth: dialogLayout.implicitWidth + 2 * Sh.Theme.space4
     width: contentMinWidth
-    minimumWidth: contentMinWidth
+    // A manual resize breaks the width binding; reassert the
+    // floor so the popup cannot collapse below its content.
+    onWidthChanged: {
+        if (width < contentMinWidth)
+            width = contentMinWidth
+    }
     height: 570
     modal: false
     popupType: Popup.Window
     closePolicy: Popup.CloseOnEscape
     showHeader: false
     cornerRadius: 0
-    // Surface follows bgColor (Main binds Sh.Theme.background).
-    surfaceColor: bgColor
+    // Surface follows bgColor (Main binds Sh.Theme.background);
+    // chrome (radius/ring/shadow) mirrors Shadcn Dialog's own.
+    background: Rectangle {
+        color: root.bgColor
+        radius: 0
+        border.width: Sh.Theme.overlayRingWidth
+        border.color: Sh.Theme.overlayRing
+        // Bleed into QPA window-decoration margins (see Dialog).
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -64
+            color: parent.color
+            z: -1
+        }
+        layer.enabled: false
+        layer.effect: MultiEffect {
+            autoPaddingEnabled: true
+            shadowEnabled: false
+            shadowColor: Sh.Theme.shadowColor
+            shadowBlur: Sh.Theme.shadowBlur
+            shadowVerticalOffset: Sh.Theme.shadowOffset
+        }
+    }
 
     property var kanji
     property var dict
@@ -80,8 +107,12 @@ Sh.Dialog {
         dialogLists.partOfModel.refresh()
         if (kanji.character !== "")
             words.load(kanji.character, 50, dict ? dict.scopeIndex : 0)
-        // No manual centering: the compositor positions the
-        // transient window (Wayland ignores client x/y).
+        // Centered on open (was anchors.centerIn); explicit
+        // position lets strip bumps extend downward only.
+        if (parent) {
+            root.x = Math.round((parent.width - width) / 2)
+            root.y = Math.round((parent.height - height) / 2)
+        }
         visible = true
     }
 

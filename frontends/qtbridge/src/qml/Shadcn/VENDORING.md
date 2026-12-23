@@ -48,20 +48,7 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
   through shadcn `Button.iconName`. Bare glyph names passed by
   vendored components (`check`, `x`, `chevron-down`, ...) fall
   back to a text glyph in the delegate color.
-- `Dialog.qml`: rewritten on `Window` (was a Controls
-  Popup/Dialog). Popup has no minimum-size API, so Popup.Window
-  dialogs could be collapsed below their content by a manual
-  resize; Window gives WM-enforced `minimumWidth`/`minimumHeight`
-  and modality via `Qt.WindowModal` + `transientParent` (the
-  enclosing ApplicationWindow by default). The Popup-era API is
-  kept (`modal` maps to WindowModal; `popupType`/`closePolicy`
-  accepted and ignored; `open()` shows), there is no modal
-  scrim, and the dialog never sets its own position (callers
-  must not use `anchors.centerIn`; the compositor places
-  transients — Wayland ignores client x/y). Added a
-  `surfaceColor` override
-  (default popover; the kanji dialog paints the background).
-  Added a per-dialog `cornerRadius` override
+- `Dialog.qml`: added a per-dialog `cornerRadius` override
   (-1 = `Theme.radiusXl`); bakajiten dialogs set it to 0 for
   square corners. Enter/exit zoom transitions removed
   (dialogs appear/disappear instantly); the surface

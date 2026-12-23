@@ -1,32 +1,25 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC
+import QtQuick.Controls.Basic as C
+import QtQuick.Effects
 
 /*!
     \qmltype Dialog
     \inqmlmodule Shadcn
-    \inherits QtQuick.Window
+    \inherits QtQuick.Controls.Dialog
     \brief A modal dialog with a header, body and an optional footer bar.
+    \image dialog.png
 
-    Dialog wraps a top-level \c Window with the shadcn (base-mira) look:
-    a popover surface, a header holding the title, optional \l description
-    and a close button, a body filled by the default content, and an
-    optional footer bar separated by a divider and tinted with a muted
-    background.
 
-    bakajiten rewrite (see VENDORING.md): the vendored component was a
-    QtQuick.Controls \c Dialog (a \c Popup). Popup has no minimum-size
-    API, so Popup.Window dialogs could be collapsed below their content
-    by a manual resize. This rewrite roots the component in \c Window
-    instead (real \c minimumWidth/\c minimumHeight, WM-enforced) while
-    keeping the Popup-era API the app uses: \l modal maps to
-    \c Qt.WindowModal, \l popupType and \l closePolicy are accepted and
-    ignored, and the dialog never sets its own position (the
-    compositor places transients relative to \l transientParent,
-    the enclosing ApplicationWindow by default; Wayland ignores
-    client x/y), replacing the old \c anchors.centerIn. There is
-    no modal
-    scrim: WindowModal blocks input without dimming.
+    Dialog wraps the Qt Quick Controls \c Dialog with the shadcn (base-mira) look:
+    a rounded popover surface over a blurred backdrop, a header holding the title,
+    optional \l description and a close button, a body filled by the default
+    content, and an optional footer bar separated by a divider and tinted with a
+    muted background.
+
+    The file name shadows the base type, so it is imported aliased (\c {as C}) and
+    the root is \c C.Dialog.
 
     \qml
     Dialog {
@@ -41,7 +34,7 @@ import QtQuick.Controls as QQC
     }
     \endqml
 */
-Window {
+C.Dialog {
     id: control
 
     /*!
@@ -64,14 +57,21 @@ Window {
     /*!
         \qmlproperty bool Dialog::clipContent
         Whether the body clips its content. Defaults to \c true, which keeps overflowing
-        content inside the content area instead of bleeding under the
-        footer or past the corners.
+        content inside the content area instead of bleeding under the (semi-transparent)
+        footer or past the rounded corners.
 
         Set to \c false when the body deliberately hosts something that must escape those
         bounds — a suggestion panel anchored to an input, for example, which is visually
         part of the input rather than of the body flow. Turning it off also raises the
         content above the footer in the stacking order: overflow that renders behind the
         footer would be pointless.
+
+        \qml
+        Dialog {
+            clipContent: false          // the combo box below drops past the body
+            MyComboLikeInput {}
+        }
+        \endqml
     */
     property bool clipContent: true
 
@@ -88,48 +88,43 @@ Window {
     */
     property alias footerContent: footerHost.data
 
-    // Popup-era API compatibility (see header note): modal maps to
-    // WindowModal; popupType/closePolicy are accepted and ignored.
-    property bool modal: true
-    property int popupType: QQC.Popup.Window
-    property int closePolicy: 0
+    modal: true
+    anchors.centerIn: parent
+    implicitWidth: 360
+    padding: Theme.space4                 // body padding p-4
 
-    // Body padding (p-4 in the vendored original, where the base
-    // Dialog applied it to the contentItem).
-    property real padding: Theme.space4
-
-    // Surface fill; bakajiten patch: dialogs may override it (the
-    // kanji dialog paints the window background instead of popover).
-    property color surfaceColor: Theme.popover
-
-    // Default content lands in the padded body host.
-    default property alias contentData: bodyItem.data
-
-    color: "transparent"
-    transientParent: QQC.ApplicationWindow.window
-    modality: modal ? Qt.WindowModal : Qt.NonModal
-
-    function open() {
-        visible = true
+    // Clip the body so overflowing content stays within the content area instead of
+    // bleeding under the (semi-transparent) footer or past the rounded corners.
+    // Opt out per-dialog via clipContent — see its docs for when that is the right call.
+    //
+    // Bindings rather than Component.onCompleted: contentItem is created by the base
+    // type, and a one-shot assignment would not follow later changes to clipContent.
+    Binding {
+        target: control.contentItem
+        property: "clip"
+        value: control.clipContent
+    }
+    // Content above the footer when it is allowed to overflow — the footer is a sibling
+    // of contentItem and paints after it, so without this the escaping content lands
+    // behind the footer and the opt-out achieves nothing.
+    Binding {
+        target: control.contentItem
+        property: "z"
+        value: control.clipContent ? 0 : 1
     }
 
-    // No manual positioning: Wayland compositors place transient
-    // windows relative to their transientParent and ignore client
-    // x/y, so centering is the compositor's job (and on X11 the WM
-    // placement does the same). The old anchors.centerIn behavior
-    // is gone with the Popup base.
+    // Modal backdrop: blurred application content under a scrim. Both halves
+    // come from Theme, which follows luma rather than mira here; see
+    // Theme::overlayScrimOpacity for why.
+    QQC.Overlay.modal: OverlayBackdrop { }
 
-    // Content surface: popover base + ring-1 ring-foreground/10 + rounded-xl.
-    // bakajiten patches: the fill is surfaceColor, there is no shadow
-    // layer (its padding area was left transparent at the window's
-    // bottom edge; toplevel windows get the compositor's shadow), and
-    // the fill bleeds into the QPA window-decoration margins (10px+
-    // on Wayland) so no transparent frame shows between chrome and
-    // surface.
-    Rectangle {
-        anchors.fill: parent
-        color: control.surfaceColor
+    // Content surface: popover base + ring-1 ring-foreground/10 + rounded-xl + shadow.
+    background: Rectangle {
+        color: Theme.popover
         radius: control._cornerRadius
+        // bakajiten patch: bleed surface color into the QPA
+        // window-decoration margins (10px+ on Wayland), so no
+        // transparent frame shows between chrome and surface.
         Rectangle {
             anchors.fill: parent
             anchors.margins: -64
@@ -138,129 +133,120 @@ Window {
         }
         border.width: Theme.overlayRingWidth
         border.color: Theme.overlayRing
+        layer.enabled: false // bakajiten patch: no layer padding hairline
+        layer.effect: MultiEffect {
+            autoPaddingEnabled: true
+            // bakajiten patch: shadow off — its padding area
+            // was left transparent at the window's bottom edge
+            // (see-through strip); toplevel windows get the
+            // compositor's shadow instead.
+            shadowEnabled: false
+            shadowColor: Theme.shadowColor
+            shadowBlur: Theme.shadowBlur
+            shadowVerticalOffset: Theme.shadowOffset
+        }
     }
 
-    ColumnLayout {
-        anchors.fill: parent
-        spacing: 0
+    // Header: title + description + close button. The header sits outside the body
+    // padding, so it carries its own space4 insets.
+    header: Item {
+        visible: control.showHeader && (control.title !== "" || control.description !== "" || control.showCloseButton)
+        implicitHeight: visible
+            ? Math.max(headerCol.implicitHeight, control.showCloseButton ? 24 : 0) + Theme.space4
+            : 0
 
-        // Header: title + description + close button. The header sits
-        // outside the body padding, so it carries its own space4 insets.
-        Item {
-            Layout.fillWidth: true
-            visible: control.showHeader && (control.title !== "" || control.description !== "" || control.showCloseButton)
-            Layout.preferredHeight: visible
-                ? Math.max(headerCol.implicitHeight, control.showCloseButton ? 24 : 0) + Theme.space4
-                : 0
+        ColumnLayout {
+            id: headerCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.leftMargin: Theme.space4
+            anchors.rightMargin: control.showCloseButton ? Theme.space4 + 24 : Theme.space4
+            anchors.topMargin: Theme.space4
+            spacing: Theme.space1        // gap-1
 
-            ColumnLayout {
-                id: headerCol
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.leftMargin: Theme.space4
-                anchors.rightMargin: control.showCloseButton ? Theme.space4 + 24 : Theme.space4
-                anchors.topMargin: Theme.space4
-                spacing: Theme.space1        // gap-1
-
-                Text {
-                    visible: control.title !== ""
-                    text: control.title
-                    color: Theme.foreground
-                    font.pixelSize: Theme.textSm     // text-sm = 14
-                    font.weight: Font.Medium
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                }
-                Text {
-                    visible: control.description !== ""
-                    text: control.description
-                    color: Theme.mutedForeground
-                    font.pixelSize: Theme.textXs
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                }
+            Text {
+                visible: control.title !== ""
+                text: control.title
+                color: Theme.foreground
+                font.pixelSize: Theme.textSm     // text-sm = 14
+                font.weight: Font.Medium
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
             }
-
-            IconButton {
-                id: closeBtn
-                visible: control.showCloseButton
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.topMargin: Theme.space2
-                anchors.rightMargin: Theme.space2
-                iconName: "x"
-                variant: IconButton.Ghost
-                size: IconButton.Small
-                onClicked: control.close()
+            Text {
+                visible: control.description !== ""
+                text: control.description
+                color: Theme.mutedForeground
+                font.pixelSize: Theme.textXs
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
             }
         }
 
-        // Body: default content, padded by `padding` and clipped
-        // unless clipContent is false (then it stacks above the footer).
-        Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+        IconButton {
+            id: closeBtn
+            visible: control.showCloseButton
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: Theme.space2
+            anchors.rightMargin: Theme.space2
+            iconName: "x"
+            variant: IconButton.Ghost
+            size: IconButton.Small
+            onClicked: control.close()
+        }
+    }
 
-            Item {
-                id: bodyItem
-                anchors.fill: parent
-                anchors.margins: control.padding
-                clip: control.clipContent
-                z: control.clipContent ? 0 : 1
-            }
+    // Footer bar: a single muted fill that sits flush inside the dialog border so
+    // the border reads as one piece; only a divider separates it from the body. The
+    // fill is inset by the border width and its bottom corners match the interior
+    // curve (radiusXl - border) so there is no visible seam. Content is padded (p-4)
+    // and stretched to full width so a trailing RowLayout right-aligns its buttons.
+    footer: Item {
+        id: footer
+        visible: footerHost.children.length > 0
+        implicitHeight: footerHost.children.length > 0
+                        ? footerHost.childrenRect.height + 2 * Theme.space4 : 0
+
+        // Muted fill, inset inside the border, bottom corners hugging the interior.
+        Rectangle {
+            anchors.fill: parent
+            anchors.leftMargin: Theme.overlayRingWidth
+            anchors.rightMargin: Theme.overlayRingWidth
+            anchors.bottomMargin: Theme.overlayRingWidth
+            color: Theme.alpha(Theme.muted, 0.5)      // bg-muted/50
+            topLeftRadius: 0
+            topRightRadius: 0
+            // Never negative: the inset is subtracted so the fill hugs the interior of the
+            // ring, and a theme with square corners would otherwise ask for -1.
+            bottomLeftRadius: Math.max(0, control._cornerRadius - Theme.overlayRingWidth)
+            bottomRightRadius: Math.max(0, control._cornerRadius - Theme.overlayRingWidth)
+        }
+        // Divider between body and footer (border-t only — no surrounding border).
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.leftMargin: Theme.overlayRingWidth
+            anchors.rightMargin: Theme.overlayRingWidth
+            height: 1
+            color: Theme.border
         }
 
-        // Footer bar: a single muted fill that sits flush inside the dialog border so
-        // the border reads as one piece; only a divider separates it from the body. The
-        // fill is inset by the border width and its bottom corners match the interior
-        // curve (radiusXl - border) so there is no visible seam. Content is padded (p-4)
-        // and stretched to full width so a trailing RowLayout right-aligns its buttons.
         Item {
-            id: footer
-            Layout.fillWidth: true
-            visible: footerHost.children.length > 0
-            Layout.preferredHeight: visible ? footerHost.childrenRect.height + 2 * Theme.space4 : 0
-
-            // Muted fill, inset inside the border, bottom corners hugging the interior.
-            Rectangle {
-                anchors.fill: parent
-                anchors.leftMargin: Theme.overlayRingWidth
-                anchors.rightMargin: Theme.overlayRingWidth
-                anchors.bottomMargin: Theme.overlayRingWidth
-                color: Theme.alpha(Theme.muted, 0.5)      // bg-muted/50
-                topLeftRadius: 0
-                topRightRadius: 0
-                // Never negative: the inset is subtracted so the fill hugs the interior of the
-                // ring, and a theme with square corners would otherwise ask for -1.
-                bottomLeftRadius: Math.max(0, control._cornerRadius - Theme.overlayRingWidth)
-                bottomRightRadius: Math.max(0, control._cornerRadius - Theme.overlayRingWidth)
-            }
-            // Divider between body and footer (border-t only — no surrounding border).
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.leftMargin: Theme.overlayRingWidth
-                anchors.rightMargin: Theme.overlayRingWidth
-                height: 1
-                color: Theme.border
-            }
-
-            Item {
-                id: footerHost
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: Theme.space4
-                anchors.rightMargin: Theme.space4
-                implicitHeight: childrenRect.height
-            }
-            Binding {
-                target: footerHost.children.length > 0 ? footerHost.children[0] : null
-                property: "width"
-                value: footerHost.width
-            }
+            id: footerHost
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: Theme.space4
+            anchors.rightMargin: Theme.space4
+            implicitHeight: childrenRect.height
+        }
+        Binding {
+            target: footerHost.children.length > 0 ? footerHost.children[0] : null
+            property: "width"
+            value: footerHost.width
         }
     }
 

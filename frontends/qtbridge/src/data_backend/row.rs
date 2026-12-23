@@ -9,23 +9,24 @@ pub const RELEASE_BASE: &str =
 pub struct DataRow {
     pub file: String,
     pub label: String,
-    pub status: String,
+    /// Packed version string ("" when missing/unknown).
+    pub version: String,
+    /// Remote version when stale ("" = current/missing).
+    pub update_version: String,
+    /// Gz download size in bytes (0 = unknown).
+    pub size: u64,
+    /// Installed bytes on disk (handwriting: model dir total).
+    pub local_size: u64,
     pub progress: i32,
     pub present: bool,
     pub optional: bool,
-    pub action: String,
     pub busy: bool,
-    pub download_size: String,
 }
 
 /// Recognizer model-pack root (`<data>/mlkit-ink`, same as the
 /// recognizer backend's model store).
 pub fn model_root() -> std::path::PathBuf {
     crate::store::data_dir().join("mlkit-ink")
-}
-
-pub fn format_mb(bytes: u64) -> String {
-    format!("{:.1} MB", bytes as f64 / 1048576.0)
 }
 
 pub fn dir_bytes(root: &std::path::Path) -> u64 {

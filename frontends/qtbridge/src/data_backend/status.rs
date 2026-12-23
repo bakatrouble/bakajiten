@@ -1,10 +1,8 @@
-//! Per-file readiness status for the dictionaries dialog rows.
+//! Per-file on-disk state for the dictionaries dialog rows:
+//! presence, packed version, installed size. Display strings
+//! are composed in QML from these values.
 
 use crate::store::{data_file, store};
-
-fn is_present(file: &str) -> bool {
-    data_file(file).is_file()
-}
 
 fn gloss_version(file: &str) -> String {
     let store = store().lock().unwrap_or_else(|e| e.into_inner());
@@ -29,17 +27,16 @@ fn kanji_version() -> String {
     dict::kanji::version::kanji_version(&kanji.file.kanjivg_version, &kanji.file.kanjidic2_version)
 }
 
-pub fn status_for(file: &str) -> (String, bool) {
-    if !is_present(file) {
-        return (String::from("Not downloaded"), false);
+/// `(present, packed version, installed bytes)` for `file`.
+pub fn file_state(file: &str) -> (bool, String, u64) {
+    let path = data_file(file);
+    if !path.is_file() {
+        return (false, String::new(), 0);
     }
     let version = match file {
         "kanji.bin" => kanji_version(),
         _ => gloss_version(file),
     };
-    if version.is_empty() {
-        (String::from("Ready"), true)
-    } else {
-        (format!("Ready · {version}"), true)
-    }
+    let local_size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+    (true, version, local_size)
 }

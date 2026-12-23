@@ -8,3 +8,7 @@ frontends/qtbridge/src/qml/ArticlePane.qml 521
 # ResultsTable grew past 400 when the resize-debounce timer
 # landed; split it when next touched for other reasons.
 frontends/qtbridge/src/qml/ResultsTable.qml 408
+# KanjiDialog restored its custom background block when the
+# Dialog Window conversion was dropped; split when next
+# touched for other reasons.
+frontends/qtbridge/src/qml/KanjiDialog.qml 407

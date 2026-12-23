@@ -68,8 +68,27 @@ Item {
                 driver.probe.note("error", String(e))
                 Qt.quit()
             }
-            if (phase >= 40)
+            if (phase >= 40) {
+                // Qt.quit() alone is swallowed in the offscreen
+                // probe (nested menu loop); close every window
+                // so quitOnLastWindowClosed fires, then quit.
+                if (driver.fileMenu)
+                    driver.fileMenu.close()
+                if (driver.dictsDialog)
+                    driver.dictsDialog.close()
+                if (driver.settingsDialog)
+                    driver.settingsDialog.close()
+                if (driver.aboutDialog)
+                    driver.aboutDialog.close()
+                if (driver.aboutQtDialog)
+                    driver.aboutQtDialog.close()
+                if (driver.kanjiDialog)
+                    driver.kanjiDialog.close()
+                if (driver.hoverCard)
+                    driver.hoverCard.close()
+                driver.target.close()
                 Qt.quit()
+            }
         }
     }
     function runProbePhase(phase) {
@@ -189,26 +208,28 @@ Item {
         } else if (phase === 23) {
             const dd = driver.dictsDialog
             probe.note("dictVisible", String(dd && dd.visible))
-            probe.note("dictModal", String(dd && dd.modality))
-            probe.note("settingsModal", String(driver.settingsDialog && driver.settingsDialog.modality))
-            probe.note("aboutModal", String(driver.aboutDialog && driver.aboutDialog.modality))
-            probe.note("dictWindow", String(dd && dd.transientParent ? 1 : 0))
-            probe.note("settingsWindow", String(driver.settingsDialog && driver.settingsDialog.transientParent ? 1 : 0))
-            probe.note("aboutWindow", String(driver.aboutDialog && driver.aboutDialog.transientParent ? 1 : 0))
+            probe.note("dictModal", String(dd && dd.modal))
+            probe.note("settingsModal", String(driver.settingsDialog && driver.settingsDialog.modal))
+            probe.note("aboutModal", String(driver.aboutDialog && driver.aboutDialog.modal))
+            probe.note("dictWindow", String(dd && dd.popupType))
+            probe.note("settingsWindow", String(driver.settingsDialog && driver.settingsDialog.popupType))
+            probe.note("aboutWindow", String(driver.aboutDialog && driver.aboutDialog.popupType))
             probe.note("dictHeader", String(dd && dd.showHeader))
             probe.note("settingsHeader", String(driver.settingsDialog && driver.settingsDialog.showHeader))
             probe.note("aboutHeader", String(driver.aboutDialog && driver.aboutDialog.showHeader))
             probe.note("aboutQtHeader", String(driver.aboutQtDialog && driver.aboutQtDialog.showHeader))
             probe.note("kanjiHeader", String(driver.kanjiDialog && driver.kanjiDialog.showHeader))
-            probe.note("kanjiWindow", String(driver.kanjiDialog && driver.kanjiDialog.transientParent ? 1 : 0))
+            probe.note("kanjiWindow", String(driver.kanjiDialog && driver.kanjiDialog.popupType))
             probe.note("overlayBlur", String(Sh.Theme.overlayBlur))
             if (dd) {
-                probe.note("dictMinClamp", String(Math.round(dd.minimumWidth)))
+                dd.width = 10
+                probe.note("dictMinClamp", String(Math.round(dd.width)))
                 probe.note("dictMinFloor", String(Math.round(dd.contentMinWidth)))
             }
             const sd = driver.settingsDialog
             if (sd) {
-                probe.note("settingsMinClamp", String(Math.round(sd.minimumWidth)))
+                sd.width = 10
+                probe.note("settingsMinClamp", String(Math.round(sd.width)))
                 probe.note("settingsMinFloor", String(Math.round(sd.contentMinWidth)))
             }
             if (dd)

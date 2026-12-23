@@ -4,7 +4,7 @@
 
 use qtbridge::{QListModelBase, QmlObject};
 
-use super::super::row::{DataRow, dir_bytes, format_mb, model_root};
+use super::super::row::{DataRow, dir_bytes, model_root};
 use super::DataBackend;
 
 impl DataBackend {
@@ -14,37 +14,21 @@ impl DataBackend {
     pub(super) fn handwriting_row(&self) -> DataRow {
         let root = model_root();
         let present = crate::model_fetch::is_cached(crate::model_fetch::HANDWRITING_TAG, &root);
-        let download_size = if present {
-            String::new()
-        } else {
-            format_mb(crate::model_fetch::JA_SPECS.iter().map(|s| s.zip_size).sum())
-        };
-        let (status, action) = if self.handwriting_busy {
-            (
-                String::from("Downloading handwriting model…"),
-                String::from("Downloading…"),
-            )
-        } else if present {
-            (
-                format!("Downloaded ({})", format_mb(dir_bytes(&root))),
-                String::from("Up to date"),
-            )
-        } else {
-            (
-                String::from("Not downloaded"),
-                format!("Download ({download_size})"),
-            )
-        };
         DataRow {
             file: String::from("handwriting"),
             label: String::from("Japanese handwriting"),
-            status,
+            version: String::new(),
+            update_version: String::new(),
+            size: if present {
+                0
+            } else {
+                crate::model_fetch::JA_SPECS.iter().map(|s| s.zip_size).sum()
+            },
+            local_size: if present { dir_bytes(&root) } else { 0 },
             progress: if present { 100 } else { 0 },
             present,
             optional: false,
-            action,
             busy: self.handwriting_busy,
-            download_size,
         }
     }
 
@@ -57,11 +41,10 @@ impl DataBackend {
             return;
         }
         self.handwriting_busy = true;
+        self.sync_footer_state();
         self.set_info_text("Downloading Japanese handwriting…".to_string());
         if let Some(row) = self.rows.get_mut(index.max(0) as usize) {
             row.busy = true;
-            row.status = String::from("Downloading handwriting model…");
-            row.action = String::from("Downloading…");
             row.progress = 0;
         }
         self.reset();
