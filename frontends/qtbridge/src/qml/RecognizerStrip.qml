@@ -87,7 +87,7 @@ ListView {
             radius: Sh.Theme.radius
             border.width: 1
             border.color: Sh.Theme.border
-            color: chipMouse.pressed ? Sh.Theme.primary : chipMouse.containsMouse ? Sh.Theme.accent : Sh.Theme.secondary
+            color: chipMouse.pressed ? Sh.Theme.primary : chipMouse.containsMouse ? Sh.Theme.alpha(Sh.Theme.foreground, 0.16) : Sh.Theme.secondary
         }
         Label {
             id: chipLabel
@@ -103,8 +103,6 @@ ListView {
             id: chipMouse
             anchors.fill: parent
             hoverEnabled: true
-            ToolTip.text: "score"
-            ToolTip.visible: containsMouse
             onPressed: root.pressed()
             onClicked: root.accepted(cellText)
         }
