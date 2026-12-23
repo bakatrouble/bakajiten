@@ -102,11 +102,12 @@ Item {
         // already the accent, so a plain accent selection
         // would be invisible there. The visible fill is
         // the full-height overlay rect above; the native
-        // selection paint stays transparent. Glyphs use
-        // primaryForeground, readable on both the primary
-        // selection fill and the white inverse fill above.
+        // selection paint stays transparent. Selected glyphs
+        // invert against the overlay fill: primaryForeground
+        // (white) on the orange fill, orange ink on the
+        // white inverse fill of the current row.
         selectionColor: "transparent"
-        selectedTextColor: Sh.Theme.primaryForeground
+        selectedTextColor: row === host.currentRow ? Sh.Theme.primary : Sh.Theme.primaryForeground
         textFormat: TextEdit.RichText
         // Single-line cells (Widgets delegate parity):
         // overflow clips, the article pane has the full text.
