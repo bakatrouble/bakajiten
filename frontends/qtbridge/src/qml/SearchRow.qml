@@ -1,14 +1,14 @@
 // Toolbar strip extracted from DictionaryView: affix toggles,
 // handwriting button, search field (romaji->kana IME conversion,
 // 200 ms live-search debounce), mode toggle, and scope combo
-// over the bar surface. rawInput and IME state stay on the host
+// over the window background. rawInput and IME state stay on the host
 // (DictionaryView); this row writes host.rawInput.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Shadcn as Sh
 
-Rectangle {
+Item {
     id: root
 
     property var host
@@ -25,7 +25,6 @@ Rectangle {
         Layout.preferredHeight: 40 * Sh.Theme.uiScale
         Layout.maximumHeight: 40 * Sh.Theme.uiScale
         Layout.topMargin: Sh.Theme.space2
-        color: Sh.Theme.secondary
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: Sh.Theme.space2

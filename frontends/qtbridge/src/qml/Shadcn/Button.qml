@@ -165,8 +165,15 @@ C.Button {
     focusPolicy: Qt.StrongFocus
     opacity: enabled ? 1.0 : 0.5
 
+    // bakajiten patch (see VENDORING.md): checked toggle state
+    // (Ghost/Secondary/Outline) reads as a filled primary button.
+    readonly property bool _toggleChecked: checkable && checked
+        && (variant === Button.Ghost || variant === Button.Secondary || variant === Button.Outline)
+
     // Foreground (text/icon) color per variant.
     readonly property color _fg: {
+        if (_toggleChecked)
+            return Theme.primaryForeground
         switch (variant) {
         case Button.Default: return Theme.primaryForeground
         case Button.Secondary: return Theme.secondaryForeground
@@ -238,6 +245,9 @@ C.Button {
         border.color: Theme.border
         transform: Translate { y: control.down ? 1 : 0 }
         color: {
+            // bakajiten patch: checked toggle fill (see _fg).
+            if (control._toggleChecked)
+                return control.hovered ? Theme.alpha(Theme.primary, 0.85) : Theme.primary
             switch (control.variant) {
             case Button.Default:
                 return control.hovered ? Theme.alpha(Theme.primary, 0.8) : Theme.primary
@@ -248,7 +258,7 @@ C.Button {
             case Button.Outline:
                 return control.hovered ? Theme.alpha(Theme.input, Theme.input.a * (0.5)) : Theme.alpha(Theme.input, Theme.input.a * (0))
             case Button.Ghost:
-                return control.hovered ? Theme.muted : Theme.alpha(Theme.muted, 0)
+                return control.hovered ? Theme.alpha(Theme.foreground, 0.08) : Theme.alpha(Theme.muted, 0) // bakajiten patch: visible on any surface
             default:
                 return "transparent" // Link
             }

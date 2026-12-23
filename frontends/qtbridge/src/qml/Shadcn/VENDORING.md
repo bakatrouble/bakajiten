@@ -53,6 +53,10 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
   square corners. Added `showHeader` (default true); bakajiten
   window dialogs set it false — the window manager title bar
   already shows title + close button for top-level windows.
+- `Button.qml`: checked toggle state (Ghost/Secondary/Outline)
+  fills with `primary`/`primaryForeground` (upstream never
+  styles `checked`); Ghost hover uses `foreground` alpha 0.08
+  instead of `muted` so it reads on any surface.
 - `HoverCard.qml`: added `openCard()`/`closeCard()` for
   externally positioned triggers (the kanji hover controller
   places the anchor under a stationary pointer, which its
