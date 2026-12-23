@@ -222,6 +222,9 @@ jobs:
             -e CARGO_HOME=/work/target/cargo \
             -e QMAKE=/opt/qt6-static/bin/qmake \
             -e BAKAJITEN_UPDATE_ARTIFACT=linux-static \
+            -e CARGO_PROFILE_RELEASE_LTO=true \
+            -e CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 \
+            -e CARGO_PROFILE_RELEASE_STRIP=symbols \
             -e BAKAJITEN_STATIC_LINK_ARGS=/work/target/static/link-args.txt \
             -v "$PWD:/work" -w /work "$IMAGE" bash -c '
               set -e
