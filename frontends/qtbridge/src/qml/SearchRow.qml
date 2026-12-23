@@ -249,7 +249,7 @@ Item {
             onClicked: { dict.set_mode(false); host.rawInput = ""; searchField.clear() }
         }
         }
-        Sh.NativeSelect {
+        Sh.Select {
             id: scopeCombo
             ToolTip.text: "Dictionary scope"
             ToolTip.visible: hovered
