@@ -17,6 +17,7 @@ Sh.Dialog {
     modal: true
     popupType: Popup.Window
     cornerRadius: 0
+    exit: Transition {}
     showHeader: false
     anchors.centerIn: parent
     visible: false
