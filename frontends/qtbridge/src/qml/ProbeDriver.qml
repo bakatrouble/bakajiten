@@ -27,9 +27,22 @@ Item {
             return null
         if (item.objectName === name)
             return item
-        const kids = item.children || (item.contentItem ? [item.contentItem] : [])
+        const kids = [...(item.children || []), ...(item.contentItem ? [item.contentItem] : []), ...(item.header ? [item.header] : []), ...(item.footer ? [item.footer] : []), ...(item.background ? [item.background] : [])]
         for (let i = 0; i < kids.length; i++) {
             const found = findByName(kids[i], name)
+            if (found)
+                return found
+        }
+        return null
+    }
+    function findByText(item, text) {
+        if (!item)
+            return null
+        if (item.text === text)
+            return item
+        const kids = [...(item.children || []), ...(item.contentItem ? [item.contentItem] : [])]
+        for (let i = 0; i < kids.length; i++) {
+            const found = findByText(kids[i], text)
             if (found)
                 return found
         }
@@ -204,7 +217,25 @@ Item {
             driver.fileMenu.close()
             const view = findByName(table, "resultsTableView")
             probe.note("tableY1", String(view ? view.contentY : -1))
-            Qt.quit()
+        } else if (phase === 29) {
+            const dd = driver.dictsDialog
+            if (dd) {
+                dd.openDialog()
+                probe.note("dictReopenWidth", String(Math.round(dd.width)))
+                probe.note("dictReopenFloor", String(Math.round(dd.contentMinWidth)))
+            }
+        } else if (phase === 30) {
+            const dd = driver.dictsDialog
+            probe.note("dictWidthAfterOpen", String(Math.round(dd ? dd.width : -1)))
+            const closeBtn = dd ? findByName(dd, "dictCloseBtn") : null
+            probe.note("dictCloseFound", String(!!closeBtn))
+            if (closeBtn)
+                probeTester.mouseClick(closeBtn, Math.round(closeBtn.width / 2), Math.round(closeBtn.height / 2))
+            probe.note("dictClosedAfterClick", String(dd && dd.visible))
+        } else if (phase === 31) {
+            const dd = driver.dictsDialog
+            probe.note("dictStillClosed", String(dd && dd.visible))
+            probe.note("dictWidthLater", String(Math.round(dd ? dd.width : -1)))
         } else if (phase === 23) {
             const dd = driver.dictsDialog
             probe.note("dictVisible", String(dd && dd.visible))
@@ -228,9 +259,11 @@ Item {
             }
             const sd = driver.settingsDialog
             if (sd) {
+                sd.openDialog()
                 sd.width = 10
                 probe.note("settingsMinClamp", String(Math.round(sd.width)))
                 probe.note("settingsMinFloor", String(Math.round(sd.contentMinWidth)))
+                sd.visible = false
             }
             if (dd)
                 dd.visible = false

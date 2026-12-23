@@ -18,15 +18,17 @@ Sh.Dialog {
     width: contentMinWidth
     // A manual resize breaks the width binding; reassert the
     // floor so the popup cannot collapse below its content.
+    // The visible guard matters: adjusting width during close
+    // teardown recreates the popup window and re-shows it.
     onWidthChanged: {
-        if (width < contentMinWidth)
+        if (visible && width < contentMinWidth)
             width = contentMinWidth
     }
     // Closed popups are not polished, so the floor reads ~0 at
     // first open; follow it upward once polish lands.
     onOpened: width = contentMinWidth
     onContentMinWidthChanged: {
-        if (opened && width < contentMinWidth)
+        if (visible && width < contentMinWidth)
             width = contentMinWidth
     }
     modal: true

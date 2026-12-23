@@ -19,8 +19,10 @@ Sh.Dialog {
     width: contentMinWidth
     // A manual resize breaks the width binding; reassert the
     // floor so the popup cannot collapse below its content.
+    // The visible guard matters: adjusting width during close
+    // teardown recreates the popup window and re-shows it.
     onWidthChanged: {
-        if (width < contentMinWidth)
+        if (visible && width < contentMinWidth)
             width = contentMinWidth
     }
     // The popup window is created at open from the current
@@ -30,7 +32,7 @@ Sh.Dialog {
     // polished, so the first open reads implicit widths ~0).
     onOpened: width = contentMinWidth
     onContentMinWidthChanged: {
-        if (opened && width < contentMinWidth)
+        if (visible && width < contentMinWidth)
             width = contentMinWidth
     }
     height: 440
@@ -275,6 +277,7 @@ Sh.Dialog {
         }
         Sh.Button {
             id: closeBtn
+            objectName: "dictCloseBtn"
             variant: Sh.Button.Secondary
             text: "Close"
             onClicked: {

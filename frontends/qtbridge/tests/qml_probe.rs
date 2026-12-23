@@ -195,6 +195,7 @@ fn check_extra_notes(notes: &HashMap<String, String>) {
         Some("true"),
         "dictionaries dialog must open"
     );
+    check_dict_close(notes);
     // Popup has no minimum-size API (Qt 6.12): the dialogs clamp
     // width back to their content floor after a manual resize
     // breaks the width binding. Force-collapse both and check.
@@ -242,4 +243,31 @@ fn check_extra_notes(notes: &HashMap<String, String>) {
             "{key} must be modal, notes: {notes:?}"
         );
     }
+}
+
+/// Reopen applies the width floor immediately (not only on a
+/// resize attempt), and Close really closes (no reopen loop).
+fn check_dict_close(notes: &HashMap<String, String>) {
+    let reopen_w: i32 = notes
+        .get("dictWidthAfterOpen")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    let reopen_floor: i32 = notes
+        .get("dictReopenFloor")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    assert!(
+        reopen_w >= reopen_floor - 1 && reopen_floor >= 300,
+        "reopen width {reopen_w} must meet floor {reopen_floor}, notes: {notes:?}"
+    );
+    assert_eq!(
+        notes.get("dictClosedAfterClick").map(String::as_str),
+        Some("false"),
+        "Close button must hide the dialog, notes: {notes:?}"
+    );
+    assert_eq!(
+        notes.get("dictStillClosed").map(String::as_str),
+        Some("false"),
+        "dialog must stay closed (no reopen loop), notes: {notes:?}"
+    );
 }
