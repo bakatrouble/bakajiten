@@ -107,7 +107,7 @@ Item {
         // (white) on the orange fill, orange ink on the
         // white inverse fill of the current row.
         selectionColor: "transparent"
-        selectedTextColor: row === host.currentRow ? Sh.Theme.primary : Sh.Theme.primaryForeground
+        selectedTextColor: row === host.currentRow ? (Sh.Theme.dark ? "#92400E" : "#78350F") : Sh.Theme.primaryForeground
         textFormat: TextEdit.RichText
         // Single-line cells (Widgets delegate parity):
         // overflow clips, the article pane has the full text.
