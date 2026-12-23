@@ -170,14 +170,13 @@ C.Button {
     opacity: enabled ? 1.0 : 0.5
 
     // bakajiten patch (see VENDORING.md): checked toggle state
-    // (Ghost/Secondary/Outline) reads as a filled primary button.
+    // (Ghost/Secondary/Outline) reads as a subtle wash + border
+    // (Widgets tool-button parity), foreground ink unchanged.
     readonly property bool _toggleChecked: checkable && checked
         && (variant === Button.Ghost || variant === Button.Secondary || variant === Button.Outline)
 
     // Foreground (text/icon) color per variant.
     readonly property color _fg: {
-        if (_toggleChecked)
-            return Theme.primaryForeground
         switch (variant) {
         case Button.Default: return Theme.primaryForeground
         case Button.Secondary: return Theme.secondaryForeground
@@ -245,13 +244,13 @@ C.Button {
         bottomRightRadius: (_n || _l) ? _r : 0
         topRightRadius:    (_n || (!_v && _l) || (_v && _f)) ? _r : 0
         bottomLeftRadius:  (_n || (!_v && _f) || (_v && _l)) ? _r : 0
-        border.width: control.variant === Button.Outline ? 1 : 0
+        border.width: (control.variant === Button.Outline || control._toggleChecked) ? 1 : 0 // bakajiten patch: checked border
         border.color: Theme.border
         transform: Translate { y: control.down ? 1 : 0 }
         color: {
-            // bakajiten patch: checked toggle fill (see _fg).
+            // bakajiten patch: checked toggle wash (see _fg).
             if (control._toggleChecked)
-                return control.hovered ? Theme.alpha(Theme.primary, 0.85) : Theme.primary
+                return Theme.alpha(Theme.foreground, control.hovered ? 0.16 : 0.10)
             switch (control.variant) {
             case Button.Default:
                 return control.hovered ? Theme.alpha(Theme.primary, 0.8) : Theme.primary
