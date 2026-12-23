@@ -256,6 +256,7 @@ Item {
             font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
             Layout.preferredHeight: 30 * Sh.Theme.uiScale
             Layout.maximumHeight: 30 * Sh.Theme.uiScale
+            Layout.preferredWidth: 120 * Sh.Theme.uiScale
             Layout.alignment: Qt.AlignVCenter
             model: ["English", "Names", "Kokugo"]
             onActivated: index => dict.set_scope(index)
