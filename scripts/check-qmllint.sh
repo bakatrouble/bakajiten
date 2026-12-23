@@ -27,7 +27,11 @@ cargo build -p bakajiten-qtbridge --quiet || {
     echo "check-qmllint: cargo build failed" >&2
     exit 2
 }
-TYPES_DIR="$(ls -td "$ROOT"/target/debug/build/bakajiten-qtbridge/*/out/qmltypes 2>/dev/null | head -1)"
+# Newest by the generated file itself: directory mtimes do not
+# change when a stale build dir is rewritten in place.
+TYPES_FILE="$(ls -t "$ROOT"/target/debug/build/bakajiten-qtbridge/*/out/qmltypes/bakajiten_qtbridge/bakajiten_qtbridge.qmltypes 2>/dev/null | head -1)"
+TYPES_DIR=""
+[ -z "$TYPES_FILE" ] || TYPES_DIR="$(dirname "$(dirname "$TYPES_FILE")")"
 if [ -z "$TYPES_DIR" ]; then
     echo "check-qmllint: generated qmltypes not found under target/debug/build" >&2
     exit 2

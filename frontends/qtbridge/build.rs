@@ -6,10 +6,7 @@
 //! The Rust side embeds the bundle with `include_bytes!` and registers
 //! it at startup (`src/qml_bundle.rs`).
 //!
-//! The embedded CJK font ships only in release bundles: debug/test
-//! builds load it from the source tree instead (see `qml_bundle::font_url`),
-//! which keeps the dev binary ~20MB smaller and QML-only iterations
-//! from re-embedding it through the bin crate.
+//! No CJK font is bundled: the picker downloads one (`src/fonts.rs`).
 
 #![allow(
     clippy::expect_used,
@@ -26,24 +23,15 @@ fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("set by cargo"));
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("set by cargo"));
     let qml_dir = manifest.join("src").join("qml");
-    let release = std::env::var("PROFILE").as_deref() != Ok("debug");
 
     // Icon font generated from src/icons/*.svg (see
-    // build_iconfont.rs); packed like the CJK font.
+    // build_iconfont.rs); packed like the QML files.
     let icon_font = generate_icon_font(&manifest, &out_dir);
 
     let mut entries: Vec<(String, PathBuf)> = Vec::new();
     collect(&qml_dir, &qml_dir, &mut entries);
     entries.push(("fonts/bakajiten-icons.ttf".to_owned(), icon_font));
     entries.sort_by(|a, b| a.0.cmp(&b.0));
-    if release {
-        let font = qml_dir.join("fonts").join("NotoSansCJK-Regular.ttc");
-        assert!(
-            font.is_file(),
-            "bakajiten-qt: missing embedded font {font:?}"
-        );
-        entries.push(("fonts/NotoSansCJK-Regular.ttc".to_owned(), font));
-    }
     println!("cargo::rerun-if-changed=build.rs");
 
     // The collection `rcc` reads (written only when content changes).

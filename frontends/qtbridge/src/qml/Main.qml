@@ -23,10 +23,6 @@ ApplicationWindow {
             mainHover.hideNow()
     }
 
-    // Set from Rust at startup (debug/test sidecar path; empty in
-    // release, where the font ships inside the QML bundle).
-    property string cjkFontUrl: ""
-
     // Dialog/hover refs for the offscreen probe harness
     // (ProbeMain.qml, tests/qml_probe.rs): popups are not
     // reachable by walking the child tree, so the test-only
@@ -38,29 +34,37 @@ ApplicationWindow {
     property alias aboutQtDialog: aboutQtDialog
     property alias hoverCard: hoverCard
     property alias fileMenu: appMenuBar.fileMenu
-    // CJK face (OFL, see fonts/LICENSE-OFL.txt): embedded in
-    // the bundle for release; debug/test builds load the
-    // sidecar file instead (cjkFontUrl from Rust, empty =
-    // bundle path). Once loaded it becomes the Shadcn body
-    // font family so Japanese glyphs never ride the system
-    // fallback chain.
     // Generated icon font (build_iconfont.rs); registers the
     // "bakajiten-icons" family SvgIcon glyphs render with.
     FontLoader {
         id: iconFontLoader
         source: "qrc:/qt/qml/bakajiten/qml/fonts/bakajiten-icons.ttf"
     }
-    FontLoader {
-        id: cjkFontLoader
-        source: root.cjkFontUrl !== "" ? root.cjkFontUrl : "qrc:/qt/qml/bakajiten/qml/fonts/NotoSansCJK-Regular.ttc"
-        onNameChanged: {
-            // FontLoader.name is the spaceless face name
-            // ("NotoSansCJKJP"), which Canvas 2D rejects; the
-            // font-database family has spaces. Same bundled
-            // file in debug (sidecar) and release (bundle).
-            if (name)
-                Sh.Theme.fontBodyOverride = "Noto Sans CJK JP"
+    // Downloadable fonts (src/fonts.rs): every installed file is
+    // registered so non-selected ones still serve as glyph
+    // fallbacks (e.g. Hangul); the selected family becomes the
+    // Shadcn body font. No selection = system fonts.
+    FontBackend {
+        id: fontBackend
+        onSelectedFamilyChanged: root.applyBodyFont()
+    }
+    Repeater {
+        model: fontBackend
+        delegate: Item {
+            required property var model
+            FontLoader {
+                source: model.url
+                onStatusChanged: {
+                    if (status === FontLoader.Ready)
+                        root.applyBodyFont()
+                }
+            }
         }
+    }
+    function applyBodyFont() {
+        // Family names carry spaces (Canvas 2D rejects the
+        // spaceless FontLoader.name).
+        Sh.Theme.fontBodyOverride = fontBackend.selectedFamily
     }
 
     DictionaryBackend {
@@ -187,6 +191,7 @@ ApplicationWindow {
         id: settingsDialog
         objectName: "settingsDialog"
         backend: settingsBackend
+        fonts: fontBackend
         onAcceptedSettings: {
             Sh.Theme.uiScale = settingsBackend.appliedScale
             root.applyThemeMode(settingsBackend.theme)
@@ -338,6 +343,7 @@ ApplicationWindow {
         // the plain scrim dim (capture skipped entirely).
         Sh.Theme.overlayBlur = 0
         settingsBackend.reload()
+        fontBackend.refresh()
         if (updateBackend.artifact_enabled() && settingsBackend.checkUpdates)
             updateStartupTimer.start()
         Sh.Theme.uiScale = settingsBackend.appliedScale > 0 ? settingsBackend.appliedScale : 1.0

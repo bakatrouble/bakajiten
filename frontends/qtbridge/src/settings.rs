@@ -127,6 +127,8 @@ pub struct Settings {
     pub icons: Icons,
     pub reading: Reading,
     pub check_updates: bool,
+    /// Selected downloadable font id (empty = system fonts).
+    pub font: String,
 }
 
 impl Default for Settings {
@@ -138,6 +140,7 @@ impl Default for Settings {
             icons: Icons::Auto,
             reading: Reading::Kana,
             check_updates: true,
+            font: String::new(),
         }
     }
 }
@@ -167,6 +170,7 @@ impl Settings {
                 "theme" => out.theme = Theme::parse(value),
                 "icons" => out.icons = Icons::parse(value),
                 "reading" => out.reading = Reading::parse(value),
+                "font" => out.font = value.trim().to_string(),
                 "checkUpdates" => out.check_updates = !matches!(value.trim(), "false" | "0" | "no"),
                 _ => {}
             }
@@ -176,13 +180,14 @@ impl Settings {
 
     pub fn save(&self) {
         let text = format!(
-            "scale: {}\nstyle: {}\ntheme: {}\nicons: {}\nreading: {}\ncheckUpdates: {}\n",
+            "scale: {}\nstyle: {}\ntheme: {}\nicons: {}\nreading: {}\ncheckUpdates: {}\nfont: {}\n",
             Self::snap_scale(self.scale),
             self.style.trim(),
             self.theme.render(),
             self.icons.render(),
             self.reading.render(),
             if self.check_updates { "true" } else { "false" },
+            self.font.trim(),
         );
         write_atomic(&settings_path(), &text);
     }

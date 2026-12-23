@@ -13,24 +13,3 @@ pub fn register() {
         "bakajiten-qt: could not register the QML resource bundle"
     );
 }
-
-/// Font URL for the embedded CJK face in `Theme.qml`.
-///
-/// Release builds embed the font in the bundle (empty string: QML
-/// falls back to the qrc path). Debug/test builds leave it out of the
-/// bundle and load the sidecar file from the source tree instead, so
-/// dev binaries stay ~20MB smaller and QML iterations don't re-link
-/// the font bytes.
-#[cfg(debug_assertions)]
-pub fn font_url() -> String {
-    format!(
-        "file://{}/src/qml/fonts/NotoSansCJK-Regular.ttc",
-        env!("CARGO_MANIFEST_DIR")
-    )
-}
-
-/// Release builds embed the font (see `font_url` docs).
-#[cfg(not(debug_assertions))]
-pub fn font_url() -> String {
-    String::new()
-}

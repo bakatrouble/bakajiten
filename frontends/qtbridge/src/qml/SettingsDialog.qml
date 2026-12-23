@@ -50,11 +50,18 @@ Sh.Dialog {
     }
 
     property var backend
+    // FontBackend (downloadable fonts page).
+    property var fonts
     signal acceptedSettings
 
     readonly property font bodyFont: Qt.font({
         family: Sh.Theme.fontSans,
         pointSize: 10 * Sh.Theme.uiScale
+    })
+    readonly property font bodyBoldFont: Qt.font({
+        family: Sh.Theme.fontSans,
+        pointSize: 10 * Sh.Theme.uiScale,
+        bold: true
     })
     readonly property font largeBodyBoldFont: Qt.font({
         family: Sh.Theme.fontSans,
@@ -98,7 +105,7 @@ Sh.Dialog {
                 Layout.maximumWidth: 160 * Sh.Theme.uiScale
                 Layout.fillHeight: true
                 clip: true
-                model: ["Appearance", "Updates"]
+                model: ["Appearance", "Fonts", "Updates"]
                 currentIndex: 0
                 delegate: ItemDelegate {
                     id: catDelegate
@@ -242,6 +249,83 @@ Sh.Dialog {
                         Layout.topMargin: Sh.Theme.space0_5
                         Layout.bottomMargin: Sh.Theme.space0_5
                         model: ["Kana", "R\u014dmaji (Hepburn)", "Romaji (Kunrei)"]
+                    }
+                    Item {
+                        Layout.fillHeight: true
+                    }
+                }
+                ColumnLayout {
+                    spacing: Sh.Theme.space2
+                    Label {
+                        text: "Fonts"
+                        font: root.largeBodyBoldFont
+                        color: Sh.Theme.foreground
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: root.fonts ? root.fonts.infoText || "Fonts are downloaded on request; choosing one applies immediately." : ""
+                        font: root.bodyFont
+                        color: Sh.Theme.mutedForeground
+                        wrapMode: Text.Wrap
+                    }
+                    Sh.Button {
+                        variant: root.fonts && root.fonts.selectedFamily === "" ? Sh.Button.Default : Sh.Button.Outline
+                        text: "System fonts"
+                        onClicked: root.fonts.select("")
+                    }
+                    Repeater {
+                        model: root.fonts
+                        delegate: ColumnLayout {
+                            required property var model
+                            Layout.fillWidth: true
+                            spacing: Sh.Theme.space0_5
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: Sh.Theme.space2
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+                                    Label {
+                                        text: model.label
+                                        font: root.bodyBoldFont
+                                        color: Sh.Theme.foreground
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+                                    Label {
+                                        text: model.note + " \u00b7 " + model.license + " \u00b7 " + (model.size / 1048576).toFixed(1) + " MB"
+                                        font: root.bodyFont
+                                        color: Sh.Theme.mutedForeground
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                                Sh.Button {
+                                    visible: !model.installed
+                                    enabled: !model.busy
+                                    variant: Sh.Button.Secondary
+                                    text: model.busy ? "Downloading\u2026" : "Download"
+                                    onClicked: root.fonts.download(model.id)
+                                }
+                                Sh.Button {
+                                    visible: model.installed
+                                    variant: model.selected ? Sh.Button.Default : Sh.Button.Outline
+                                    text: model.selected ? "In use" : "Use"
+                                    onClicked: root.fonts.select(model.id)
+                                }
+                                Sh.Button {
+                                    visible: model.installed
+                                    variant: Sh.Button.Ghost
+                                    text: "Remove"
+                                    onClicked: root.fonts.remove(model.id)
+                                }
+                            }
+                            Sh.Progress {
+                                Layout.fillWidth: true
+                                visible: model.busy
+                                value: model.progress
+                            }
+                        }
                     }
                     Item {
                         Layout.fillHeight: true
