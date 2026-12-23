@@ -349,6 +349,7 @@ ApplicationWindow {
     WindowState {
         id: windowState
         window: root
+        ui: uiState
         backend: dictBackend
     }
 

@@ -10,6 +10,7 @@ pub mod shape_backend;
 pub mod store;
 pub mod ui_state;
 pub mod update;
+pub mod window_track;
 pub mod checksum;
 pub mod unpack;
 pub mod manifest;

@@ -23,6 +23,8 @@ pub fn change(slot: &mut bool, new: bool, name: &str) -> bool {
 
 #[qobject]
 pub mod backend {
+    use crate::window_track::{Vis, WindowTrack};
+
     #[derive(Default)]
     pub struct UiState {
         dictionaries: bool,
@@ -30,6 +32,7 @@ pub mod backend {
         kanji: bool,
         about: bool,
         about_qt: bool,
+        track: WindowTrack,
     }
 
     impl UiState {
@@ -58,6 +61,38 @@ pub mod backend {
             Member = about_qt,
             Notify = about_qt_changed
         );
+
+        /// Remembered windowed width / height / maximized flag.
+        #[qslot]
+        fn window_state(&self) -> Vec<i32> {
+            vec![self.track.width, self.track.height, i32::from(self.track.maximized)]
+        }
+        /// Seed the remembered state (startup, from settings).
+        #[qslot]
+        fn window_restore(&mut self, w: i32, h: i32, maximized: bool) {
+            self.track = WindowTrack::new(w, h, maximized);
+        }
+        /// The window was resized; `vis`: 0 windowed, 1 maximized, 2 other.
+        #[qslot]
+        fn window_resized(&mut self, w: i32, h: i32, vis: i32) {
+            self.track.resized(w, h, vis_of(vis));
+        }
+        /// Visibility changed; emits `window_resize_to` when leaving
+        /// maximized state.
+        #[qslot]
+        fn window_visibility(&mut self, vis: i32) {
+            if let Some((w, h)) = self.track.visibility(vis_of(vis)) {
+                self.window_resize_to(w, h);
+            }
+        }
+        /// Accept the pending size; returns [w, h, maximized] to save.
+        #[qslot]
+        fn window_commit(&mut self) -> Vec<i32> {
+            self.track.commit();
+            self.window_state()
+        }
+        #[qsignal]
+        fn window_resize_to(&mut self, w: i32, h: i32);
 
         fn set_dictionaries(&mut self, v: bool) {
             if super::change(&mut self.dictionaries, v, "dictionaries") {
@@ -127,5 +162,13 @@ pub mod backend {
         fn about_changed(&mut self);
         #[qsignal]
         fn about_qt_changed(&mut self);
+    }
+
+    fn vis_of(v: i32) -> Vis {
+        match v {
+            0 => Vis::Windowed,
+            1 => Vis::Maximized,
+            _ => Vis::Other,
+        }
     }
 }

@@ -14,7 +14,13 @@ Sh.Dialog {
     title: "Dictionaries"
     // Fixed at the UI scale: resizing while open makes Qt re-show
     // the popup window right after Close.
-    implicitWidth: 640 * Sh.Theme.uiScale
+    readonly property real contentMinWidth: 640 * Sh.Theme.uiScale
+    width: contentMinWidth
+    // A window-system resize breaks the width binding; reassert it.
+    onWidthChanged: {
+        if (width !== contentMinWidth)
+            width = contentMinWidth
+    }
     height: 440
     modal: true
     popupType: Popup.Window
