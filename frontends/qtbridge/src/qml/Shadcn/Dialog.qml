@@ -124,7 +124,7 @@ C.Dialog {
         radius: control._cornerRadius
         border.width: Theme.overlayRingWidth
         border.color: Theme.overlayRing
-        layer.enabled: true
+        layer.enabled: false // bakajiten patch: no layer padding hairline
         layer.effect: MultiEffect {
             autoPaddingEnabled: true
             // bakajiten patch: shadow off — its padding area

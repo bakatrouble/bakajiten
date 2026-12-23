@@ -28,10 +28,10 @@ Sh.Dialog {
         radius: 0
         border.width: Sh.Theme.overlayRingWidth
         border.color: Sh.Theme.overlayRing
-        layer.enabled: true
+        layer.enabled: false
         layer.effect: MultiEffect {
             autoPaddingEnabled: true
-            shadowEnabled: true
+            shadowEnabled: false
             shadowColor: Sh.Theme.shadowColor
             shadowBlur: Sh.Theme.shadowBlur
             shadowVerticalOffset: Sh.Theme.shadowOffset

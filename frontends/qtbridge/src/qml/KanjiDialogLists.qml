@@ -39,6 +39,7 @@ Sh.Accordion {
     Sh.AccordionItem {
         id: partOfAccordionItem
         title: "Part of"
+        last: true
         onExpandedChanged: root.stripToggled(expanded)
         CandidateStrip {
             id: partOfStrip

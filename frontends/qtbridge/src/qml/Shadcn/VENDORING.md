@@ -52,8 +52,9 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
   (-1 = `Theme.radiusXl`); bakajiten dialogs set it to 0 for
   square corners. Enter/exit zoom transitions removed
   (dialogs appear/disappear instantly); the surface
-  MultiEffect shadow is disabled (its padding strip was
-  transparent at the window bottom; toplevel windows get
+  MultiEffect shadow is disabled and the layer is off
+  entirely (its padding strip was transparent at the window
+  bottom and left an inner hairline; toplevel windows get
   the compositor shadow). Added `showHeader`
   (default true); bakajiten
   window dialogs set it false — the window manager title bar
