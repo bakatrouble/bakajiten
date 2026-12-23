@@ -229,11 +229,11 @@ Sh.Dialog {
                         }
                     }
                     RowLayout {
-                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; text: "Restart"; onClicked: strokeView.restart() }
-                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; text: "Play"; onClicked: strokeView.play() }
-                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; text: "Pause"; onClicked: strokeView.pause() }
-                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; text: "Stop"; onClicked: strokeView.stop() }
-                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; text: "Previous stroke"; onClicked: strokeView.stepBack() }
+                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; iconName: "rotate-ccw"; ToolTip.text: "Restart"; ToolTip.visible: hovered; onClicked: strokeView.restart() }
+                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; iconName: "play"; ToolTip.text: "Play"; ToolTip.visible: hovered; onClicked: strokeView.play() }
+                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; iconName: "pause"; ToolTip.text: "Pause"; ToolTip.visible: hovered; onClicked: strokeView.pause() }
+                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; iconName: "square"; ToolTip.text: "Stop"; ToolTip.visible: hovered; onClicked: strokeView.stop() }
+                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; iconName: "skip-back"; ToolTip.text: "Previous stroke"; ToolTip.visible: hovered; onClicked: strokeView.stepBack() }
                         Label {
                             // Stroke counter (KanjiDialog parity):
                             // zero-padded shown count only.
@@ -241,7 +241,7 @@ Sh.Dialog {
                             font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
                             color: Sh.Theme.mutedForeground
                         }
-                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; text: "Next stroke"; onClicked: strokeView.stepForward() }
+                        Sh.Button { variant: Sh.Button.Secondary; size: Sh.Button.Lg; iconName: "skip-forward"; ToolTip.text: "Next stroke"; ToolTip.visible: hovered; onClicked: strokeView.stepForward() }
                         Label {
                             text: "Speed:"
                             font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })

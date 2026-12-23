@@ -16,6 +16,19 @@ is pure QML (its only C++-adjacent pieces are the optional
 pyramid-blur shaders for `BlurChain.qml`, not vendored here —
 that component is unused).
 
+## Lucide icons (vendored subset)
+
+Upstream LucideIcons module:
+https://github.com/JunchongTang/lucide-icons-qtquick pinned at
+842328143e8bc548b918230e11ef332558f59001 (MIT, see
+LICENSE-lucide-qtquick; the Lucide font itself is ISC licensed
+by the Lucide team). Only `assets/lucide.ttf` and
+`assets/lucide_codepoints.js` are vendored (under `assets/`);
+the upstream module's native `IconFont` C++ type is replaced
+by the pure-QML `LucideGlyph.qml` (FontLoader + Text glyph),
+which `SvgIcon` uses for bare icon names. `build.rs` packs
+`.ttf`/`.js` assets alongside `.qml` files.
+
 ## Local patches vs upstream
 
 - `qmldir` (generated): `prefer` points at the bundle prefix

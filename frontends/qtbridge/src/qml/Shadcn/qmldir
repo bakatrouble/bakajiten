@@ -98,6 +98,7 @@ ItemTitle 1.0 ItemTitle.qml
 Kbd 1.0 Kbd.qml
 KbdGroup 1.0 KbdGroup.qml
 Label 1.0 Label.qml
+LucideGlyph 1.0 LucideGlyph.qml
 Marker 1.0 Marker.qml
 Menu 1.0 Menu.qml
 MenuCheckboxItem 1.0 MenuCheckboxItem.qml

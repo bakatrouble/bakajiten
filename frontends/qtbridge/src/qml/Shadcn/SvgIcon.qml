@@ -50,9 +50,17 @@ Item {
         fillMode: Image.PreserveAspectFit
         smooth: true
     }
+    LucideGlyph {
+        id: lucideGlyph
+        anchors.fill: parent
+        visible: !root.isUrl && hasGlyph
+        name: root.name
+        size: root.size
+        color: root.color
+    }
     Text {
         anchors.centerIn: parent
-        visible: !root.isUrl && root.glyph !== ""
+        visible: !root.isUrl && !lucideGlyph.hasGlyph && root.glyph !== ""
         text: root.glyph
         color: root.color
         font.pixelSize: root.size
