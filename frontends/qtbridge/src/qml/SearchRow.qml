@@ -36,7 +36,7 @@ Item {
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
             iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
-            iconName: shaper.icon("suffix", root.ink())
+            iconName: shaper.icon("suffix", checked ? Sh.Theme.background.toString() : root.ink())
             checkable: true
             checked: dict.suffixOn
             ToolTip.text: "Suffix search (matches end of words)"
@@ -54,7 +54,7 @@ Item {
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
             iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
-            iconName: shaper.icon("prefix", root.ink())
+            iconName: shaper.icon("prefix", checked ? Sh.Theme.background.toString() : root.ink())
             checkable: true
             checked: dict.prefixOn
             ToolTip.text: "Prefix search (matches start of words)"
@@ -72,7 +72,7 @@ Item {
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
             iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
-            iconName: shaper.icon("pen", root.ink())
+            iconName: shaper.icon("pen", checked ? Sh.Theme.background.toString() : root.ink())
             checkable: true
             // Clicks must not steal the field (Qt parity: TabFocus
             // keeps keyboard access; a focus move would drop the
@@ -226,7 +226,7 @@ Item {
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
             iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
-            iconName: shaper.icon("kana", root.ink())
+            iconName: shaper.icon("kana", checked ? Sh.Theme.background.toString() : root.ink())
             checkable: true
             checked: dict.japanese
             ToolTip.text: "Search by Japanese"
@@ -243,7 +243,7 @@ Item {
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
             iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
-            iconName: shaper.icon("latin", root.ink())
+            iconName: shaper.icon("latin", checked ? Sh.Theme.background.toString() : root.ink())
             checkable: true
             checked: !dict.japanese
             ToolTip.text: "Search by meaning"
