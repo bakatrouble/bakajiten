@@ -70,14 +70,28 @@ ListView {
 
     onContentXChanged: contentMoved()
 
-    // Vertical wheel scrolls horizontally with Flickable's
-    // native animated fling (chips decline wheel events so
-    // this handler — and gaps between chips — see them).
+    // Vertical wheel scrolls horizontally, directly (works
+    // for high-resolution wheels too, unlike per-event flick
+    // velocity which is imperceptible for small deltas).
     function scrollByWheel(dy) {
         if (dy === 0)
             return false
-        flick(dy * 8, 0)
+        let maxX = Math.max(0, contentWidth - width)
+        contentX = Math.max(0, Math.min(maxX, contentX - dy * 0.5))
         return true
+    }
+
+    // Wheel overlay above the chips but button-transparent:
+    // chip MouseAreas and Flickable's own wheel handling both
+    // swallow wheel events before the root handler can see
+    // them (over chips and in the gaps between them alike).
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        onWheel: wheel => {
+            if (root.scrollByWheel(wheel.angleDelta.y))
+                wheel.accepted = true
+        }
     }
 
     delegate: Item {
@@ -113,9 +127,6 @@ ListView {
             id: chipMouse
             anchors.fill: parent
             hoverEnabled: true
-            onWheel: wheel => {
-                wheel.accepted = false
-            }
             onPressed: root.pressed()
             onClicked: root.accepted(cellText)
         }
