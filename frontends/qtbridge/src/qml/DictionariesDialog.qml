@@ -82,16 +82,7 @@ Sh.Dialog {
                 clip: true
                 spacing: Sh.Theme.space1_5
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar {
-                    background: Rectangle {
-                        color: "transparent"
-                    }
-                    contentItem: Rectangle {
-                        implicitWidth: 8
-                        radius: 4
-                        color: parent.pressed ? Sh.Theme.primary : (parent.hovered ? Sh.Theme.accent : Sh.Theme.secondary)
-                    }
-                }
+                ScrollBar.vertical: ScrollBar {}
                 model: root.backend
                 section.property: "optional"
                 section.criteria: ViewSection.FullString
