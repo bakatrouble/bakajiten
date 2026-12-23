@@ -77,7 +77,10 @@ Item {
                 root.y = Math.round(p.y)
             } else {
                 shadcnCard.side = Sh.HoverCard.Side.TopEdge
-                root.y = Math.round(Math.max(p.y, cardH + shadcnCard.sideOffset + pad))
+                // Anchor sits 12px below-right of the tip (the
+                // controller's +12); lift it so the card's bottom
+                // edge clears the tip instead of covering it.
+                root.y = Math.round(Math.max(cardH + shadcnCard.sideOffset + pad, p.y - 16))
             }
         }
         visible = true
