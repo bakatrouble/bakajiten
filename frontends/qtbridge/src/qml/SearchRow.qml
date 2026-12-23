@@ -31,6 +31,10 @@ Item {
             anchors.rightMargin: Sh.Theme.space2
             spacing: Sh.Theme.space2
 
+        Sh.ButtonGroup {
+            Layout.preferredHeight: 30 * Sh.Theme.uiScale
+            Layout.maximumHeight: 30 * Sh.Theme.uiScale
+            Layout.alignment: Qt.AlignVCenter
         Sh.Button {
             id: suffixButton
             variant: Sh.Button.Ghost
@@ -43,10 +47,6 @@ Item {
             ToolTip.visible: hovered
             implicitWidth: 30 * Sh.Theme.uiScale
             implicitHeight: 30 * Sh.Theme.uiScale
-            Layout.preferredWidth: 30 * Sh.Theme.uiScale
-            Layout.preferredHeight: 30 * Sh.Theme.uiScale
-            Layout.maximumWidth: 30 * Sh.Theme.uiScale
-            Layout.maximumHeight: 30 * Sh.Theme.uiScale
             onToggled: { dict.suffixOn = checked; dict.submit_search(host.rawInput) }
         }
         Sh.Button {
@@ -61,11 +61,8 @@ Item {
             ToolTip.visible: hovered
             implicitWidth: 30 * Sh.Theme.uiScale
             implicitHeight: 30 * Sh.Theme.uiScale
-            Layout.preferredWidth: 30 * Sh.Theme.uiScale
-            Layout.preferredHeight: 30 * Sh.Theme.uiScale
-            Layout.maximumWidth: 30 * Sh.Theme.uiScale
-            Layout.maximumHeight: 30 * Sh.Theme.uiScale
             onToggled: { dict.prefixOn = checked; dict.submit_search(host.rawInput) }
+        }
         }
         Sh.Button {
             id: recogButton
@@ -222,6 +219,10 @@ Item {
                 event.accepted = searchField.convertKey(event.text, event.key, event.modifiers)
             }
         }
+        Sh.ButtonGroup {
+            Layout.preferredHeight: 30 * Sh.Theme.uiScale
+            Layout.maximumHeight: 30 * Sh.Theme.uiScale
+            Layout.alignment: Qt.AlignVCenter
         Sh.Button {
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
@@ -233,10 +234,6 @@ Item {
             ToolTip.visible: hovered
             implicitWidth: 30 * Sh.Theme.uiScale
             implicitHeight: 30 * Sh.Theme.uiScale
-            Layout.preferredWidth: 30 * Sh.Theme.uiScale
-            Layout.preferredHeight: 30 * Sh.Theme.uiScale
-            Layout.maximumWidth: 30 * Sh.Theme.uiScale
-            Layout.maximumHeight: 30 * Sh.Theme.uiScale
             onClicked: { dict.set_mode(true); host.rawInput = ""; searchField.clear() }
         }
         Sh.Button {
@@ -250,11 +247,8 @@ Item {
             ToolTip.visible: hovered
             implicitWidth: 30 * Sh.Theme.uiScale
             implicitHeight: 30 * Sh.Theme.uiScale
-            Layout.preferredWidth: 30 * Sh.Theme.uiScale
-            Layout.preferredHeight: 30 * Sh.Theme.uiScale
-            Layout.maximumWidth: 30 * Sh.Theme.uiScale
-            Layout.maximumHeight: 30 * Sh.Theme.uiScale
             onClicked: { dict.set_mode(false); host.rawInput = ""; searchField.clear() }
+        }
         }
         Sh.NativeSelect {
             id: scopeCombo
