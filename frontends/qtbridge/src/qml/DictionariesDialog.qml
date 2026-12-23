@@ -75,7 +75,7 @@ Sh.Dialog {
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: Sh.Theme.popover
+            color: Sh.Theme.background
             ListView {
                 id: rowList
                 anchors.fill: parent
