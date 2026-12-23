@@ -325,6 +325,9 @@ ApplicationWindow {
         // shadcn defaults (#0a0a0a / #ffffff).
         Sh.Theme.setToken("background", "#2C2C2C", true)
         Sh.Theme.setToken("background", "#F8F8F9", false)
+        // Popover (dialogs + table surface) brighter than the
+        // shadcn default #171717 in dark; light stays white.
+        Sh.Theme.setToken("popover", "#262626", true)
         // The shadcn modal backdrop replaces captured content
         // with a shader blur; the blur .qsb shaders are not
         // vendored, so the capture renders nothing and the
