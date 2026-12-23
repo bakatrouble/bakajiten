@@ -66,6 +66,12 @@ jobs:
           rm -f frontends/qtbridge/Cargo.toml.bak
           grep -m1 '^version' frontends/qtbridge/Cargo.toml
 
+      # The aqt Qt links -lGL (and xkbcommon/xcb at runtime).
+      - name: System GL and X11 libraries.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl1-mesa-dev libxkbcommon-x11-0 libegl1 libfontconfig1 libdbus-1-3
+
       - name: Rust toolchain.
         run: rustup toolchain install stable --profile minimal && rustup default stable
 
