@@ -129,6 +129,10 @@ Item {
             const dlg = driver.kanjiDialog
             probe.note("dialogVisible", String(dlg && dlg.visible))
             probe.note("dialogChar", dlg && dlg.info ? dlg.info.character : "")
+            const strip = findByName(dlg, "partOfStrip")
+            const d0 = strip ? strip.itemAtIndex(0) : null
+            probe.note("partOfCount", String(strip ? strip.count : -1))
+            probe.note("partOfFirst", d0 ? d0.cellText : "nodelegate")
             if (dlg)
                 dlg.visible = false
         } else if (phase === 21) {

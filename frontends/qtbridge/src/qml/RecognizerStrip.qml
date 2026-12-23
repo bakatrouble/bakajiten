@@ -69,6 +69,7 @@ ListView {
     // replace, like the Widgets strip).
     delegate: Item {
         required property var model
+        required property var modelData
         required property int index
         // Content width (never square-forced); height follows the
         // strip row. The 22px floor keeps single glyphs tappable.

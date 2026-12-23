@@ -63,6 +63,7 @@ ListView {
 
     delegate: Item {
         required property var model
+        required property var modelData
         required property int index
         width: root.cellSize
         height: root.height

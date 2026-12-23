@@ -143,6 +143,10 @@ fn check_notes(notes: &HashMap<String, String>) {
         "double-click on the heading kanji must open the dialog"
     );
     assert_eq!(notes.get("dialogChar").map(String::as_str), Some("手"));
+    assert!(
+        notes.get("partOfFirst").map(|s| !s.is_empty()).unwrap_or(false),
+        "part-of strip first cell must render text, notes: {notes:?}"
+    );
     assert_eq!(
         notes.get("tableY1").map(String::as_str),
         notes.get("tableY0").map(String::as_str),

@@ -27,6 +27,7 @@ Sh.Accordion {
         onExpandedChanged: root.stripToggled(expanded)
         CandidateStrip {
             id: partsStrip
+            objectName: "partsStrip"
             Layout.fillWidth: true
             Layout.preferredHeight: 44
             model: root.info ? root.info.parts : []
@@ -41,6 +42,7 @@ Sh.Accordion {
         onExpandedChanged: root.stripToggled(expanded)
         CandidateStrip {
             id: partOfStrip
+            objectName: "partOfStrip"
             Layout.fillWidth: true
             Layout.preferredHeight: 44
             function refresh() {
