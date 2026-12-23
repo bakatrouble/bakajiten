@@ -104,6 +104,7 @@ ApplicationWindow {
             }
         }
         Menu {
+            id: fileMenu
             title: "&File"
             font: root.uiBodyFont
             padding: Sh.Theme.space1
@@ -112,6 +113,18 @@ ApplicationWindow {
                 radius: Sh.Theme.radiusLg
                 border.width: 1
                 border.color: Sh.Theme.border
+            }
+            // Highlight-free list: the style's ListView highlight
+            // (blue) showed through our translucent item wash.
+            contentItem: ListView {
+                implicitHeight: contentHeight
+                model: fileMenu.contentModel
+                interactive: Window.window
+                             ? contentHeight + fileMenu.topPadding + fileMenu.bottomPadding > fileMenu.height
+                             : false
+                clip: true
+                currentIndex: fileMenu.currentIndex
+                ScrollIndicator.vertical: ScrollIndicator {}
             }
             delegate: MenuItem {
                 id: fileItem
@@ -157,6 +170,7 @@ ApplicationWindow {
             }
         }
         Menu {
+            id: helpMenu
             title: "&Help"
             font: root.uiBodyFont
             padding: Sh.Theme.space1
@@ -165,6 +179,18 @@ ApplicationWindow {
                 radius: Sh.Theme.radiusLg
                 border.width: 1
                 border.color: Sh.Theme.border
+            }
+            // Highlight-free list: the style's ListView highlight
+            // (blue) showed through our translucent item wash.
+            contentItem: ListView {
+                implicitHeight: contentHeight
+                model: helpMenu.contentModel
+                interactive: Window.window
+                             ? contentHeight + helpMenu.topPadding + helpMenu.bottomPadding > helpMenu.height
+                             : false
+                clip: true
+                currentIndex: helpMenu.currentIndex
+                ScrollIndicator.vertical: ScrollIndicator {}
             }
             delegate: MenuItem {
                 id: helpItem
