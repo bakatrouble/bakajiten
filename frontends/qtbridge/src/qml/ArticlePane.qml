@@ -260,14 +260,19 @@ Item {
     // events, the guard catches only what they let through.
     MouseArea {
         anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true
+        // Wheel over guard-only areas (card margins, empty
+        // pane): swallow so the covered table never scrolls.
+        onWheel: wheel => { wheel.accepted = true }
     }
     // Wheel guard at the root: when the article cannot scroll
-    // the flickable declines the wheel — swallow it here so
-    // it never reaches the covered table. A scrollable
-    // article accepts first (descendants run before ancestors).
+    // (or is at its bound) the flickable declines the wheel —
+    // swallow it here so it never reaches the covered table.
+    // A scrollable article accepts first (descendants run
+    // before ancestors). Acceptance must be explicit:
+    // handler events propagate while unaccepted.
     WheelHandler {
         acceptedDevices: PointerDevice.Mouse
-        onWheel: wheel => {}
+        onWheel: wheel => { wheel.accepted = true }
     }
     // Soft drop shadow (RecognizerPanel parity).
     MultiEffect {

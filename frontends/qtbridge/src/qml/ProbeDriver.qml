@@ -133,6 +133,21 @@ Item {
             const dd = driver.dictsDialog
             if (dd)
                 dd.openDialog()
+        } else if (phase === 24) {
+            const view = findByName(table, "resultsTableView")
+            const hw = findByName(pane, "headingWrap")
+            probe.note("tableY0", String(view ? view.contentY : -1))
+            if (hw) {
+                probeTester.mouseWheel(hw, 30, 20, 0, -240)
+                probeTester.mouseWheel(hw, 30, 20, 0, -240)
+            }
+            // Wheel over the pane itself (card margins / empty
+            // areas the flickable does not cover).
+            probeTester.mouseWheel(pane, 60, Math.round(pane.height * 0.9), 0, -240)
+        } else if (phase === 26) {
+            const view = findByName(table, "resultsTableView")
+            probe.note("tableY1", String(view ? view.contentY : -1))
+            Qt.quit()
         } else if (phase === 23) {
             const dd = driver.dictsDialog
             probe.note("dictVisible", String(dd && dd.visible))
@@ -151,7 +166,6 @@ Item {
             probe.note("overlayBlur", String(Sh.Theme.overlayBlur))
             if (dd)
                 dd.visible = false
-            Qt.quit()
         }
     }
 }

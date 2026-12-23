@@ -158,6 +158,11 @@ fn check_notes(notes: &HashMap<String, String>) {
         Some("手")
     );
     assert_eq!(
+        notes.get("tableY1").map(String::as_str),
+        notes.get("tableY0").map(String::as_str),
+        "wheel over the article pane must not scroll the covered table, notes: {notes:?}"
+    );
+    assert_eq!(
         notes.get("dictVisible").map(String::as_str),
         Some("true"),
         "dictionaries dialog must open"
