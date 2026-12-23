@@ -63,18 +63,22 @@ ListView {
     WheelHandler {
         acceptedDevices: PointerDevice.Mouse
         onWheel: wheel => {
-            let d = wheel.angleDelta.y
-            if (d === 0)
-                d = wheel.angleDelta.x
-            if (d !== 0) {
-                let maxX = Math.max(0, contentWidth - width)
-                contentX = Math.max(0, Math.min(maxX, contentX - d * 0.5))
+            if (root.scrollByWheel(wheel.angleDelta.y, wheel.angleDelta.x))
                 wheel.accepted = true
-            }
         }
     }
 
     onContentXChanged: contentMoved()
+
+    // Vertical wheel scrolls horizontally (strip convention).
+    function scrollByWheel(dy, dx) {
+        let d = dy !== 0 ? dy : dx
+        if (d === 0)
+            return false
+        let maxX = Math.max(0, contentWidth - width)
+        contentX = Math.max(0, Math.min(maxX, contentX - d * 0.5))
+        return true
+    }
 
     delegate: Item {
         required property var model
@@ -109,6 +113,10 @@ ListView {
             id: chipMouse
             anchors.fill: parent
             hoverEnabled: true
+            onWheel: wheel => {
+                if (root.scrollByWheel(wheel.angleDelta.y, wheel.angleDelta.x))
+                    wheel.accepted = true
+            }
             onPressed: root.pressed()
             onClicked: root.accepted(cellText)
         }

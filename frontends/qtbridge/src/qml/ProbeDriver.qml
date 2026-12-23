@@ -133,9 +133,17 @@ Item {
             const d0 = strip ? strip.itemAtIndex(0) : null
             probe.note("partOfCount", String(strip ? strip.count : -1))
             probe.note("partOfFirst", d0 ? d0.cellText : "nodelegate")
+        } else if (phase === 21) {
+            const dlg = driver.kanjiDialog
+            const strip = findByName(dlg, "partOfStrip")
+            const d0 = strip ? strip.itemAtIndex(0) : null
+            if (d0) {
+                probe.note("partOfW", String(strip.width))
+                probeTester.mouseWheel(d0, Math.round(d0.width / 2), Math.round(d0.height / 2), 0, -240)
+                probe.note("partOfScrollX", String(strip.contentX))
+            }
             if (dlg)
                 dlg.visible = false
-        } else if (phase === 21) {
             const dd = driver.dictsDialog
             if (dd)
                 dd.openDialog()

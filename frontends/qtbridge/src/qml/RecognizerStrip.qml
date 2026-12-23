@@ -67,6 +67,16 @@ ListView {
     // MouseArea below owns press/hover; clicks never take focus
     // (focus-out would drop the field selection the pick must
     // replace, like the Widgets strip).
+    // Vertical wheel scrolls horizontally (strip convention).
+    function scrollByWheel(dy, dx) {
+        let d = dy !== 0 ? dy : dx
+        if (d === 0)
+            return false
+        let maxX = Math.max(0, contentWidth - width)
+        contentX = Math.max(0, Math.min(maxX, contentX - d * 0.5))
+        return true
+    }
+
     delegate: Item {
         required property var model
         required property var modelData
@@ -103,18 +113,23 @@ ListView {
             id: chipMouse
             anchors.fill: parent
             hoverEnabled: true
+            onWheel: wheel => {
+                if (root.scrollByWheel(wheel.angleDelta.y, wheel.angleDelta.x))
+                    wheel.accepted = true
+            }
             onPressed: root.pressed()
             onClicked: root.accepted(cellText)
         }
     }
 
     // Vertical wheel scrolls the horizontal strip (Flickable only
-    // takes horizontal deltas natively).
+    // takes horizontal deltas natively). Chip MouseAreas accept
+    // wheel events before they reach this handler, so delegates
+    // forward theirs here explicitly (see MouseArea below).
     WheelHandler {
         onWheel: event => {
-            let d = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
-            root.contentX = Math.max(0, Math.min(root.contentWidth - root.width, root.contentX - d * 0.5))
-            event.accepted = true
+            if (root.scrollByWheel(event.angleDelta.y, event.angleDelta.x))
+                event.accepted = true
         }
     }
 }
