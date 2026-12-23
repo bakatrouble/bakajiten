@@ -157,6 +157,12 @@ fn check_notes(notes: &HashMap<String, String>) {
         notes.get("tableY0").map(String::as_str),
         "wheel over the recognizer panel must not scroll the main table, notes: {notes:?}"
     );
+    check_extra_notes(notes);
+}
+
+/// Dialog modality/type/header assertions (split out for
+/// clippy cognitive-complexity).
+fn check_extra_notes(notes: &HashMap<String, String>) {
     assert_eq!(
         notes.get("tableY1").map(String::as_str),
         notes.get("tableY0").map(String::as_str),
@@ -184,12 +190,6 @@ fn check_notes(notes: &HashMap<String, String>) {
         Some("true"),
         "dictionaries dialog must open"
     );
-    check_dialog_flags(notes);
-}
-
-/// Dialog modality/type/header assertions (split out for
-/// clippy cognitive-complexity).
-fn check_dialog_flags(notes: &HashMap<String, String>) {
     for key in ["dictWindow", "settingsWindow", "aboutWindow", "kanjiWindow"] {
         assert_eq!(
             notes.get(key).map(String::as_str),

@@ -118,10 +118,12 @@ pub mod backend {
     }
 
     impl RecognizerBackend {
-        /// Tint a toolbar icon (`ButtonIcon` parity).
+        /// Toolbar icon glyph (`ButtonIcon` parity); `ink` is
+        /// accepted for call-site compatibility and ignored.
         #[qslot]
         fn icon(&self, name: String, ink: String) -> String {
-            crate::icons::icon_data_url(&name, &ink)
+            let _ = &ink;
+            crate::icons::icon_char(&name)
         }
         qproperty!(
             "statusText",

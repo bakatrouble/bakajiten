@@ -126,11 +126,14 @@ pub mod backend {
     pub struct ShapeBackend {}
 
     impl ShapeBackend {
-        /// Tint a toolbar icon (`ButtonIcon` parity): `ink` is a
-        /// `#rrggbb` pen, returns an image data URL.
+        /// Toolbar icon glyph (`ButtonIcon` parity): returns the
+        /// generated icon font's character for `name`; `ink` is
+        /// accepted for call-site compatibility (tint now comes
+        /// from the QML text color) and ignored.
         #[qslot]
         fn icon(&self, name: String, ink: String) -> String {
-            crate::icons::icon_data_url(&name, &ink)
+            let _ = &ink;
+            crate::icons::icon_char(&name)
         }
         /// Shape one row: heading/reading, match-highlighted HTML
         /// pair, inline meaning runs, kana-only flag. `idx` is the

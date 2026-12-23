@@ -40,6 +40,12 @@ ApplicationWindow {
     // bundle path). Once loaded it becomes the Shadcn body
     // font family so Japanese glyphs never ride the system
     // fallback chain.
+    // Generated icon font (build_iconfont.rs); registers the
+    // "bakajiten-icons" family SvgIcon glyphs render with.
+    FontLoader {
+        id: iconFontLoader
+        source: "qrc:/qt/qml/bakajiten/qml/fonts/bakajiten-icons.ttf"
+    }
     FontLoader {
         id: cjkFontLoader
         source: root.cjkFontUrl !== "" ? root.cjkFontUrl : "qrc:/qt/qml/bakajiten/qml/fonts/NotoSansCJK-Regular.ttc"

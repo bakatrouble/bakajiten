@@ -1,33 +1,26 @@
 use bakajiten_qtbridge::icons::*;
 
 #[test]
-fn all_names_tint() {
-    for name in [
-        "close",
-        "dictionary",
-        "erase",
-        "grid",
-        "kana",
-        "latin",
-        "pen",
-        "prefix",
-        "redo",
-        "suffix",
-        "undo",
+fn all_names_have_glyphs() {
+    // Sorted order must match build_iconfont.rs (U+F101-based).
+    for (name, cp) in [
+        ("close", '\u{F101}'),
+        ("dictionary", '\u{F102}'),
+        ("erase", '\u{F103}'),
+        ("grid", '\u{F104}'),
+        ("kana", '\u{F105}'),
+        ("latin", '\u{F106}'),
+        ("pen", '\u{F107}'),
+        ("prefix", '\u{F108}'),
+        ("redo", '\u{F109}'),
+        ("suffix", '\u{F10A}'),
+        ("undo", '\u{F10B}'),
     ] {
-        let url = icon_data_url(name, "#EBEBEB");
-        assert!(url.starts_with("data:image/svg+xml;utf8,"), "{name}");
-        assert!(url.contains("%23EBEBEB"), "{name} carries ink");
-        assert!(!url.contains("currentColor"), "{name} fully tinted");
+        assert_eq!(icon_char(name), cp.to_string(), "{name}");
     }
 }
 
 #[test]
 fn unknown_is_empty() {
-    assert_eq!(icon_data_url("nope", "#fff"), "");
-}
-
-#[test]
-fn ink_varies_url() {
-    assert_ne!(icon_data_url("pen", "#fff"), icon_data_url("pen", "#000"));
+    assert_eq!(icon_char("nope"), "");
 }

@@ -19,21 +19,38 @@ Item {
     property color color: "transparent"
 
     readonly property bool isUrl: name.indexOf("://") >= 0 || name.indexOf(".svg") >= 0
+    // bakajiten-icons font glyphs (U+F101..U+F10B, generated in
+    // build.rs from src/icons/*.svg; family registered by the
+    // FontLoader in Main.qml).
+    readonly property bool isIconFontGlyph: name.length === 1 && name.charCodeAt(0) >= 0xF101 && name.charCodeAt(0) <= 0xF10B
     readonly property string glyph: {
         switch (name) {
-        case "check": return "✓"
-        case "x": return "×"
-        case "chevron-down": return "⌄"
-        case "chevron-up": return "⌃"
-        case "chevron-left": return "‹"
-        case "chevron-right": return "›"
-        case "minus": return "−"
-        case "plus": return "+"
-        case "arrow-down": return "↓"
-        case "arrow-right": return "→"
-        case "dot": return "•"
-        case "ellipsis": return "…"
-        default: return ""
+        case "check":
+            return "✓"
+        case "x":
+            return "×"
+        case "chevron-down":
+            return "⌄"
+        case "chevron-up":
+            return "⌃"
+        case "chevron-left":
+            return "‹"
+        case "chevron-right":
+            return "›"
+        case "minus":
+            return "−"
+        case "plus":
+            return "+"
+        case "arrow-down":
+            return "↓"
+        case "arrow-right":
+            return "→"
+        case "dot":
+            return "•"
+        case "ellipsis":
+            return "…"
+        default:
+            return ""
         }
     }
 
@@ -41,6 +58,14 @@ Item {
     implicitHeight: size
     visible: name !== ""
 
+    Text {
+        anchors.centerIn: parent
+        visible: root.isIconFontGlyph
+        text: root.name
+        color: root.color
+        font.family: "bakajiten-icons"
+        font.pixelSize: root.size
+    }
     Image {
         anchors.fill: parent
         visible: root.isUrl
@@ -53,14 +78,14 @@ Item {
     LucideGlyph {
         id: lucideGlyph
         anchors.fill: parent
-        visible: !root.isUrl && hasGlyph
+        visible: !root.isUrl && !root.isIconFontGlyph && hasGlyph
         name: root.name
         size: root.size
         color: root.color
     }
     Text {
         anchors.centerIn: parent
-        visible: !root.isUrl && !lucideGlyph.hasGlyph && root.glyph !== ""
+        visible: !root.isUrl && !root.isIconFontGlyph && !lucideGlyph.hasGlyph && root.glyph !== ""
         text: root.glyph
         color: root.color
         font.pixelSize: root.size

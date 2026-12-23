@@ -30,6 +30,7 @@ flate2 = "1"
 
 [build-dependencies]
 syn = { version = "2", features = ["full"] }
+webfont-generator = "0.12"
 
 [lints]
 workspace = true

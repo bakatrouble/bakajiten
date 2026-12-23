@@ -1,12 +1,12 @@
 //! Icons + row shaping (toolbar art, delegate HTML).
 
-use bakajiten_qtbridge::icons::icon_data_url;
+use bakajiten_qtbridge::icons::icon_char;
 use bakajiten_qtbridge::search::{decode, heading_of, match_span, shaped_senses};
 use bakajiten_qtbridge::store::data_dir;
 use dict::gloss::{GLOSS_JMDICT_MAGIC, gloss_view};
 
 #[test]
-fn every_toolbar_icon_tints() {
+fn every_toolbar_icon_has_a_glyph() {
     for name in [
         "close",
         "dictionary",
@@ -20,11 +20,11 @@ fn every_toolbar_icon_tints() {
         "suffix",
         "undo",
     ] {
-        let url = icon_data_url(name, "#EBEBEB");
-        assert!(url.starts_with("data:image/svg+xml;utf8,"), "{name}");
-        assert!(url.contains("%23EBEBEB"), "{name}");
+        let ch = icon_char(name);
+        assert_eq!(ch.chars().count(), 1, "{name}: single glyph char");
+        assert!(('\u{F101}'..='\u{F10B}').contains(&ch.chars().next().unwrap()), "{name}");
     }
-    assert_eq!(icon_data_url("bogus", "#fff"), "");
+    assert_eq!(icon_char("bogus"), "");
 }
 
 #[test]

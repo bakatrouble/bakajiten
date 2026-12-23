@@ -28,8 +28,13 @@ fn main() {
     let qml_dir = manifest.join("src").join("qml");
     let release = std::env::var("PROFILE").as_deref() != Ok("debug");
 
+    // Icon font generated from src/icons/*.svg (see
+    // build_iconfont.rs); packed like the CJK font.
+    let icon_font = generate_icon_font(&manifest, &out_dir);
+
     let mut entries: Vec<(String, PathBuf)> = Vec::new();
     collect(&qml_dir, &qml_dir, &mut entries);
+    entries.push(("fonts/bakajiten-icons.ttf".to_owned(), icon_font));
     entries.sort_by(|a, b| a.0.cmp(&b.0));
     if release {
         let font = qml_dir.join("fonts").join("NotoSansCJK-Regular.ttc");
@@ -87,8 +92,9 @@ fn main() {
 }
 
 include!("build_qmltypes.rs");
+include!("build_iconfont.rs");
 
-/// Collect `.qml`, `qmldir`, `.ttf` and `.js` files under `dir`
+/// Collect `.qml`, `qmldir`, `.svg`, `.ttf` and `.js` files under `dir`
 /// (recursive), alias = path relative to the qml root.
 fn collect(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
     let mut paths: Vec<PathBuf> = std::fs::read_dir(dir)
@@ -101,6 +107,7 @@ fn collect(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
             collect(root, &path, out);
         } else if path.extension().is_some_and(|ext| {
             ext.eq_ignore_ascii_case("qml")
+                || ext.eq_ignore_ascii_case("svg")
                 || ext.eq_ignore_ascii_case("ttf")
                 || ext.eq_ignore_ascii_case("js")
         }) || path.file_name().is_some_and(|name| name == "qmldir")

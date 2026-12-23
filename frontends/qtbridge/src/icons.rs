@@ -1,36 +1,31 @@
-//! Theme-tinted toolbar icons (ports `ButtonIcon`).
+//! Toolbar icons as a generated icon font (ports `ButtonIcon`).
 //!
-//! The Widgets buttons are icon-only (text cleared) with `currentColor`
-//! SVG artwork re-tinted at render time in the `ButtonText` pen.
-//! Same contract here: [`icon_data_url`] embeds the SVG with
-//! `currentColor` replaced by the caller's ink as a data URL, so QML
-//! `Image` elements need no extra effect modules.
+//! `build_iconfont.rs` compiles `src/icons/*.svg` into
+//! `bakajiten-icons.ttf` at build time (webfont-generator);
+//! glyphs sit at U+F101.. in sorted filename order. [`icon_char`]
+//! maps a kebab-case name to its glyph character; QML renders it
+//! as Text in that family, tinted by the text color — the old
+//! per-call SVG `currentColor` substitution (and its second
+//! `ink` argument) is gone: the slot keeps `ink` for QML
+//! call-site compatibility but ignores it.
 
-/// Tint `name` (`kebab-case`, files under `src/icons/`) with `ink`
-/// (`#rrggbb`) and return it as an image data URL.
-pub fn icon_data_url(name: &str, ink: &str) -> String {
-    let raw: Option<&str> = match name {
-        "close" => Some(include_str!("icons/close.svg")),
-        "dictionary" => Some(include_str!("icons/dictionary.svg")),
-        "erase" => Some(include_str!("icons/erase.svg")),
-        "grid" => Some(include_str!("icons/grid.svg")),
-        "kana" => Some(include_str!("icons/kana.svg")),
-        "latin" => Some(include_str!("icons/latin.svg")),
-        "pen" => Some(include_str!("icons/pen.svg")),
-        "prefix" => Some(include_str!("icons/prefix.svg")),
-        "redo" => Some(include_str!("icons/redo.svg")),
-        "suffix" => Some(include_str!("icons/suffix.svg")),
-        "undo" => Some(include_str!("icons/undo.svg")),
-        _ => None,
+/// Glyph character for `name` (`kebab-case`, files under
+/// `src/icons/`), or an empty string for unknown names. Order
+/// must match the generator's sorted order (U+F101-based).
+pub fn icon_char(name: &str) -> String {
+    let cp: u32 = match name {
+        "close" => 0xF101,
+        "dictionary" => 0xF102,
+        "erase" => 0xF103,
+        "grid" => 0xF104,
+        "kana" => 0xF105,
+        "latin" => 0xF106,
+        "pen" => 0xF107,
+        "prefix" => 0xF108,
+        "redo" => 0xF109,
+        "suffix" => 0xF10A,
+        "undo" => 0xF10B,
+        _ => return String::new(),
     };
-    let Some(svg) = raw else {
-        return String::new();
-    };
-    let tinted = svg.replace("currentColor", ink);
-    let encoded: String = tinted
-        .replace('#', "%23")
-        .replace('<', "%3C")
-        .replace('>', "%3E")
-        .replace('\n', "");
-    format!("data:image/svg+xml;utf8,{encoded}")
+    char::from_u32(cp).map_or_else(String::new, |c| c.to_string())
 }
