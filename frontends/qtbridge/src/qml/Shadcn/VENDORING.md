@@ -36,8 +36,10 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
   `qmldir` files alongside `.qml` files.
 
 - `Theme.qml`: added writable `uiScale` (bakajiten interface
-  scale, 25% steps); `textXs`..`text4xl` sizes are multiplied
-  by it. Added a `link` color token (upstream has none).
+  scale, 25% steps); `textXs`..`text4xl` sizes and all `space*`
+  tokens are multiplied by it (so component paddings/heights
+  follow the scale). Added a `link` color token (upstream has
+  none).
 - `Icon.qml`: dropped the `LucideIcons` import; the default
   delegate is `SvgIcon` instead of `LucideIcon`.
 - `SvgIcon.qml` (new): renders custom SVG artwork by URL with

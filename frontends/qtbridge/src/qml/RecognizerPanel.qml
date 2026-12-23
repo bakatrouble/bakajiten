@@ -145,20 +145,20 @@ Item {
                     // Pinned to exactly one toolbar box: the panel
                     // width is canvas + this column, no gap/overhang.
                     Layout.fillHeight: true
-                    Layout.preferredWidth: 40
-                    Layout.minimumWidth: 40
-                    Layout.maximumWidth: 40
+                    Layout.preferredWidth: 40 * Sh.Theme.uiScale
+                    Layout.minimumWidth: 40 * Sh.Theme.uiScale
+                    Layout.maximumWidth: 40 * Sh.Theme.uiScale
                     Sh.Button {
                         variant: Sh.Button.Ghost
                         iconName: root.shaper.icon("close", root.ink())
                         ToolTip.text: "Close"
                         ToolTip.visible: hovered
-                        implicitWidth: 40
-                        implicitHeight: 40
-                        Layout.preferredWidth: 40
-                        Layout.preferredHeight: 40
-                        Layout.minimumWidth: 40
-                        Layout.minimumHeight: 40
+                        implicitWidth: 40 * Sh.Theme.uiScale
+                        implicitHeight: 40 * Sh.Theme.uiScale
+                        Layout.preferredWidth: 40 * Sh.Theme.uiScale
+                        Layout.preferredHeight: 40 * Sh.Theme.uiScale
+                        Layout.minimumWidth: 40 * Sh.Theme.uiScale
+                        Layout.minimumHeight: 40 * Sh.Theme.uiScale
                         onClicked: root.visible = false
                     }
                     Sh.Button {
@@ -168,12 +168,12 @@ Item {
                         checked: true
                         ToolTip.text: "Grid"
                         ToolTip.visible: hovered
-                        implicitWidth: 40
-                        implicitHeight: 40
-                        Layout.preferredWidth: 40
-                        Layout.preferredHeight: 40
-                        Layout.minimumWidth: 40
-                        Layout.minimumHeight: 40
+                        implicitWidth: 40 * Sh.Theme.uiScale
+                        implicitHeight: 40 * Sh.Theme.uiScale
+                        Layout.preferredWidth: 40 * Sh.Theme.uiScale
+                        Layout.preferredHeight: 40 * Sh.Theme.uiScale
+                        Layout.minimumWidth: 40 * Sh.Theme.uiScale
+                        Layout.minimumHeight: 40 * Sh.Theme.uiScale
                         onToggled: if (root.backend) root.backend.gridEnabled = checked
                     }
                     Item { Layout.fillHeight: true }
@@ -199,12 +199,12 @@ Item {
                         iconName: root.shaper.icon("undo", root.ink())
                         ToolTip.text: "Undo"
                         ToolTip.visible: hovered
-                        implicitWidth: 40
-                        implicitHeight: 40
-                        Layout.preferredWidth: 40
-                        Layout.preferredHeight: 40
-                        Layout.minimumWidth: 40
-                        Layout.minimumHeight: 40
+                        implicitWidth: 40 * Sh.Theme.uiScale
+                        implicitHeight: 40 * Sh.Theme.uiScale
+                        Layout.preferredWidth: 40 * Sh.Theme.uiScale
+                        Layout.preferredHeight: 40 * Sh.Theme.uiScale
+                        Layout.minimumWidth: 40 * Sh.Theme.uiScale
+                        Layout.minimumHeight: 40 * Sh.Theme.uiScale
                         onClicked: canvas.setStrokes(root.backend.undo())
                     }
                     Sh.Button {
@@ -212,12 +212,12 @@ Item {
                         iconName: root.shaper.icon("redo", root.ink())
                         ToolTip.text: "Redo"
                         ToolTip.visible: hovered
-                        implicitWidth: 40
-                        implicitHeight: 40
-                        Layout.preferredWidth: 40
-                        Layout.preferredHeight: 40
-                        Layout.minimumWidth: 40
-                        Layout.minimumHeight: 40
+                        implicitWidth: 40 * Sh.Theme.uiScale
+                        implicitHeight: 40 * Sh.Theme.uiScale
+                        Layout.preferredWidth: 40 * Sh.Theme.uiScale
+                        Layout.preferredHeight: 40 * Sh.Theme.uiScale
+                        Layout.minimumWidth: 40 * Sh.Theme.uiScale
+                        Layout.minimumHeight: 40 * Sh.Theme.uiScale
                         onClicked: canvas.setStrokes(root.backend.redo())
                     }
                     Sh.Button {
@@ -225,12 +225,12 @@ Item {
                         iconName: root.shaper.icon("erase", root.ink())
                         ToolTip.text: "Clear"
                         ToolTip.visible: hovered
-                        implicitWidth: 40
-                        implicitHeight: 40
-                        Layout.preferredWidth: 40
-                        Layout.preferredHeight: 40
-                        Layout.minimumWidth: 40
-                        Layout.minimumHeight: 40
+                        implicitWidth: 40 * Sh.Theme.uiScale
+                        implicitHeight: 40 * Sh.Theme.uiScale
+                        Layout.preferredWidth: 40 * Sh.Theme.uiScale
+                        Layout.preferredHeight: 40 * Sh.Theme.uiScale
+                        Layout.minimumWidth: 40 * Sh.Theme.uiScale
+                        Layout.minimumHeight: 40 * Sh.Theme.uiScale
                         onClicked: { root.backend.clear(); canvas.clear() }
                     }
                 }
@@ -265,7 +265,7 @@ Item {
                 Layout.minimumWidth: 0
                 Label {
                     Layout.fillWidth: true
-                    Layout.minimumWidth: 40
+                    Layout.minimumWidth: 40 * Sh.Theme.uiScale
                     font: Qt.font({ family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale })
                     color: Sh.Theme.mutedForeground
                     elide: Text.ElideRight

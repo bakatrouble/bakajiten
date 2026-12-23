@@ -20,7 +20,7 @@ Sh.Dialog {
     anchors.centerIn: parent
     visible: false
     onVisibleChanged: {
-        // Live scale/theme previews revert when the dialog closes
+        // Live theme preview (and released scale) reverts when the dialog closes
         // without saving (OK/Apply persist first via backend.save(),
         // so the revert is a no-op there; Cancel/Esc/[X] restore
         // the applied scale and theme).
@@ -132,20 +132,25 @@ Sh.Dialog {
                             to: 200
                             stepSize: 25
                             snapMode: Sh.Slider.SnapAlways
-                            // Live preview: the dialog (fonts, button
-                            // sizes, content-driven height) follows the
-                            // slider with no lag; Cancel / close reverts
-                            // via onVisibleChanged, OK / Apply persist
-                            // via backend.save().
-                            onValueChanged: {
+                            // Applies on release only: the whole
+                            // window reflows at the new scale, so a
+                            // live preview during the drag thrashes
+                            // layout (and the dialog may resize out
+                            // from under the thumb). Keyboard steps
+                            // never press, so they apply at once.
+                            // Close without saving reverts via
+                            // onVisibleChanged; OK / Apply persist.
+                            function applyScale() {
                                 if (value < 75 || value > 200)
                                     return
                                 if (backend)
                                     backend.scale = value
                                 Sh.Theme.uiScale = value / 100
                             }
+                            onValueChanged: { if (!pressed) applyScale() }
+                            onPressedChanged: { if (!pressed) applyScale() }
                         }
-                        Label { text: backend ? backend.scale + "%" : "100%"; font: root.bodyFont; color: Sh.Theme.foreground }
+                        Label { text: scaleSlider.value + "%"; font: root.bodyFont; color: Sh.Theme.foreground }
                     }
                     Label {
                         Layout.fillWidth: true
@@ -242,22 +247,19 @@ Sh.Dialog {
         Sh.Button {
             variant: Sh.Button.Default
             text: "✓ OK"
-            implicitWidth: Math.max(132, contentItem.implicitWidth + leftPadding + rightPadding)
-            implicitHeight: 36
+            implicitWidth: Math.max(132 * Sh.Theme.uiScale, contentItem.implicitWidth + leftPadding + rightPadding)
             onClicked: { root.applySettings(); root.visible = false }
         }
         Sh.Button {
             variant: Sh.Button.Secondary
             text: "Apply"
-            implicitWidth: Math.max(132, contentItem.implicitWidth + leftPadding + rightPadding)
-            implicitHeight: 36
+            implicitWidth: Math.max(132 * Sh.Theme.uiScale, contentItem.implicitWidth + leftPadding + rightPadding)
             enabled: backend ? backend.dirty : false
             onClicked: root.applySettings()
         }
     }
 
     Component.onCompleted: {
-        scaleSlider.onMoved.connect(() => { if (backend) backend.scale = scaleSlider.value; Sh.Theme.uiScale = scaleSlider.value / 100 })
         readingCombo.onActivated.connect(i => backend.reading = ["kana", "hepburn", "kunrei"][i])
         updatesBox.onToggled.connect(() => backend.checkUpdates = updatesBox.checked)
     }

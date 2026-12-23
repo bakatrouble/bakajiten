@@ -329,7 +329,7 @@ Item {
         Sh.Button {
             anchors.top: parent.top; anchors.right: parent.right
             anchors.topMargin: 8; anchors.rightMargin: 8
-            implicitWidth: 40; implicitHeight: 40
+            implicitWidth: 40 * Sh.Theme.uiScale; implicitHeight: 40 * Sh.Theme.uiScale
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
             iconName: root.shaper ? root.shaper.icon("close", root.ink()) : ""

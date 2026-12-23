@@ -172,19 +172,16 @@ Sh.Dialog {
         Sh.Button {
             variant: Sh.Button.Secondary
             text: "Check for updates"
-            implicitHeight: 36
             onClicked: root.backend.check_remote()
         }
         Sh.Button {
             variant: Sh.Button.Secondary
             text: "Clear cached files"
-            implicitHeight: 36
             onClicked: root.clearCachedFiles()
         }
         Sh.Button {
             variant: Sh.Button.Secondary
             text: "Open data directory"
-            implicitHeight: 36
             onClicked: root.openDataDirectory()
         }
     }

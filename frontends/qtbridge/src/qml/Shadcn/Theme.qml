@@ -418,17 +418,17 @@ QtObject {
         The spacing scale in pixels (Tailwind spacing = 0.25rem x n = 4px x n).
         Includes half steps such as \c space0_5, \c space1_5, \c space2_5, \c space3_5.
     */
-    readonly property real space0_5: 2
-    readonly property real space1: 4
-    readonly property real space1_5: 6
-    readonly property real space2: 8
-    readonly property real space2_5: 10
-    readonly property real space3: 12
-    readonly property real space3_5: 14
-    readonly property real space4: 16
-    readonly property real space5: 20
-    readonly property real space6: 24
-    readonly property real space8: 32
+    readonly property real space0_5: 2 * uiScale
+    readonly property real space1: 4 * uiScale
+    readonly property real space1_5: 6 * uiScale
+    readonly property real space2: 8 * uiScale
+    readonly property real space2_5: 10 * uiScale
+    readonly property real space3: 12 * uiScale
+    readonly property real space3_5: 14 * uiScale
+    readonly property real space4: 16 * uiScale
+    readonly property real space5: 20 * uiScale
+    readonly property real space6: 24 * uiScale
+    readonly property real space8: 32 * uiScale
 
     // ==== Font sizes (Tailwind text-xs..4xl) ===============================
     /*!

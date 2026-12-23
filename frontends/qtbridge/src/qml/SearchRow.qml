@@ -22,8 +22,8 @@ Rectangle {
     }
 
         Layout.fillWidth: true
-        Layout.preferredHeight: 40
-        Layout.maximumHeight: 40
+        Layout.preferredHeight: 40 * Sh.Theme.uiScale
+        Layout.maximumHeight: 40 * Sh.Theme.uiScale
         Layout.topMargin: Sh.Theme.space2
         color: Sh.Theme.secondary
         RowLayout {
@@ -41,12 +41,12 @@ Rectangle {
             checked: dict.suffixOn
             ToolTip.text: "Suffix search (matches end of words)"
             ToolTip.visible: hovered
-            implicitWidth: 40
-            implicitHeight: 40
-            Layout.preferredWidth: 40
-            Layout.preferredHeight: 40
-            Layout.maximumWidth: 40
-            Layout.maximumHeight: 40
+            implicitWidth: 40 * Sh.Theme.uiScale
+            implicitHeight: 40 * Sh.Theme.uiScale
+            Layout.preferredWidth: 40 * Sh.Theme.uiScale
+            Layout.preferredHeight: 40 * Sh.Theme.uiScale
+            Layout.maximumWidth: 40 * Sh.Theme.uiScale
+            Layout.maximumHeight: 40 * Sh.Theme.uiScale
             onToggled: { dict.suffixOn = checked; dict.submit_search(host.rawInput) }
         }
         Sh.Button {
@@ -58,12 +58,12 @@ Rectangle {
             checked: dict.prefixOn
             ToolTip.text: "Prefix search (matches start of words)"
             ToolTip.visible: hovered
-            implicitWidth: 40
-            implicitHeight: 40
-            Layout.preferredWidth: 40
-            Layout.preferredHeight: 40
-            Layout.maximumWidth: 40
-            Layout.maximumHeight: 40
+            implicitWidth: 40 * Sh.Theme.uiScale
+            implicitHeight: 40 * Sh.Theme.uiScale
+            Layout.preferredWidth: 40 * Sh.Theme.uiScale
+            Layout.preferredHeight: 40 * Sh.Theme.uiScale
+            Layout.maximumWidth: 40 * Sh.Theme.uiScale
+            Layout.maximumHeight: 40 * Sh.Theme.uiScale
             onToggled: { dict.prefixOn = checked; dict.submit_search(host.rawInput) }
         }
         Sh.Button {
@@ -78,12 +78,12 @@ Rectangle {
             focusPolicy: Qt.TabFocus
             ToolTip.text: "Handwriting input"
             ToolTip.visible: hovered
-            implicitWidth: 40
-            implicitHeight: 40
-            Layout.preferredWidth: 40
-            Layout.preferredHeight: 40
-            Layout.maximumWidth: 40
-            Layout.maximumHeight: 40
+            implicitWidth: 40 * Sh.Theme.uiScale
+            implicitHeight: 40 * Sh.Theme.uiScale
+            Layout.preferredWidth: 40 * Sh.Theme.uiScale
+            Layout.preferredHeight: 40 * Sh.Theme.uiScale
+            Layout.maximumWidth: 40 * Sh.Theme.uiScale
+            Layout.maximumHeight: 40 * Sh.Theme.uiScale
             onClicked: { host.openRecognizer(); searchField.forceActiveFocus() }
         }
         Sh.Input {
@@ -92,8 +92,8 @@ Rectangle {
             Layout.fillWidth: true
             // Full toolbar height: the CJK fallback font's line
             // box overflows a 32px field (glyphs clip at the top).
-            Layout.preferredHeight: 40
-            Layout.maximumHeight: 40
+            Layout.preferredHeight: 40 * Sh.Theme.uiScale
+            Layout.maximumHeight: 40 * Sh.Theme.uiScale
             Layout.alignment: Qt.AlignVCenter
             verticalAlignment: Text.AlignVCenter
             hoverEnabled: true
@@ -136,10 +136,10 @@ Rectangle {
                 anchors.right: parent.right
                 anchors.rightMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
-                width: 28
-                height: 28
-                implicitWidth: 28
-                implicitHeight: 28
+                width: 28 * Sh.Theme.uiScale
+                height: 28 * Sh.Theme.uiScale
+                implicitWidth: 28 * Sh.Theme.uiScale
+                implicitHeight: 28 * Sh.Theme.uiScale
                 onClicked: {
                     host.rawInput = ""
                     searchField.clear()
@@ -227,12 +227,12 @@ Rectangle {
             checked: dict.japanese
             ToolTip.text: "Search by Japanese"
             ToolTip.visible: hovered
-            implicitWidth: 40
-            implicitHeight: 40
-            Layout.preferredWidth: 40
-            Layout.preferredHeight: 40
-            Layout.maximumWidth: 40
-            Layout.maximumHeight: 40
+            implicitWidth: 40 * Sh.Theme.uiScale
+            implicitHeight: 40 * Sh.Theme.uiScale
+            Layout.preferredWidth: 40 * Sh.Theme.uiScale
+            Layout.preferredHeight: 40 * Sh.Theme.uiScale
+            Layout.maximumWidth: 40 * Sh.Theme.uiScale
+            Layout.maximumHeight: 40 * Sh.Theme.uiScale
             onClicked: { dict.set_mode(true); host.rawInput = ""; searchField.clear() }
         }
         Sh.Button {
@@ -243,12 +243,12 @@ Rectangle {
             checked: !dict.japanese
             ToolTip.text: "Search by meaning"
             ToolTip.visible: hovered
-            implicitWidth: 40
-            implicitHeight: 40
-            Layout.preferredWidth: 40
-            Layout.preferredHeight: 40
-            Layout.maximumWidth: 40
-            Layout.maximumHeight: 40
+            implicitWidth: 40 * Sh.Theme.uiScale
+            implicitHeight: 40 * Sh.Theme.uiScale
+            Layout.preferredWidth: 40 * Sh.Theme.uiScale
+            Layout.preferredHeight: 40 * Sh.Theme.uiScale
+            Layout.maximumWidth: 40 * Sh.Theme.uiScale
+            Layout.maximumHeight: 40 * Sh.Theme.uiScale
             onClicked: { dict.set_mode(false); host.rawInput = ""; searchField.clear() }
         }
         Sh.NativeSelect {
@@ -256,8 +256,8 @@ Rectangle {
             ToolTip.text: "Dictionary scope"
             ToolTip.visible: hovered
             font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
-            Layout.preferredHeight: 40
-            Layout.maximumHeight: 40
+            Layout.preferredHeight: 40 * Sh.Theme.uiScale
+            Layout.maximumHeight: 40 * Sh.Theme.uiScale
             Layout.alignment: Qt.AlignVCenter
             model: ["English", "Names", "Kokugo"]
             onActivated: index => dict.set_scope(index)
