@@ -342,8 +342,15 @@ ApplicationWindow {
         cornerRadius: 0
         showHeader: false
         anchors.centerIn: parent
-        standardButtons: Dialog.Ok
         Label { text: "bakajiten — Japanese dictionary (Qt Quick port)." }
+        footerContent: RowLayout {
+            Item { Layout.fillWidth: true }
+            Sh.Button {
+                variant: Sh.Button.Default
+                text: "OK"
+                onClicked: aboutDialog.close()
+            }
+        }
     }
     Sh.Dialog {
         id: aboutQtDialog
@@ -354,8 +361,15 @@ ApplicationWindow {
         cornerRadius: 0
         showHeader: false
         anchors.centerIn: parent
-        standardButtons: Dialog.Ok
         Label { text: "Built with Qt Quick and Rust." }
+        footerContent: RowLayout {
+            Item { Layout.fillWidth: true }
+            Sh.Button {
+                variant: Sh.Button.Default
+                text: "OK"
+                onClicked: aboutQtDialog.close()
+            }
+        }
     }
 
     // System palette probe, taken once at startup (the OS theme

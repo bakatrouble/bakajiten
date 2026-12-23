@@ -256,7 +256,7 @@ C.Button {
             case Button.Default:
                 return control.hovered ? Theme.alpha(Theme.primary, 0.8) : Theme.primary
             case Button.Secondary:
-                return control.hovered ? Qt.darker(Theme.secondary, 1.05) : Theme.secondary
+                return control.hovered ? Theme.alpha(Theme.foreground, 0.16) : Theme.secondary // bakajiten patch: ghost-style hover
             case Button.Destructive:
                 return Theme.alpha(Theme.destructive, control.hovered ? 0.2 : 0.1)
             case Button.Outline:

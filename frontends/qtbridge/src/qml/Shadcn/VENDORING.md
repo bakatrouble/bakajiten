@@ -58,8 +58,9 @@ which `SvgIcon` uses for bare icon names. `build.rs` packs
 - `Button.qml`: `iconGlyphSize` override (-1 = size-variant
   glyph). Checked toggle state (Ghost/Secondary/Outline)
   fills with `primary`/`primaryForeground` (upstream never
-  styles `checked`); Ghost hover uses `foreground` alpha 0.16
-  instead of `muted` so it reads on any surface.
+  styles `checked`); Ghost and Secondary hover use
+  `foreground` alpha 0.16 (ghost wash) instead of `muted` /
+  darker-secondary, so hover reads on any surface.
 - `NativeSelect.qml`: option hover uses a foreground alpha
   wash, selected row uses orange `primary` (upstream `accent`
   collides with the brightened popover, same as menu items).
