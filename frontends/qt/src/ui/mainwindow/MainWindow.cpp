@@ -110,7 +110,8 @@ MainWindow::MainWindow(QWidget *parent)
                "reimplementation of Google's ML Kit Digital Ink Recognition "
                "(<a href=\"https://github.com/anchpop/mlkit-ink\">mlkit-ink</a>), "
                "derived by reverse engineering its shipped models."
-               "<br><br>Licensed under the MIT License (see the LICENSE file)."));
+               "<br><br>Licensed under the GNU Lesser General Public License v3.0 (see the LICENSE "
+               "file)."));
         for (auto *label : box.findChildren<QLabel *>()) {
             label->setOpenExternalLinks(true);
         }

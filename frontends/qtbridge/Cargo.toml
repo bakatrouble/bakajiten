@@ -3,7 +3,7 @@ name = "bakajiten-qtbridge"
 version = "0.3.4"
 edition.workspace = true
 rust-version = "1.88"
-license = "MIT OR Apache-2.0"
+license = "LGPL-3.0-only"
 description = "bakajiten Qt Quick frontend over qtbridge (Rust, no C++). One-to-one port of frontends/qt."
 
 [[bin]]

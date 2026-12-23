@@ -85,6 +85,12 @@ fn main() {
         "cargo::rustc-env=BAKAJITEN_QML_BUNDLE={:x}",
         bundle_hash(&blob)
     );
+    // Build-time Qt version for the About Qt dialog (QML has no
+    // qVersion API in Qt6); read back via env! in dict_backend.
+    println!(
+        "cargo::rustc-env=BAKAJITEN_QT_VERSION={}",
+        qmake_query("QT_VERSION").display()
+    );
 
     // qmltypes for qmllint (scripts/check-qmllint.sh); no effect
     // on the shipped binary.

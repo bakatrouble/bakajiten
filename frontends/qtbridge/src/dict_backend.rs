@@ -202,6 +202,13 @@ pub mod backend {
             self.dark_theme_changed();
         }
 
+        /// Build-time Qt version (build.rs qmake query), for the
+        /// About Qt dialog; Qt6 QML has no qVersion API.
+        #[qslot]
+        fn qt_version(&self) -> String {
+            env!("BAKAJITEN_QT_VERSION").to_string()
+        }
+
         #[qsignal]
         fn query_changed(&mut self);
         #[qsignal]
