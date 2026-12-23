@@ -84,13 +84,12 @@ ApplicationWindow {
             contentItem: Text {
                 text: barItem.text.replace("&", "")
                 font: root.uiBodyFont
-                color: (barItem.highlighted && !barItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.foreground
+                color: (barItem.highlighted || barItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.foreground
                 verticalAlignment: Text.AlignVCenter
             }
             background: Rectangle {
                 radius: Sh.Theme.radiusSm
-                color: barItem.hovered ? Sh.Theme.alpha(Sh.Theme.foreground, 0.16)
-                                       : barItem.highlighted ? Sh.Theme.primary : "transparent"
+                color: (barItem.highlighted || barItem.hovered) ? Sh.Theme.primary : "transparent"
             }
         }
         background: Rectangle {
@@ -150,21 +149,20 @@ ApplicationWindow {
                     Label {
                         text: fileItem.text.replace("&", "")
                         font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: Sh.Theme.textXs })
-                        color: (fileItem.highlighted && !fileItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.foreground
+                        color: (fileItem.highlighted || fileItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.foreground
                         Layout.fillWidth: true
                     }
                     Label {
                         text: fileItem.action?.shortcut ? String(fileItem.action.shortcut) : ""
                         font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: 10 * Sh.Theme.uiScale, letterSpacing: 1 * Sh.Theme.uiScale })
-                        color: (fileItem.highlighted && !fileItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.mutedForeground
+                        color: (fileItem.highlighted || fileItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.mutedForeground
                     }
                 }
                 background: Rectangle {
                     radius: Math.max(0, Sh.Theme.radiusLg - Sh.Theme.space1 - 1)
                     border.width: 0
                     antialiasing: true
-                    color: fileItem.hovered ? Sh.Theme.alpha(Sh.Theme.foreground, 0.16)
-                                               : fileItem.highlighted ? Sh.Theme.primary : "transparent"
+                    color: (fileItem.highlighted || fileItem.hovered) ? Sh.Theme.primary : "transparent"
                 }
             }
             Action {
@@ -227,21 +225,20 @@ ApplicationWindow {
                     Label {
                         text: helpItem.text.replace("&", "")
                         font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: Sh.Theme.textXs })
-                        color: (helpItem.highlighted && !helpItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.foreground
+                        color: (helpItem.highlighted || helpItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.foreground
                         Layout.fillWidth: true
                     }
                     Label {
                         text: helpItem.action?.shortcut ? String(helpItem.action.shortcut) : ""
                         font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: 10 * Sh.Theme.uiScale, letterSpacing: 1 * Sh.Theme.uiScale })
-                        color: (helpItem.highlighted && !helpItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.mutedForeground
+                        color: (helpItem.highlighted || helpItem.hovered) ? Sh.Theme.primaryForeground : Sh.Theme.mutedForeground
                     }
                 }
                 background: Rectangle {
                     radius: Math.max(0, Sh.Theme.radiusLg - Sh.Theme.space1 - 1)
                     border.width: 0
                     antialiasing: true
-                    color: helpItem.hovered ? Sh.Theme.alpha(Sh.Theme.foreground, 0.16)
-                                               : helpItem.highlighted ? Sh.Theme.primary : "transparent"
+                    color: (helpItem.highlighted || helpItem.hovered) ? Sh.Theme.primary : "transparent"
                 }
             }
             Action {
