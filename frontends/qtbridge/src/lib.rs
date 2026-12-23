@@ -22,6 +22,7 @@ pub mod settings;
 pub mod settings_backend;
 pub mod shape_backend;
 pub mod store;
+pub mod live_search;
 pub mod ui_state;
 pub mod window_track;
 pub mod update_backend;

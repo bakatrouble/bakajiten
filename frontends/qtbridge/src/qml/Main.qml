@@ -150,6 +150,7 @@ ApplicationWindow {
 
     DictionaryView {
         id: dictView
+        ui: uiState
         anchors.fill: parent
         hover: mainHover
         dict: dictBackend
@@ -168,6 +169,12 @@ ApplicationWindow {
         dict: dictBackend
         shaper: shapeBackend
         onAccepted: text => dictView.submitText(text)
+    }
+    Connections {
+        target: uiState
+        function onSearch_due(text) {
+            dictBackend.submit_search(text)
+        }
     }
     // Downloaded dictionaries land after the startup search ran:
     // re-run it so the status line and results reflect them.

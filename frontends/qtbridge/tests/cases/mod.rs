@@ -2,6 +2,7 @@ pub mod fonts;
 pub mod icons;
 pub mod ime;
 pub mod kanji_backend;
+pub mod live_search;
 pub mod model_fetch;
 pub mod recognizer_backend;
 pub mod search;

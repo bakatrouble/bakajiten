@@ -1,8 +1,8 @@
 // Toolbar strip extracted from DictionaryView: affix toggles,
 // handwriting button, search field (romaji->kana IME conversion,
 // 200 ms live-search debounce), mode toggle, and scope combo
-// over the window background. rawInput and IME state stay on the host
-// (DictionaryView); this row writes host.rawInput.
+// over the window background. The raw buffer and debounce live in the
+// Rust UiState (host.ui); this row reports edits to it.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -54,7 +54,7 @@ Item {
                 implicitHeight: 30 * Sh.Theme.uiScale
                 onToggled: {
                     dict.suffixOn = checked
-                    dict.submit_search(host.rawInput)
+                    dict.submit_search(host.ui.rawInput)
                 }
             }
             Sh.Button {
@@ -71,7 +71,7 @@ Item {
                 implicitHeight: 30 * Sh.Theme.uiScale
                 onToggled: {
                     dict.prefixOn = checked
-                    dict.submit_search(host.rawInput)
+                    dict.submit_search(host.ui.rawInput)
                 }
             }
         }
@@ -162,7 +162,7 @@ Item {
                 implicitWidth: 21 * Sh.Theme.uiScale
                 implicitHeight: 21 * Sh.Theme.uiScale
                 onClicked: {
-                    host.rawInput = ""
+                    host.ui.search_set("")
                     searchField.clear()
                     searchField.forceActiveFocus()
                     dict.submit_search("")
@@ -173,22 +173,9 @@ Item {
             // parity); this only re-syncs the buffer verbatim —
             // re-deriving would commit a mid-line pending run.
             onTextEdited: {
-                host.rawInput = text
-                liveTimer.restart()
+                host.ui.search_edited(text, cursorPosition, dict.japanese)
             }
-            Timer {
-                id: liveTimer
-                interval: 200
-                onTriggered: {
-                    // Partial morae stay display-only until they
-                    // settle; the settling keystroke restarts the
-                    // timer and searches then.
-                    if (dict.japanese && dict.ime_pending_at(searchField.text, searchField.cursorPosition))
-                        return
-                    dict.submit_search(host.rawInput)
-                }
-            }
-            onAccepted: dict.submit_search(host.rawInput)
+            onAccepted: dict.submit_search(host.ui.rawInput)
             // Single conversion entry point (KanaInput parity), shared
             // by live keystrokes and the headless self-test below:
             // returns true when the key was consumed.
@@ -218,8 +205,7 @@ Item {
                     searchField.text = r.text
                     searchField.cursorPosition = r.cursor
                     _imeGuard = false
-                    host.rawInput = r.text
-                    liveTimer.restart()
+                    host.ui.search_edited(r.text, r.cursor, true)
                     return true
                 }
                 const r = dict.ime_key(searchField.text, searchField.cursorPosition, keyText)
@@ -229,8 +215,7 @@ Item {
                 searchField.text = r.text
                 searchField.cursorPosition = r.cursor
                 _imeGuard = false
-                host.rawInput = r.text
-                liveTimer.restart()
+                host.ui.search_edited(r.text, r.cursor, true)
                 return true
             }
             Keys.onPressed: event => {
@@ -254,7 +239,7 @@ Item {
                 implicitHeight: 30 * Sh.Theme.uiScale
                 onClicked: {
                     dict.set_mode(true)
-                    host.rawInput = ""
+                    host.ui.search_set("")
                     searchField.clear()
                 }
             }
@@ -271,7 +256,7 @@ Item {
                 implicitHeight: 30 * Sh.Theme.uiScale
                 onClicked: {
                     dict.set_mode(false)
-                    host.rawInput = ""
+                    host.ui.search_set("")
                     searchField.clear()
                 }
             }

@@ -23,6 +23,8 @@ pub fn change(slot: &mut bool, new: bool, name: &str) -> bool {
 
 #[qobject]
 pub mod backend {
+    use crate::live_search::LiveSearch;
+    use qtbridge::QmlObject;
     use crate::window_track::{Vis, WindowTrack};
 
     #[derive(Default)]
@@ -33,6 +35,8 @@ pub mod backend {
         about: bool,
         about_qt: bool,
         track: WindowTrack,
+        live: LiveSearch,
+        raw: String,
     }
 
     impl UiState {
@@ -61,6 +65,38 @@ pub mod backend {
             Member = about_qt,
             Notify = about_qt_changed
         );
+
+        qproperty!("rawInput", Member = raw, Notify = raw_input_changed);
+        /// The field text changed by the user: remember it and
+        /// schedule the debounced `search_due` (200 ms, SearchStore parity).
+        #[qslot]
+        fn search_edited(&mut self, text: String, cursor: usize, japanese: bool) {
+            let generation = self.live.edit(&text, cursor);
+            self.raw = text;
+            self.raw_input_changed();
+            let handle = self.get_thread_handle();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                handle.invoke_mut(move |ui: &mut UiState| {
+                    let pending = japanese && crate::ime::pending_at(&ui.live.raw.encode_utf16().collect::<Vec<u16>>(), ui.live.cursor);
+                    if let Some(text) = ui.live.due(generation, pending).map(str::to_string) {
+                        ui.search_due(text);
+                    }
+                });
+            });
+        }
+        /// Programmatic buffer sync (clear, picks, links): no debounce.
+        #[qslot]
+        fn search_set(&mut self, text: String) {
+            self.live.set(&text);
+            self.raw = text;
+            self.raw_input_changed();
+        }
+        #[qsignal]
+        fn raw_input_changed(&mut self);
+        /// The debounce elapsed: run this search.
+        #[qsignal]
+        fn search_due(&mut self, text: String);
 
         /// Remembered windowed width / height / maximized flag.
         #[qslot]

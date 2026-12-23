@@ -24,8 +24,8 @@ ColumnLayout {
     signal openKanji(string ch)
     signal openSettings
 
-    // Raw romaji buffer; display is backend-converted (KanaInput port).
-    property string rawInput: ""
+    // The raw buffer and its debounce live in the Rust UiState.
+    property var ui
 
     // Headless IME self-test (BAKAJITEN_SELFTEST=1 only): drives
     // the real keystroke path and reports "SELFTEST p/f" into the
@@ -50,12 +50,12 @@ ColumnLayout {
         }
         try {
             searchRowObj.searchField.text = ""
-            root.rawInput = ""
+            root.ui.search_set("")
             t(searchRowObj.searchField.convertKey("t", 0, 0) === true, "type t handled")
             t(searchRowObj.searchField.convertKey("a", 0, 0) === true, "type a handled")
             t(searchRowObj.searchField.text === "た", "end typing converts")
             t(searchRowObj.searchField.cursorPosition === 1, "cursor follows head")
-            t(root.rawInput === "た", "raw syncs verbatim")
+            t(root.ui.rawInput === "た", "raw syncs verbatim")
             searchRowObj.searchField.text = "ああ"
             searchRowObj.searchField.cursorPosition = 1
             t(searchRowObj.searchField.convertKey("n", 0, 0) === true, "midline n handled")
@@ -94,7 +94,7 @@ ColumnLayout {
             console.log("SELFTEST ERROR: " + e)
         }
         searchRowObj.searchField.text = ""
-        root.rawInput = ""
+        root.ui.search_set("")
         console.log("SELFTEST " + pass + "/" + (pass + fail))
     }
 
@@ -108,7 +108,7 @@ ColumnLayout {
         const end = s !== e ? e : field.cursorPosition
         field.text = field.text.slice(0, at) + text + field.text.slice(end)
         field.cursorPosition = at + text.length
-        root.rawInput = field.text
+        root.ui.search_set(field.text)
         field.forceActiveFocus()
         dict.submit_search(field.text)
     }
@@ -117,7 +117,7 @@ ColumnLayout {
     function replaceSearch(text) {
         const field = searchRowObj.searchField
         field.text = text
-        root.rawInput = text
+        root.ui.search_set(text)
         field.cursorPosition = text.length
         field.forceActiveFocus()
         dict.submit_search(text)
@@ -125,13 +125,13 @@ ColumnLayout {
     // Re-run the current search (also the empty one, which carries
     // the status line) after the dictionary store reloaded.
     function resubmit() {
-        dict.submit_search(rawInput)
+        dict.submit_search(ui.rawInput)
     }
     function refreshReadings() {
         // Re-run paint shaping after a readings-setting change,
         // and re-render the shown article in the new script.
-        if (rawInput !== "")
-            dict.submit_search(rawInput)
+        if (ui.rawInput !== "")
+            dict.submit_search(ui.rawInput)
         if (resultsTable.currentRow >= 0)
             articlePane.showArticle(dict.article_for(resultsTable.currentRow))
     }
