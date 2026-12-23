@@ -39,16 +39,17 @@ impl DataBackend {
     /// the end. Shared by Update all and Download required. A
     /// click while flying is ignored.
     pub(super) fn download_files(&mut self, files: Vec<String>) {
-        if self.download_busy || files.is_empty() {
+        if self.bulk_busy || files.is_empty() {
             return;
         }
-        self.download_busy = true;
+        self.bulk_busy = true;
         self.sync_footer_state();
         self.set_info_text(String::from("Downloading…"));
         for row in &mut self.rows {
             if files.contains(&row.file) {
                 row.busy = true;
                 row.progress = 0;
+                self.busy_files.insert(row.file.clone(), 0);
             }
         }
         self.reset();
@@ -63,6 +64,7 @@ impl DataBackend {
             for (file, dest) in &jobs {
                 let started = file.clone();
                 handle.invoke_mut(move |backend: &mut DataBackend| {
+                    backend.busy_files.insert(started.clone(), 50);
                     if let Some(row) = backend.rows.iter_mut().find(|r| r.file == started) {
                         row.progress = 50;
                     }
@@ -80,8 +82,12 @@ impl DataBackend {
                     backend.reset();
                 });
             }
+            let names: Vec<String> = jobs.iter().map(|(f, _)| f.clone()).collect();
             handle.invoke_mut(move |backend: &mut DataBackend| {
-                backend.download_busy = false;
+                backend.bulk_busy = false;
+                for file in &names {
+                    backend.busy_files.remove(file);
+                }
                 backend.store_reload_attempted = false;
                 backend.refresh();
                 backend.set_info_text(if failed == 0 {
@@ -89,7 +95,6 @@ impl DataBackend {
                 } else {
                     format!("{failed} of {total} downloads failed.")
                 });
-                backend.drain_download_queue();
             });
         });
     }
@@ -156,13 +161,4 @@ impl DataBackend {
         });
     }
 
-    /// Start queued single downloads (clicked while busy) after
-    /// the current transfer finishes.
-    pub(super) fn drain_download_queue(&mut self) {
-        if self.download_queue.is_empty() {
-            return;
-        }
-        let queued = std::mem::take(&mut self.download_queue);
-        self.download_files(queued);
-    }
 }

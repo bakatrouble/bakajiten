@@ -38,7 +38,8 @@ pub mod backend {
         info_text: String,
         required_missing: bool,
         handwriting_busy: bool,
-        download_busy: bool,
+        bulk_busy: bool,
+        busy_files: std::collections::HashMap<String, i32>,
         has_updates: bool,
         downloads_busy: bool,
         required_total: u64,
@@ -47,7 +48,6 @@ pub mod backend {
         update_total_known: bool,
         manifest_sizes: std::collections::HashMap<String, u64>,
         remote_versions: std::collections::HashMap<String, String>,
-        download_queue: Vec<String>,
         store_reload_attempted: bool,
     }
 
@@ -102,7 +102,7 @@ pub mod backend {
 
         fn sync_footer_state(&mut self) {
             self.has_updates = self.rows.iter().any(|r| !r.update_version.is_empty());
-            self.downloads_busy = self.download_busy || self.handwriting_busy;
+            self.downloads_busy = !self.busy_files.is_empty() || self.handwriting_busy;
             let required = self.pending_total(false);
             self.required_total_known = required.is_some();
             self.required_total = required.unwrap_or(0);
@@ -184,6 +184,14 @@ pub mod backend {
                 });
                 if *file == "kanji.bin" {
                     rows.push(self.handwriting_row());
+                }
+            }
+            // In-flight downloads keep their busy bars across
+            // rebuilds (parallel singles / bulk transfers).
+            for row in &mut rows {
+                if let Some(progress) = self.busy_files.get(&row.file) {
+                    row.busy = true;
+                    row.progress = *progress;
                 }
             }
             self.rows = rows;
@@ -313,25 +321,19 @@ pub mod backend {
             }
         }
 
-        /// Download one artifact on a worker thread: row goes
-        /// busy, fetch+gunzip+save off-thread, completion into
-        /// `refresh()`. Clicks while flying queue up.
+        /// Download one artifact on a worker thread (parallel
+        /// with other downloads): row goes busy, fetch+gunzip+
+        /// save off-thread, completion into `refresh()`.
         #[qslot]
         fn download(&mut self, file: String, index: i32) {
             if file == "handwriting" {
                 self.download_handwriting(index);
                 return;
             }
-            if self.download_busy {
-                let queued = self.download_queue.contains(&file)
-                    || self.rows.iter().any(|r| r.file == file && r.busy);
-                if !queued {
-                    self.set_info_text(format!("Queued {file}…"));
-                    self.download_queue.push(file);
-                }
+            if self.busy_files.contains_key(&file) {
                 return;
             }
-            self.download_busy = true;
+            self.busy_files.insert(file.clone(), 50);
             self.sync_footer_state();
             let index = index.max(0);
             self.set_info_text(format!("Downloading {file}…"));
@@ -346,14 +348,13 @@ pub mod backend {
             std::thread::spawn(move || {
                 let result = downloads::fetch_and_save(&file, &dest);
                 handle.invoke_mut(move |backend: &mut DataBackend| {
-                    backend.download_busy = false;
+                    backend.busy_files.remove(&file);
                     backend.store_reload_attempted = false;
                     backend.refresh();
                     backend.set_info_text(match result {
                         Ok(()) => format!("{file} ready."),
                         Err(e) => e,
                     });
-                    backend.drain_download_queue();
                 });
             });
         }
