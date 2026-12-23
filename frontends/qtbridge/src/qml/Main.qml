@@ -11,11 +11,6 @@ ApplicationWindow {
     id: root
     width: 1100
     height: 750
-    // Minimum width follows the design width at the UI scale
-    // (dialogs use the same floor): toolbar controls and fonts
-    // grow with uiScale, so a fixed 1100px floor would squeeze
-    // the search row at high scale.
-    minimumWidth: 1100 * Sh.Theme.uiScale
     visible: true
     title: "bakajiten"
     color: Sh.Theme.background
@@ -195,7 +190,7 @@ ApplicationWindow {
         popupType: Popup.Window
         cornerRadius: 0
         showHeader: false
-        readonly property real contentMinWidth: Math.max(360 * Sh.Theme.uiScale, aboutLabel.implicitWidth + 2 * Sh.Theme.space4, aboutFooterRow.implicitWidth + 2 * Sh.Theme.space4)
+        readonly property real contentMinWidth: Math.max(aboutLabel.implicitWidth + 2 * Sh.Theme.space4, aboutFooterRow.implicitWidth + 2 * Sh.Theme.space4)
         width: contentMinWidth
         minimumWidth: contentMinWidth
         height: aboutLabel.implicitHeight + aboutFooterRow.implicitHeight + 4 * Sh.Theme.space4
@@ -224,7 +219,7 @@ ApplicationWindow {
         popupType: Popup.Window
         cornerRadius: 0
         showHeader: false
-        readonly property real contentMinWidth: Math.max(360 * Sh.Theme.uiScale, aboutQtLabel.implicitWidth + 2 * Sh.Theme.space4, aboutQtFooterRow.implicitWidth + 2 * Sh.Theme.space4)
+        readonly property real contentMinWidth: Math.max(aboutQtLabel.implicitWidth + 2 * Sh.Theme.space4, aboutQtFooterRow.implicitWidth + 2 * Sh.Theme.space4)
         width: contentMinWidth
         minimumWidth: contentMinWidth
         height: aboutQtLabel.implicitHeight + aboutQtFooterRow.implicitHeight + 4 * Sh.Theme.space4

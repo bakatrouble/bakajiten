@@ -12,10 +12,9 @@ import Shadcn as Sh
 Sh.Dialog {
     id: root
     title: "Dictionaries"
-    // Minimum width follows the footer buttons: at higher UI
-    // scales their implicit widths outgrow the fixed 680px
-    // design width and would clip at the right edge.
-    readonly property real contentMinWidth: Math.max(680 * Sh.Theme.uiScale, footerRow.implicitWidth + 2 * Sh.Theme.space4)
+    // Minimum width follows the footer buttons (content only, no
+    // design-width floor): the Window enforces it in the WM.
+    readonly property real contentMinWidth: footerRow.implicitWidth + 2 * Sh.Theme.space4
     width: contentMinWidth
     minimumWidth: contentMinWidth
     height: 440

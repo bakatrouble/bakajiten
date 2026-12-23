@@ -17,7 +17,7 @@ Sh.Dialog {
     // and playback controls) at the UI scale, like the other
     // dialogs: fonts and button sizes grow with uiScale and
     // would overflow a fixed 800px width.
-    readonly property real contentMinWidth: Math.max(800 * Sh.Theme.uiScale, dialogLayout.implicitWidth + 2 * Sh.Theme.space4)
+    readonly property real contentMinWidth: dialogLayout.implicitWidth + 2 * Sh.Theme.space4
     width: contentMinWidth
     minimumWidth: contentMinWidth
     height: 570

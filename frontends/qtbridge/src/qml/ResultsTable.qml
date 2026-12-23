@@ -185,6 +185,15 @@ Item {
         })
     }
 
+    // WM resize drags fire onWidthChanged per pixel; debouncing the
+    // relayout keeps it off the drag path (a callLater per tick
+    // queues redundant forceLayouts that render behind the cursor).
+    Timer {
+        id: resizeLayoutTimer
+        interval: 80
+        onTriggered: table.forceLayout()
+    }
+
     // Table surface: dialog popover tone.
     Rectangle {
         anchors.fill: parent
@@ -294,7 +303,7 @@ Item {
             model: root.model
             selectionBehavior: TableView.SelectRows
             Component.onCompleted: root.layoutColumns()
-            onWidthChanged: root.layoutColumns()
+            onWidthChanged: resizeLayoutTimer.restart()
             // Uniform single-line rows like DictionaryTable.
             rowHeightProvider: function (row) {
                 return root.rowH()
