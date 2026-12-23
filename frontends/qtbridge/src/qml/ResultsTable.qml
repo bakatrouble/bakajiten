@@ -174,11 +174,11 @@ Item {
         Qt.callLater(function() { table.forceLayout() })
     }
 
-    // Table surface: dialog popover tone (darker than the
-    // window background cells would otherwise inherit).
+    // Table surface: secondary tone (brighter than popover,
+    // same as the header strip).
     Rectangle {
         anchors.fill: parent
-        color: Sh.Theme.popover
+        color: Sh.Theme.secondary
     }
 
     ColumnLayout {
