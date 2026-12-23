@@ -107,8 +107,10 @@ MainWindow::MainWindow(QWidget *parent)
                "href=\"https://zkanji.wordpress.com/2011/01/09/"
                "zkanji-under-the-hood-handwriting-recognition/\">under-the-hood "
                "writeup</a>). Handwriting recognition is a clean-room "
-               "reimplementation of Google's ML Kit Digital Ink Recognition, "
-               "derived by reverse engineering its shipped models."));
+               "reimplementation of Google's ML Kit Digital Ink Recognition "
+               "(<a href=\"https://github.com/anchpop/mlkit-ink\">mlkit-ink</a>), "
+               "derived by reverse engineering its shipped models."
+               "<br><br>Licensed under the MIT License (see the LICENSE file)."));
         for (auto *label : box.findChildren<QLabel *>()) {
             label->setOpenExternalLinks(true);
         }
