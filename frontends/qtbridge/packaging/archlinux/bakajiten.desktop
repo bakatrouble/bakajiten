@@ -2,8 +2,8 @@
 Type=Application
 Name=bakajiten
 Comment=Japanese dictionary with handwriting recognition
-Exec=bakajiten-qt
-Icon=bakajiten-qt
+Exec=bakajiten
+Icon=bakajiten
 Categories=Education;
 Terminal=false
-StartupWMClass=bakajiten-qt
+StartupWMClass=bakajiten

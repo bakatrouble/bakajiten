@@ -1,4 +1,4 @@
-pkgbase = bakajiten-qt-git
+pkgbase = bakajiten-git
 	pkgdesc = Japanese dictionary with handwriting recognition (Qt Quick frontend)
 	pkgver = 0.3.4.r175.g1589ad9
 	pkgrel = 1
@@ -14,10 +14,10 @@ pkgbase = bakajiten-qt-git
 	provides = bakajiten
 	conflicts = bakajiten
 	source = git+https://github.com/bakatrouble/bakajiten.git
-	source = bakajiten-qt.desktop
-	source = bakajiten-qt.svg
+	source = bakajiten.desktop
+	source = bakajiten.svg
 	sha256sums = SKIP
 	sha256sums = SKIP
 	sha256sums = SKIP
 
-pkgname = bakajiten-qt-git
+pkgname = bakajiten-git

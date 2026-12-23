@@ -1,5 +1,5 @@
 # Maintainer: bakatrouble <bakatrouble@gmail.com>
-pkgname=bakajiten-qt-git
+pkgname=bakajiten-git
 _pkgname=bakajiten
 pkgver=0.3.4.r175.g1589ad9
 pkgrel=1
@@ -11,7 +11,7 @@ depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'hicolor-icon-theme')
 makedepends=('git' 'rust')
 provides=("$_pkgname")
 conflicts=("$_pkgname")
-source=("git+$url.git" "bakajiten-qt.desktop" "bakajiten-qt.svg")
+source=("git+$url.git" "bakajiten.desktop" "bakajiten.svg")
 sha256sums=('SKIP' 'SKIP' 'SKIP')
 
 pkgver() {
@@ -30,9 +30,9 @@ build() {
 
 package() {
   install -Dm755 target/release/bakajiten-qtbridge \
-    "$pkgdir/usr/bin/bakajiten-qt"
-  install -Dm644 bakajiten-qt.desktop \
-    "$pkgdir/usr/share/applications/bakajiten-qt.desktop"
-  install -Dm644 bakajiten-qt.svg \
-    "$pkgdir/usr/share/icons/hicolor/scalable/apps/bakajiten-qt.svg"
+    "$pkgdir/usr/bin/bakajiten"
+  install -Dm644 bakajiten.desktop \
+    "$pkgdir/usr/share/applications/bakajiten.desktop"
+  install -Dm644 bakajiten.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/bakajiten.svg"
 }
