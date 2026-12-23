@@ -74,7 +74,9 @@ Item {
             var cardH = cardCol.implicitHeight + 2 * Sh.Theme.space2_5
             if (p.y + height + shadcnCard.sideOffset + cardH + pad <= parent.height) {
                 shadcnCard.side = Sh.HoverCard.Side.BottomEdge
-                root.y = Math.round(p.y)
+                // Card top = root.y + height + sideOffset; p.y-20
+                // puts it 20px below the tip (p.y-12).
+                root.y = Math.round(p.y - 20)
             } else {
                 shadcnCard.side = Sh.HoverCard.Side.TopEdge
                 // Popup bottom in parent coords is
