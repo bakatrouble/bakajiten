@@ -392,9 +392,9 @@ ApplicationWindow {
         // shadcn default #171717 in dark; light stays white.
         Sh.Theme.setToken("popover", "#262626", true)
         // Accent orange darker than shadcn amber primary,
-        // white foreground ink.
-        Sh.Theme.setToken("primary", "#92400E", true)
-        Sh.Theme.setToken("primary", "#78350F", false)
+        // half-opaque (alpha 0x80), white foreground ink.
+        Sh.Theme.setToken("primary", "#8092400E", true)
+        Sh.Theme.setToken("primary", "#8078350F", false)
         Sh.Theme.setToken("primaryForeground", "#FFFFFF", true)
         Sh.Theme.setToken("primaryForeground", "#FFFFFF", false)
         // The shadcn modal backdrop replaces captured content
