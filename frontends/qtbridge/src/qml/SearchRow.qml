@@ -22,9 +22,9 @@ Item {
     }
 
         Layout.fillWidth: true
-        Layout.preferredHeight: 40 * Sh.Theme.uiScale
-        Layout.maximumHeight: 40 * Sh.Theme.uiScale
-        Layout.topMargin: Sh.Theme.space2
+        Layout.preferredHeight: 34 * Sh.Theme.uiScale
+        Layout.maximumHeight: 34 * Sh.Theme.uiScale
+        Layout.topMargin: Sh.Theme.space1
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: Sh.Theme.space2
