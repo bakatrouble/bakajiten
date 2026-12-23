@@ -88,7 +88,7 @@ ApplicationWindow {
             }
             background: Rectangle {
                 radius: Sh.Theme.radiusSm
-                color: barItem.highlighted ? Sh.Theme.accent : "transparent"
+                color: (barItem.highlighted || barItem.hovered) ? Sh.Theme.alpha(Sh.Theme.foreground, 0.16) : "transparent"
             }
         }
         background: Rectangle {
@@ -137,7 +137,7 @@ ApplicationWindow {
                     radius: Math.max(0, Sh.Theme.radiusLg - Sh.Theme.space1 - 1)
                     border.width: 0
                     antialiasing: true
-                    color: fileItem.highlighted ? Sh.Theme.accent : "transparent"
+                    color: fileItem.highlighted ? Sh.Theme.alpha(Sh.Theme.foreground, 0.16) : "transparent"
                 }
             }
             Action {
@@ -189,7 +189,7 @@ ApplicationWindow {
                     radius: Math.max(0, Sh.Theme.radiusLg - Sh.Theme.space1 - 1)
                     border.width: 0
                     antialiasing: true
-                    color: helpItem.highlighted ? Sh.Theme.accent : "transparent"
+                    color: helpItem.highlighted ? Sh.Theme.alpha(Sh.Theme.foreground, 0.16) : "transparent"
                 }
             }
             Action {
