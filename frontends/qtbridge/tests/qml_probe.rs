@@ -144,10 +144,9 @@ fn check_notes(notes: &HashMap<String, String>) {
         notes
     );
     assert_eq!(
-        notes.get("hoverOpened").map(String::as_str),
+        notes.get("hoverSized").map(String::as_str),
         Some("true"),
-        "shadcn HoverCard popup must open, notes: {:?}",
-        notes
+        "native kanji tooltip window must show sized, notes: {notes:?}"
     );
     assert_eq!(
         notes.get("dialogVisible").map(String::as_str),

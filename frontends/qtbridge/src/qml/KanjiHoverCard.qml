@@ -1,26 +1,24 @@
 // Kanji hover card (KanjiTooltip + KanjiHover): glyph,
-// readings/meanings, ON/Kun, stroke count, grade/JLPT.
+// readings/meanings, ON/Kun, stroke count, grade/JLPT. Shown after
+// a 200 ms hover, dismissed 400 ms after leave.
 //
-// The surface is a shadcn HoverCard (popover styling, fade/zoom)
-// anchored to a small trigger item the controller positions at
-// the cursor: KanjiHover resolves the character under the point
-// in global coordinates and calls showFor(ch, gx, gy); this card
-// maps the point into its parent and lets HoverCard own the
-// popup. Timing stays with the controller (200 ms show delay,
-// 400 ms grace), so HoverCard's own delay/closeDelay are zeroed
-// — it opens as soon as the (visible) trigger sits under the
-// resting pointer and closes when the controller hides it.
+// A real tooltip window (Qt.ToolTip, like Widgets'
+// QToolTip::showText): frameless, focus-free, and allowed to
+// overflow the application window instead of being squeezed
+// inside it like a Popup would be. Surface styling follows the
+// shadcn popover (radiusLg, popover fill, border).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Shadcn as Sh
 
-Item {
+Window {
     id: root
-    width: 24
-    height: 24
+    flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
     visible: false
-    z: 1000
+    color: "transparent"
+    width: 300
+    height: cardCol.implicitHeight + 16
 
     property var info: null
     property string glyph: ""
@@ -47,28 +45,26 @@ Item {
             return
         }
         glyph = ch
-        if (parent) {
-            var p = parent.mapFromGlobal(gx, gy)
-            root.x = Math.round(p.x)
-            root.y = Math.round(p.y)
-        }
+        root.x = Math.round(gx + 12)
+        root.y = Math.round(gy + 12)
         visible = true
-        shadcnCard.openCard()
     }
 
     function close() {
-        shadcnCard.closeCard()
         visible = false
     }
 
-    Sh.HoverCard {
-        id: shadcnCard
-        delay: 0
-        closeDelay: 0
-        cardWidth: 300
-        side: Sh.HoverCard.Side.BottomEdge
+    Rectangle {
+        anchors.fill: parent
+        radius: Sh.Theme.radiusLg
+        border.width: 1
+        border.color: Sh.Theme.border
+        color: Sh.Theme.popover
 
         ColumnLayout {
+            id: cardCol
+            anchors.fill: parent
+            anchors.margins: 8
             spacing: 2
             Label {
                 text: root.glyph
@@ -88,18 +84,24 @@ Item {
                 text: root.info ? ("ON: " + root.info.on.join("、")) : ""
                 font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
                 color: Sh.Theme.mutedForeground
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
             }
             Label {
                 visible: root.info !== null
                 text: root.info ? ("Kun: " + root.info.kun.join("、")) : ""
                 font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
                 color: Sh.Theme.mutedForeground
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
             }
             Label {
                 visible: root.info !== null
                 text: root.info ? ("Strokes: " + root.info.strokes + "  Grade: " + (root.info.grade > 0 ? root.info.grade : "-") + "  JLPT: " + (root.info.jlpt > 0 ? root.info.jlpt : "-")) : ""
                 font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
                 color: Sh.Theme.mutedForeground
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
             }
         }
     }

@@ -125,13 +125,6 @@ Item {
     property bool _triggerHovered: false
     property bool _contentHovered: false
 
-    // bakajiten patch (see VENDORING.md): programmatic open/close
-    // for externally positioned triggers. The kanji hover
-    // controller places the anchor under a stationary pointer,
-    // which HoverHandler alone never reacts to.
-    function openCard() { _triggerHovered = true; _sync() }
-    function closeCard() { _triggerHovered = false; _contentHovered = false; popup.close() }
-
     // Reconcile timers whenever a hover state changes.
     function _sync() {
         if (control._triggerHovered || control._contentHovered) {
