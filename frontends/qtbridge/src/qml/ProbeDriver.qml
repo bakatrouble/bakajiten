@@ -1,8 +1,9 @@
-// Offscreen probe driver (tests/qml_probe.rs): when the test
-// binary hands a recorder QObject in as Main's "probe" initial
-// object, this timer drives the live scene with QtTest synthesis
-// (item-local events, no OS cursor) and records observations
-// back. Idle (invisible, timer stopped) in production.
+// Offscreen probe driver (tests/qml_probe.rs): instantiated
+// only by ProbeMain.qml (test-only wrapper around Main). When
+// the test binary hands a recorder QObject in as the "probe"
+// initial object, this timer drives the live scene with QtTest
+// synthesis (item-local events, no OS cursor) and records
+// observations back. Production Main.qml never loads this.
 import QtQuick
 import QtTest
 import Shadcn as Sh

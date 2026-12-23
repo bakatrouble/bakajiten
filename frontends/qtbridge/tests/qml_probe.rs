@@ -1,5 +1,6 @@
 //! Offscreen QML probe test (bakavid `components` pattern): one
-//! `QApp` run loads the real `Main.qml` with a recorder handed in
+//! `QApp` run loads `ProbeMain.qml` (test-only wrapper: real
+//! `Main.qml` + `ProbeDriver`) with a recorder handed in
 //! as the `probe` initial object; a phase timer in `Main.qml`
 //! drives the live scene with QtTest synthesis (item-local
 //! mouse/key events, no OS cursor, no Xvfb) and records
@@ -84,7 +85,7 @@ fn offscreen_probe_drives_main_window() {
     let mut app = QApp::new();
     bakajiten_qtbridge::prepare_app(&mut app);
     app.set_initial_object("probe", recorded.clone());
-    app.load_qml_from_file("qrc:/qt/qml/bakajiten/qml/Main.qml");
+    app.load_qml_from_file("qrc:/qt/qml/bakajiten/qml/ProbeMain.qml");
     let code = app.run();
     let _ = std::fs::remove_dir_all(&scratch);
 

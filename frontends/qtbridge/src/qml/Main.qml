@@ -24,23 +24,16 @@ ApplicationWindow {
     // release, where the font ships inside the QML bundle).
     property string cjkFontUrl: ""
 
-    // Offscreen probe harness (tests/qml_probe.rs): when the
-    // test binary hands a recorder QObject in as the "probe"
-    // initial object, a phase timer drives the live scene with
-    // QtTest synthesis and records observations back into it.
-    // Null in production (timer idle, no test code runs).
-    property var probe: null
-
-    ProbeDriver {
-        probe: root.probe
-        target: root
-        kanjiDialog: kanjiDialog
-        dictsDialog: dictsDialog
-        settingsDialog: settingsDialog
-        aboutDialog: aboutDialog
-        aboutQtDialog: aboutQtDialog
-        hoverCard: hoverCard
-    }
+    // Dialog/hover refs for the offscreen probe harness
+    // (ProbeMain.qml, tests/qml_probe.rs): popups are not
+    // reachable by walking the child tree, so the test-only
+    // wrapper binds these. Production code uses the ids.
+    property alias kanjiDialog: kanjiDialog
+    property alias dictsDialog: dictsDialog
+    property alias settingsDialog: settingsDialog
+    property alias aboutDialog: aboutDialog
+    property alias aboutQtDialog: aboutQtDialog
+    property alias hoverCard: hoverCard
     // CJK face (OFL, see fonts/LICENSE-OFL.txt): embedded in
     // the bundle for release; debug/test builds load the
     // sidecar file instead (cjkFontUrl from Rust, empty =
