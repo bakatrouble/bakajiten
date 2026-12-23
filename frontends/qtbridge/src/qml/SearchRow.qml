@@ -35,43 +35,43 @@ Item {
             id: suffixButton
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(28 * Sh.Theme.uiScale)
+            iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
             iconName: shaper.icon("suffix", root.ink())
             checkable: true
             checked: dict.suffixOn
             ToolTip.text: "Suffix search (matches end of words)"
             ToolTip.visible: hovered
-            implicitWidth: 40 * Sh.Theme.uiScale
-            implicitHeight: 40 * Sh.Theme.uiScale
-            Layout.preferredWidth: 40 * Sh.Theme.uiScale
-            Layout.preferredHeight: 40 * Sh.Theme.uiScale
-            Layout.maximumWidth: 40 * Sh.Theme.uiScale
-            Layout.maximumHeight: 40 * Sh.Theme.uiScale
+            implicitWidth: 34 * Sh.Theme.uiScale
+            implicitHeight: 34 * Sh.Theme.uiScale
+            Layout.preferredWidth: 34 * Sh.Theme.uiScale
+            Layout.preferredHeight: 34 * Sh.Theme.uiScale
+            Layout.maximumWidth: 34 * Sh.Theme.uiScale
+            Layout.maximumHeight: 34 * Sh.Theme.uiScale
             onToggled: { dict.suffixOn = checked; dict.submit_search(host.rawInput) }
         }
         Sh.Button {
             id: prefixButton
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(28 * Sh.Theme.uiScale)
+            iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
             iconName: shaper.icon("prefix", root.ink())
             checkable: true
             checked: dict.prefixOn
             ToolTip.text: "Prefix search (matches start of words)"
             ToolTip.visible: hovered
-            implicitWidth: 40 * Sh.Theme.uiScale
-            implicitHeight: 40 * Sh.Theme.uiScale
-            Layout.preferredWidth: 40 * Sh.Theme.uiScale
-            Layout.preferredHeight: 40 * Sh.Theme.uiScale
-            Layout.maximumWidth: 40 * Sh.Theme.uiScale
-            Layout.maximumHeight: 40 * Sh.Theme.uiScale
+            implicitWidth: 34 * Sh.Theme.uiScale
+            implicitHeight: 34 * Sh.Theme.uiScale
+            Layout.preferredWidth: 34 * Sh.Theme.uiScale
+            Layout.preferredHeight: 34 * Sh.Theme.uiScale
+            Layout.maximumWidth: 34 * Sh.Theme.uiScale
+            Layout.maximumHeight: 34 * Sh.Theme.uiScale
             onToggled: { dict.prefixOn = checked; dict.submit_search(host.rawInput) }
         }
         Sh.Button {
             id: recogButton
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(28 * Sh.Theme.uiScale)
+            iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
             iconName: shaper.icon("pen", root.ink())
             checkable: true
             // Clicks must not steal the field (Qt parity: TabFocus
@@ -80,12 +80,12 @@ Item {
             focusPolicy: Qt.TabFocus
             ToolTip.text: "Handwriting input"
             ToolTip.visible: hovered
-            implicitWidth: 40 * Sh.Theme.uiScale
-            implicitHeight: 40 * Sh.Theme.uiScale
-            Layout.preferredWidth: 40 * Sh.Theme.uiScale
-            Layout.preferredHeight: 40 * Sh.Theme.uiScale
-            Layout.maximumWidth: 40 * Sh.Theme.uiScale
-            Layout.maximumHeight: 40 * Sh.Theme.uiScale
+            implicitWidth: 34 * Sh.Theme.uiScale
+            implicitHeight: 34 * Sh.Theme.uiScale
+            Layout.preferredWidth: 34 * Sh.Theme.uiScale
+            Layout.preferredHeight: 34 * Sh.Theme.uiScale
+            Layout.maximumWidth: 34 * Sh.Theme.uiScale
+            Layout.maximumHeight: 34 * Sh.Theme.uiScale
             onClicked: { host.openRecognizer(); searchField.forceActiveFocus() }
         }
         Sh.Input {
@@ -131,7 +131,7 @@ Item {
                 id: clearButton
                 variant: Sh.Button.Ghost
                 size: Sh.Button.Icon
-                iconGlyphSize: Math.round(20 * Sh.Theme.uiScale)
+                iconGlyphSize: Math.round(17 * Sh.Theme.uiScale)
                 iconName: shaper.icon("close", root.ink())
                 visible: searchField.text !== ""
                 ToolTip.text: "Clear search"
@@ -139,10 +139,10 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
-                width: 28 * Sh.Theme.uiScale
-                height: 28 * Sh.Theme.uiScale
-                implicitWidth: 28 * Sh.Theme.uiScale
-                implicitHeight: 28 * Sh.Theme.uiScale
+                width: 24 * Sh.Theme.uiScale
+                height: 24 * Sh.Theme.uiScale
+                implicitWidth: 24 * Sh.Theme.uiScale
+                implicitHeight: 24 * Sh.Theme.uiScale
                 onClicked: {
                     host.rawInput = ""
                     searchField.clear()
@@ -225,35 +225,35 @@ Item {
         Sh.Button {
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(28 * Sh.Theme.uiScale)
+            iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
             iconName: shaper.icon("kana", root.ink())
             checkable: true
             checked: dict.japanese
             ToolTip.text: "Search by Japanese"
             ToolTip.visible: hovered
-            implicitWidth: 40 * Sh.Theme.uiScale
-            implicitHeight: 40 * Sh.Theme.uiScale
-            Layout.preferredWidth: 40 * Sh.Theme.uiScale
-            Layout.preferredHeight: 40 * Sh.Theme.uiScale
-            Layout.maximumWidth: 40 * Sh.Theme.uiScale
-            Layout.maximumHeight: 40 * Sh.Theme.uiScale
+            implicitWidth: 34 * Sh.Theme.uiScale
+            implicitHeight: 34 * Sh.Theme.uiScale
+            Layout.preferredWidth: 34 * Sh.Theme.uiScale
+            Layout.preferredHeight: 34 * Sh.Theme.uiScale
+            Layout.maximumWidth: 34 * Sh.Theme.uiScale
+            Layout.maximumHeight: 34 * Sh.Theme.uiScale
             onClicked: { dict.set_mode(true); host.rawInput = ""; searchField.clear() }
         }
         Sh.Button {
             variant: Sh.Button.Ghost
             size: Sh.Button.IconLg
-            iconGlyphSize: Math.round(28 * Sh.Theme.uiScale)
+            iconGlyphSize: Math.round(24 * Sh.Theme.uiScale)
             iconName: shaper.icon("latin", root.ink())
             checkable: true
             checked: !dict.japanese
             ToolTip.text: "Search by meaning"
             ToolTip.visible: hovered
-            implicitWidth: 40 * Sh.Theme.uiScale
-            implicitHeight: 40 * Sh.Theme.uiScale
-            Layout.preferredWidth: 40 * Sh.Theme.uiScale
-            Layout.preferredHeight: 40 * Sh.Theme.uiScale
-            Layout.maximumWidth: 40 * Sh.Theme.uiScale
-            Layout.maximumHeight: 40 * Sh.Theme.uiScale
+            implicitWidth: 34 * Sh.Theme.uiScale
+            implicitHeight: 34 * Sh.Theme.uiScale
+            Layout.preferredWidth: 34 * Sh.Theme.uiScale
+            Layout.preferredHeight: 34 * Sh.Theme.uiScale
+            Layout.maximumWidth: 34 * Sh.Theme.uiScale
+            Layout.maximumHeight: 34 * Sh.Theme.uiScale
             onClicked: { dict.set_mode(false); host.rawInput = ""; searchField.clear() }
         }
         Sh.NativeSelect {
