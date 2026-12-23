@@ -87,6 +87,7 @@ ApplicationWindow {
                 verticalAlignment: Text.AlignVCenter
             }
             background: Rectangle {
+                radius: Sh.Theme.radiusSm
                 color: barItem.highlighted ? Sh.Theme.accent : "transparent"
             }
         }
@@ -104,28 +105,37 @@ ApplicationWindow {
         Menu {
             title: "&File"
             font: root.uiBodyFont
+            padding: Sh.Theme.space1
             background: Rectangle {
                 color: Sh.Theme.popover
+                radius: Sh.Theme.radiusLg
                 border.width: 1
                 border.color: Sh.Theme.border
             }
             delegate: MenuItem {
                 id: fileItem
+                implicitHeight: 28 * Sh.Theme.uiScale
+                leftPadding: Sh.Theme.space2
+                rightPadding: Sh.Theme.space2
+                topPadding: 0
+                bottomPadding: 0
                 contentItem: RowLayout {
+                    spacing: Sh.Theme.space2
                     Label {
                         text: fileItem.text.replace("&", "")
-                        font: root.uiBodyFont
-                        color: fileItem.highlighted ? Sh.Theme.primaryForeground : Sh.Theme.foreground
+                        font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: Sh.Theme.textXs })
+                        color: fileItem.highlighted ? Sh.Theme.accentForeground : Sh.Theme.foreground
                         Layout.fillWidth: true
                     }
                     Label {
                         text: fileItem.action?.shortcut ? String(fileItem.action.shortcut) : ""
-                        font: root.uiBodyFont
-                        color: fileItem.highlighted ? "white" : Sh.Theme.mutedForeground
+                        font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: 10 * Sh.Theme.uiScale, letterSpacing: 1 * Sh.Theme.uiScale })
+                        color: fileItem.highlighted ? Sh.Theme.accentForeground : Sh.Theme.mutedForeground
                     }
                 }
                 background: Rectangle {
-                    color: fileItem.highlighted ? Sh.Theme.primary : "transparent"
+                    radius: Sh.Theme.radiusMd
+                    color: fileItem.highlighted ? Sh.Theme.accent : "transparent"
                 }
             }
             Action {
@@ -145,28 +155,37 @@ ApplicationWindow {
         Menu {
             title: "&Help"
             font: root.uiBodyFont
+            padding: Sh.Theme.space1
             background: Rectangle {
                 color: Sh.Theme.popover
+                radius: Sh.Theme.radiusLg
                 border.width: 1
                 border.color: Sh.Theme.border
             }
             delegate: MenuItem {
                 id: helpItem
+                implicitHeight: 28 * Sh.Theme.uiScale
+                leftPadding: Sh.Theme.space2
+                rightPadding: Sh.Theme.space2
+                topPadding: 0
+                bottomPadding: 0
                 contentItem: RowLayout {
+                    spacing: Sh.Theme.space2
                     Label {
                         text: helpItem.text.replace("&", "")
-                        font: root.uiBodyFont
-                        color: helpItem.highlighted ? Sh.Theme.primaryForeground : Sh.Theme.foreground
+                        font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: Sh.Theme.textXs })
+                        color: helpItem.highlighted ? Sh.Theme.accentForeground : Sh.Theme.foreground
                         Layout.fillWidth: true
                     }
                     Label {
                         text: helpItem.action?.shortcut ? String(helpItem.action.shortcut) : ""
-                        font: root.uiBodyFont
-                        color: helpItem.highlighted ? "white" : Sh.Theme.mutedForeground
+                        font: Qt.font({ family: Sh.Theme.fontSans, pixelSize: 10 * Sh.Theme.uiScale, letterSpacing: 1 * Sh.Theme.uiScale })
+                        color: helpItem.highlighted ? Sh.Theme.accentForeground : Sh.Theme.mutedForeground
                     }
                 }
                 background: Rectangle {
-                    color: helpItem.highlighted ? Sh.Theme.primary : "transparent"
+                    radius: Sh.Theme.radiusMd
+                    color: helpItem.highlighted ? Sh.Theme.accent : "transparent"
                 }
             }
             Action {
