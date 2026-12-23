@@ -12,17 +12,26 @@ import Shadcn as Sh
 Sh.Dialog {
     id: root
     title: "Dictionaries"
-    // Minimum width follows the footer buttons (content only, no
-    // design-width floor): the Window enforces it in the WM.
-    // Full button set measured regardless of visibility, so the
-    // dialog does not shrink/grow as bulk buttons come and go.
-    readonly property real contentMinWidth: Math.max(footerRow.implicitWidth, requiredBtn.implicitWidth + updateAllBtn.implicitWidth + checkBtn.implicitWidth + clearBtn.implicitWidth + openDirBtn.implicitWidth + closeBtn.implicitWidth + 5 * footerRow.spacing) + 2 * Sh.Theme.space4
+    // Minimum width is exactly the footer buttons row (the
+    // widest part): full button set measured regardless of
+    // visibility, so the dialog neither shrinks nor grows as
+    // bulk buttons come and go.
+    readonly property real contentMinWidth: requiredBtn.implicitWidth + updateAllBtn.implicitWidth + checkBtn.implicitWidth + clearBtn.implicitWidth + openDirBtn.implicitWidth + closeBtn.implicitWidth + 6 * footerRow.spacing + 2 * Sh.Theme.space4
     width: contentMinWidth
     // A manual resize breaks the width binding; reassert the
     // floor so the popup cannot collapse below its content.
     onWidthChanged: {
         if (width < contentMinWidth)
             width = contentMinWidth
+    }
+    // The popup window is created at open from the current
+    // (possibly pre-polish) width and breaks the binding, so
+    // reassert the floor on open and once more after polish.
+    onOpened: {
+        width = contentMinWidth
+        Qt.callLater(function () {
+            width = contentMinWidth
+        })
     }
     height: 440
     modal: true
