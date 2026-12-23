@@ -95,7 +95,7 @@ impl DataBackend {
                     }
                     Err(e) => {
                         backend.refresh();
-                        backend.set_info_text(format!("Download failed: {e}"));
+                        backend.fail(format!("Download failed: {e}"));
                     }
                 }
             });

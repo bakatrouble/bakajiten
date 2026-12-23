@@ -85,7 +85,7 @@ pub fn fetch_to_file(
 }
 
 /// One manifest entry: version stamp, compressed size, and the
-/// optional SHA-256 of the `.gz` transport file.
+/// optional SHA-256 of the unpacked `.bin` artifact.
 pub struct RemoteFile {
     pub version: String,
     pub gz: u64,

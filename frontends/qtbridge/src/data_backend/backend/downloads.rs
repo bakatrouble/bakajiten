@@ -57,9 +57,6 @@ fn download_unpack(
     if expect.gz_size > 0 && got != expect.gz_size {
         return Err(format!("incomplete (got {got} of {} bytes)", expect.gz_size));
     }
-    if let Some(sha) = &expect.sha256 {
-        crate::checksum::verify(gz_part, sha)?;
-    }
     let input = std::fs::File::open(gz_part).map_err(|e| e.to_string())?;
     let decoder = flate2::read::GzDecoder::new(std::io::BufReader::new(input));
     let mut limited = std::io::Read::take(decoder, MAX_UNPACKED + 1);
@@ -68,10 +65,21 @@ fn download_unpack(
     if written > MAX_UNPACKED {
         return Err(String::from("unpacked size over limit"));
     }
+    drop(out);
+    // The manifest digest is of the unpacked artifact, not the .gz.
+    if let Some(sha) = &expect.sha256 {
+        crate::checksum::verify(part, sha)?;
+    }
     Ok(())
 }
 
 impl DataBackend {
+    /// Show `message` in the error dialog and mirror it in the info line.
+    pub(super) fn fail(&mut self, message: String) {
+        self.set_info_text(message.clone());
+        self.download_failed(message);
+    }
+
     /// Manifest promises for `file` (empty when no manifest seen).
     pub(super) fn expectation(&self, file: &str) -> Expected {
         Expected {
@@ -108,6 +116,7 @@ impl DataBackend {
         let handle = self.get_thread_handle();
         std::thread::spawn(move || {
             let mut failed = 0;
+            let mut errors: Vec<String> = Vec::new();
             let mut succeeded: Vec<String> = Vec::new();
             for (file, dest, expect) in &jobs {
                 let started = file.clone();
@@ -119,10 +128,12 @@ impl DataBackend {
                     backend.reset();
                 });
                 let result = fetch_and_save(file, dest, expect);
-                if result.is_err() {
-                    failed += 1;
-                } else {
-                    succeeded.push(file.clone());
+                match result {
+                    Ok(()) => succeeded.push(file.clone()),
+                    Err(e) => {
+                        failed += 1;
+                        errors.push(e);
+                    }
                 }
                 let done = file.clone();
                 handle.invoke_mut(move |backend: &mut DataBackend| {
@@ -141,6 +152,9 @@ impl DataBackend {
                 backend.dirty_dicts.extend(succeeded);
                 backend.store_reload_attempted = false;
                 backend.refresh();
+                if !errors.is_empty() {
+                    backend.fail(errors.join("\n"));
+                }
                 backend.set_info_text(if failed == 0 {
                     String::from("All downloads finished.")
                 } else {

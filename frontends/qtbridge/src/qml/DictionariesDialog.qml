@@ -128,6 +128,46 @@ Sh.Dialog {
         }
     }
 
+    Connections {
+        target: root.backend
+        function onDownloadFailed(message) {
+            errorDialog.message = message
+            errorDialog.open()
+        }
+    }
+
+    Sh.Dialog {
+        id: errorDialog
+        property string message
+        title: "Download failed"
+        modal: true
+        popupType: Popup.Window
+        cornerRadius: 0
+        showHeader: false
+        anchors.centerIn: parent
+        width: 480 * Sh.Theme.uiScale
+        ColumnLayout {
+            anchors.fill: parent
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                font: root.bodyFont
+                color: Sh.Theme.foreground
+                text: errorDialog.message
+            }
+        }
+        footerContent: RowLayout {
+            Item {
+                Layout.fillWidth: true
+            }
+            Sh.Button {
+                variant: Sh.Button.Default
+                text: "OK"
+                onClicked: errorDialog.close()
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: Sh.Theme.space2

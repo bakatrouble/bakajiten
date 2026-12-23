@@ -88,12 +88,9 @@ pub mod backend {
             self.info_text_changed();
         }
 
-        // Read-only footer state (C++ bulk-button parity), kept
-        // in sync by sync_footer_state(): requiredMissing gates
-        // closing; hasUpdates/downloadsBusy drive visibility and
-        // enabled state; the totals are raw gz bytes (known only
-        // when every pending/stale size came from the manifest).
-        // QML composes the button texts from these values.
+        // Read-only footer state, kept in sync by
+        // sync_footer_state(); the totals are raw gz bytes (known
+        // only when every size came from the manifest).
         qproperty!("requiredMissing", Member = required_missing, Notify = required_missing_changed);
         qproperty!("hasUpdates", Member = has_updates, Notify = has_updates_changed);
         qproperty!("downloadsBusy", Member = downloads_busy, Notify = downloads_busy_changed);
@@ -121,6 +118,10 @@ pub mod backend {
 
         #[qsignal]
         fn info_text_changed(&mut self);
+
+        /// Error for the dialog (checksum mismatch, network...).
+        #[qsignal]
+        fn download_failed(&mut self, message: String);
 
         #[qsignal]
         fn required_missing_changed(&mut self);
@@ -233,21 +234,15 @@ pub mod backend {
         }
 
         fn apply_remote(&mut self, manifest: Result<String, String>) {
-            let text = match manifest {
-                Ok(text) => text,
-                Err(e) => {
-                    self.set_info_text(format!("Check failed: {e}"));
-                    return;
-                }
+            let parsed = manifest.and_then(|text| {
+                parse_manifest(&text)
+                    .filter(|remote| !remote.is_empty())
+                    .ok_or_else(|| String::from("bad manifest"))
+            });
+            let remote = match parsed {
+                Ok(remote) => remote,
+                Err(e) => return self.fail(format!("Check failed: {e}")),
             };
-            let Some(remote) = parse_manifest(&text) else {
-                self.set_info_text(String::from("Check failed: bad manifest"));
-                return;
-            };
-            if remote.is_empty() {
-                self.set_info_text(String::from("Check failed: bad manifest"));
-                return;
-            }
             let mut stale = 0;
             for row in &mut self.rows {
                 let Some(entry) = remote.get(&row.file) else {
@@ -351,10 +346,10 @@ pub mod backend {
                     if result.is_ok() { backend.dirty_dicts.push(file.clone()); }
                     backend.store_reload_attempted = false;
                     backend.refresh();
-                    backend.set_info_text(match result {
-                        Ok(()) => format!("{file} ready."),
-                        Err(e) => e,
-                    });
+                    match result {
+                        Ok(()) => backend.set_info_text(format!("{file} ready.")),
+                        Err(e) => backend.fail(e),
+                    }
                 });
             });
         }
