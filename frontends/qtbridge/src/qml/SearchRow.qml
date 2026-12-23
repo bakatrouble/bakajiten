@@ -41,12 +41,12 @@ Item {
             checked: dict.suffixOn
             ToolTip.text: "Suffix search (matches end of words)"
             ToolTip.visible: hovered
-            implicitWidth: 34 * Sh.Theme.uiScale
-            implicitHeight: 34 * Sh.Theme.uiScale
-            Layout.preferredWidth: 34 * Sh.Theme.uiScale
-            Layout.preferredHeight: 34 * Sh.Theme.uiScale
-            Layout.maximumWidth: 34 * Sh.Theme.uiScale
-            Layout.maximumHeight: 34 * Sh.Theme.uiScale
+            implicitWidth: 30 * Sh.Theme.uiScale
+            implicitHeight: 30 * Sh.Theme.uiScale
+            Layout.preferredWidth: 30 * Sh.Theme.uiScale
+            Layout.preferredHeight: 30 * Sh.Theme.uiScale
+            Layout.maximumWidth: 30 * Sh.Theme.uiScale
+            Layout.maximumHeight: 30 * Sh.Theme.uiScale
             onToggled: { dict.suffixOn = checked; dict.submit_search(host.rawInput) }
         }
         Sh.Button {
@@ -59,12 +59,12 @@ Item {
             checked: dict.prefixOn
             ToolTip.text: "Prefix search (matches start of words)"
             ToolTip.visible: hovered
-            implicitWidth: 34 * Sh.Theme.uiScale
-            implicitHeight: 34 * Sh.Theme.uiScale
-            Layout.preferredWidth: 34 * Sh.Theme.uiScale
-            Layout.preferredHeight: 34 * Sh.Theme.uiScale
-            Layout.maximumWidth: 34 * Sh.Theme.uiScale
-            Layout.maximumHeight: 34 * Sh.Theme.uiScale
+            implicitWidth: 30 * Sh.Theme.uiScale
+            implicitHeight: 30 * Sh.Theme.uiScale
+            Layout.preferredWidth: 30 * Sh.Theme.uiScale
+            Layout.preferredHeight: 30 * Sh.Theme.uiScale
+            Layout.maximumWidth: 30 * Sh.Theme.uiScale
+            Layout.maximumHeight: 30 * Sh.Theme.uiScale
             onToggled: { dict.prefixOn = checked; dict.submit_search(host.rawInput) }
         }
         Sh.Button {
@@ -80,12 +80,12 @@ Item {
             focusPolicy: Qt.TabFocus
             ToolTip.text: "Handwriting input"
             ToolTip.visible: hovered
-            implicitWidth: 34 * Sh.Theme.uiScale
-            implicitHeight: 34 * Sh.Theme.uiScale
-            Layout.preferredWidth: 34 * Sh.Theme.uiScale
-            Layout.preferredHeight: 34 * Sh.Theme.uiScale
-            Layout.maximumWidth: 34 * Sh.Theme.uiScale
-            Layout.maximumHeight: 34 * Sh.Theme.uiScale
+            implicitWidth: 30 * Sh.Theme.uiScale
+            implicitHeight: 30 * Sh.Theme.uiScale
+            Layout.preferredWidth: 30 * Sh.Theme.uiScale
+            Layout.preferredHeight: 30 * Sh.Theme.uiScale
+            Layout.maximumWidth: 30 * Sh.Theme.uiScale
+            Layout.maximumHeight: 30 * Sh.Theme.uiScale
             onClicked: { host.openRecognizer(); searchField.forceActiveFocus() }
         }
         Sh.Input {
@@ -139,10 +139,10 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
-                width: 24 * Sh.Theme.uiScale
-                height: 24 * Sh.Theme.uiScale
-                implicitWidth: 24 * Sh.Theme.uiScale
-                implicitHeight: 24 * Sh.Theme.uiScale
+                width: 21 * Sh.Theme.uiScale
+                height: 21 * Sh.Theme.uiScale
+                implicitWidth: 21 * Sh.Theme.uiScale
+                implicitHeight: 21 * Sh.Theme.uiScale
                 onClicked: {
                     host.rawInput = ""
                     searchField.clear()
@@ -231,12 +231,12 @@ Item {
             checked: dict.japanese
             ToolTip.text: "Search by Japanese"
             ToolTip.visible: hovered
-            implicitWidth: 34 * Sh.Theme.uiScale
-            implicitHeight: 34 * Sh.Theme.uiScale
-            Layout.preferredWidth: 34 * Sh.Theme.uiScale
-            Layout.preferredHeight: 34 * Sh.Theme.uiScale
-            Layout.maximumWidth: 34 * Sh.Theme.uiScale
-            Layout.maximumHeight: 34 * Sh.Theme.uiScale
+            implicitWidth: 30 * Sh.Theme.uiScale
+            implicitHeight: 30 * Sh.Theme.uiScale
+            Layout.preferredWidth: 30 * Sh.Theme.uiScale
+            Layout.preferredHeight: 30 * Sh.Theme.uiScale
+            Layout.maximumWidth: 30 * Sh.Theme.uiScale
+            Layout.maximumHeight: 30 * Sh.Theme.uiScale
             onClicked: { dict.set_mode(true); host.rawInput = ""; searchField.clear() }
         }
         Sh.Button {
@@ -248,12 +248,12 @@ Item {
             checked: !dict.japanese
             ToolTip.text: "Search by meaning"
             ToolTip.visible: hovered
-            implicitWidth: 34 * Sh.Theme.uiScale
-            implicitHeight: 34 * Sh.Theme.uiScale
-            Layout.preferredWidth: 34 * Sh.Theme.uiScale
-            Layout.preferredHeight: 34 * Sh.Theme.uiScale
-            Layout.maximumWidth: 34 * Sh.Theme.uiScale
-            Layout.maximumHeight: 34 * Sh.Theme.uiScale
+            implicitWidth: 30 * Sh.Theme.uiScale
+            implicitHeight: 30 * Sh.Theme.uiScale
+            Layout.preferredWidth: 30 * Sh.Theme.uiScale
+            Layout.preferredHeight: 30 * Sh.Theme.uiScale
+            Layout.maximumWidth: 30 * Sh.Theme.uiScale
+            Layout.maximumHeight: 30 * Sh.Theme.uiScale
             onClicked: { dict.set_mode(false); host.rawInput = ""; searchField.clear() }
         }
         Sh.NativeSelect {
