@@ -122,6 +122,11 @@ ColumnLayout {
         field.forceActiveFocus()
         dict.submit_search(text)
     }
+    // Re-run the current search (also the empty one, which carries
+    // the status line) after the dictionary store reloaded.
+    function resubmit() {
+        dict.submit_search(rawInput)
+    }
     function refreshReadings() {
         // Re-run paint shaping after a readings-setting change,
         // and re-render the shown article in the new script.

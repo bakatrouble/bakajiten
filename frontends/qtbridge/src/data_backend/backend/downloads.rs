@@ -223,6 +223,7 @@ impl DataBackend {
                 // download completions reset the flag.
                 backend.store_reload_attempted = still_missing;
                 backend.refresh();
+                backend.store_reloaded();
             });
         });
     }

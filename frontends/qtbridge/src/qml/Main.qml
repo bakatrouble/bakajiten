@@ -166,6 +166,14 @@ ApplicationWindow {
         shaper: shapeBackend
         onAccepted: text => dictView.submitText(text)
     }
+    // Downloaded dictionaries land after the startup search ran:
+    // re-run it so the status line and results reflect them.
+    Connections {
+        target: dataBackend
+        function onStore_reloaded() {
+            dictView.resubmit()
+        }
+    }
     // Pen-button active state follows the panel (it toggles on pen
     // click, hides on its close button): assignment, never
     // a binding, so the checkable button keeps working.

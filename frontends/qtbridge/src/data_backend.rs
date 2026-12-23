@@ -119,6 +119,10 @@ pub mod backend {
         #[qsignal]
         fn info_text_changed(&mut self);
 
+        /// The store finished (re)loading: views re-run their search.
+        #[qsignal]
+        fn store_reloaded(&mut self);
+
         /// Error for the dialog (checksum mismatch, network...).
         #[qsignal]
         fn download_failed(&mut self, message: String);
