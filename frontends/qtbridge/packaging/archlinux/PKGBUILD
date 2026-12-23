@@ -1,0 +1,37 @@
+# Maintainer: bakatrouble <bakatrouble@gmail.com>
+pkgname=bakajiten-qtbridge-git
+_pkgname=bakajiten
+pkgver=0.3.4.r175.g1589ad9
+pkgrel=1
+pkgdesc='Japanese dictionary with handwriting recognition (Qt Quick frontend)'
+arch=('x86_64')
+url="https://github.com/bakatrouble/$_pkgname"
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'hicolor-icon-theme')
+makedepends=('git' 'rust')
+provides=("$_pkgname")
+conflicts=("$_pkgname")
+source=("git+$url.git" "bakajiten-qtbridge.desktop" "bakajiten.svg")
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+pkgver() {
+  cd "$_pkgname"
+  git describe --long --tags --match 'qt-v[0-9]*' | sed 's/^qt-v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+build() {
+  # Isolated cargo home so the builder's own registry stays
+  # untouched; build.rs finds rcc via qmake6 (qt6-base).
+  export CARGO_HOME="$srcdir/cargo-home"
+  cd "$_pkgname"
+  QMAKE=qmake6 cargo build --release -p bakajiten-qtbridge --locked
+}
+
+package() {
+  install -Dm755 target/release/bakajiten-qtbridge \
+    "$pkgdir/usr/bin/bakajiten-qtbridge"
+  install -Dm644 bakajiten-qtbridge.desktop \
+    "$pkgdir/usr/share/applications/bakajiten-qtbridge.desktop"
+  install -Dm644 bakajiten.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/bakajiten-qtbridge.svg"
+}

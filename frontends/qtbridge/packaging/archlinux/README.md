@@ -8,7 +8,7 @@ manually. No sync step is needed.
 Sync to a separate AUR Git checkout with:
 
 ```sh
-bash frontends/qt/packaging/archlinux/sync-aur.sh /path/to/aur-checkout
+bash frontends/qtbridge/packaging/archlinux/sync-aur.sh /path/to/aur-checkout
 ```
 
 The checkout must have a checked-out commit and clean, tracked `PKGBUILD`

@@ -27,6 +27,7 @@ on:
     tags: ['qt-v*']
     paths:
       - 'frontends/qt/**'
+      - 'frontends/qtbridge/**'
       - 'lib/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
@@ -328,6 +329,71 @@ jobs:
           name: ${{ matrix.os }}
           path: bakajiten-macos-*.zip
           retention-days: 7
+
+  qtbridge:
+    name: qtbridge (linux)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+        working-directory: .
+    steps:
+      - name: Check out monorepo
+        uses: actions/checkout@v7
+
+      - name: Rust toolchain.
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: qtbridge
+
+      - name: Qt cache.
+        id: cache-qt
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/qt
+          key: qt-${{ env.QT_VERSION }}-linux-gcc_64
+
+      - name: Qt via aqt.
+        if: steps.cache-qt.outputs.cache-hit != 'true'
+        run: |
+          python3 -m pip install --break-system-packages aqtinstall==3.3.0
+          aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 \
+            -O "${RUNNER_TEMP}/qt"
+
+      - name: Resolve data fingerprint.
+        id: data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf /tmp/dataref && mkdir -p /tmp/dataref && cd /tmp/dataref
+          TAG="$(gh release list --repo "$DATA_REPO" --limit 1 --json tagName -q '.[0].tagName')"
+          gh release download "$TAG" --repo "$DATA_REPO" --pattern manifest.json --dir . --clobber
+          echo "key=test-data-${TAG}-$(sha256sum manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Test data cache.
+        id: cache-data
+        uses: actions/cache@v6
+        with:
+          path: data
+          key: ${{ steps.data.outputs.key }}
+
+      - name: Test data.
+        if: steps.cache-data.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          gh release download --repo "$DATA_REPO" --pattern '*.bin.gz' --dir data --clobber
+          gunzip -k data/*.bin.gz
+          ls data/
+
+      - name: Build + test qtbridge.
+        env:
+          QMAKE: ${{ runner.temp }}/qt/${{ env.QT_VERSION }}/gcc_64/bin/qmake
+          QT_QPA_PLATFORM: offscreen
+        run: cargo test -p bakajiten-qtbridge
 
   appimage:
     name: AppImage
