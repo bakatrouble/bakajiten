@@ -73,8 +73,8 @@ MenuBar {
             implicitHeight: contentHeight
             implicitWidth: { // widest delegate (list alone reports 0)
                 var w = 0
-                for (var i = 0; i < count; i++) {
-                    const it = itemAt(i)
+                for (let i = 0; i < count; i++) {
+                    const it = itemAtIndex(i)
                     if (it && it.implicitWidth > w)
                         w = it.implicitWidth
                 }
@@ -149,8 +149,8 @@ MenuBar {
             implicitHeight: contentHeight
             implicitWidth: { // widest delegate (list alone reports 0)
                 var w = 0
-                for (var i = 0; i < count; i++) {
-                    const it = itemAt(i)
+                for (let i = 0; i < count; i++) {
+                    const it = itemAtIndex(i)
                     if (it && it.implicitWidth > w)
                         w = it.implicitWidth
                 }

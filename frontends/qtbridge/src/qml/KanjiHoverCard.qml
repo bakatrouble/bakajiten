@@ -206,7 +206,7 @@ Item {
                     color: Sh.Theme.foreground
                 }
                 Label {
-                    text: root.info ? root.info.radical_glyph : ""
+                    text: root.info ? root.info.radicalGlyph : ""
                     font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
                     color: Sh.Theme.foreground
                 }
