@@ -18,6 +18,8 @@ Canvas {
     property var strokes: []
     property real bx0: 0
     property real by0: 0
+    property real bspanx: 0
+    property real bspany: 0
     property real bspan: 0
     property real lastTick: 0
 
@@ -62,7 +64,9 @@ Canvas {
                 }
             }
         }
-        bspan = any ? Math.max(x1 - bx0, y1 - by0) : 0
+        bspanx = any ? x1 - bx0 : 0
+        bspany = any ? y1 - by0 : 0
+        bspan = Math.max(bspanx, bspany)
         total = strokes.length
     }
     function play() {
@@ -199,8 +203,10 @@ Canvas {
         var scale = bspan > 0 ? cell / bspan : 1
         var ox = (width - cell) / 2
         var oy = (height - cell) / 2
-        function mx(px) { return ox + (px - bx0) * scale }
-        function my(py) { return oy + (py - by0) * scale }
+        // Center the narrower ink dimension in the fitted
+        // square (the grid square itself stays on ox/oy/cell).
+        function mx(px) { return ox + (cell - bspanx * scale) / 2 + (px - bx0) * scale }
+        function my(py) { return oy + (cell - bspany * scale) / 2 + (py - by0) * scale }
         // Grid over the fitted square.
         ctx.strokeStyle = Sh.Theme.border
         ctx.lineWidth = 1

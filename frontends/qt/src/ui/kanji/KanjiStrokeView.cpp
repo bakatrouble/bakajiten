@@ -245,11 +245,13 @@ KanjiStrokeView::Fit KanjiStrokeView::fitBox(double cell) const {
     fit.box = box;
     fit.scale = span > 0.0 ? cell / span : 1.0;
     fit.origin = QPointF((width() - cell) / 2.0, (height() - cell) / 2.0);
+    fit.inkInset =
+        QPointF((cell - box.width() * fit.scale) / 2.0, (cell - box.height() * fit.scale) / 2.0);
     return fit;
 }
 
 QPointF KanjiStrokeView::mapPoint(const QPointF &p, const Fit &fit) const {
-    return fit.origin + (p - fit.box.topLeft()) * fit.scale;
+    return fit.origin + fit.inkInset + (p - fit.box.topLeft()) * fit.scale;
 }
 
 /// Default badge direction for one stroke: left of vertical
