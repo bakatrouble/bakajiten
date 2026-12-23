@@ -226,6 +226,12 @@ Item {
                 }
                 Item { Layout.fillWidth: true }
             }
+            Label {
+                text: "Double-click to open details"
+                font: Qt.font({family: Sh.Theme.fontSans, pointSize: 10 * Sh.Theme.uiScale})
+                color: Sh.Theme.mutedForeground
+                Layout.topMargin: Sh.Theme.space1_5
+            }
         }
     }
 }
