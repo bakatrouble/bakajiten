@@ -128,8 +128,12 @@ C.Button {
         default: return 28 // Default
         }
     }
+    // bakajiten patch (see VENDORING.md): per-instance glyph
+    // size override; -1 (default) uses the size-variant table.
+    property int iconGlyphSize: -1
+    readonly property int _iconSize: iconGlyphSize >= 0 ? iconGlyphSize : _defaultIconSize
     // Icon px (svg size-*): xs 10, sm 12, default 14, lg 16.
-    readonly property int _iconSize: {
+    readonly property int _defaultIconSize: {
         switch (size) {
         case Button.Xs: case Button.IconXs: return 10
         case Button.Sm: case Button.IconSm: return 12
