@@ -122,7 +122,7 @@ fn sep<'a>() -> Element<'a, Msg> {
 /// a 30px toolbar column (close, grid, drag gap, undo, redo, erase),
 /// separator, candidate strip, separator, status row with the
 /// download button and the resize grip.
-pub fn panel(r: &Recognizer) -> Element<'_, Msg> {
+pub fn panel(r: &Recognizer, ready: bool) -> Element<'_, Msg> {
     let pad = Canvas::new(Pad { recognizer: r }).width(Fill).height(Fill);
     // Cursor keys of the search field, small, over the canvas' top-right.
     let key = |icon: shadcn_iced_core::icon::Icon, key: crate::features::recognizer::Key, tip: &'static str| -> Element<'_, Msg> {
@@ -179,8 +179,8 @@ pub fn panel(r: &Recognizer) -> Element<'_, Msg> {
             text("Right-click removes drawing, scroll for undo/redo").size(12),
         ].align_x(Horizontal::Center));
     let mut status = row![text(r.status.as_str()).size(12).width(Fill)].spacing(8).align_y(iced::Center);
-    if !r.ready {
-        status = status.push(button("Download").variant(button::Variant::Outline).on_press(Msg::Recognizer(R::Download)));
+    if !ready {
+        status = status.push(button("Download…").variant(button::Variant::Outline).on_press(Msg::OpenDictionaries));
     }
     let body = column![row![frame, toolbar].height(Fill).spacing(8), sep(), strip, sep(), status].spacing(8).padding(8);
     let panel = container(body)

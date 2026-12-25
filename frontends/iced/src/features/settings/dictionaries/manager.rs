@@ -78,6 +78,11 @@ impl Manager {
         self.rows.iter().any(|r| !r.present && REQUIRED_FILES.contains(&r.file.as_str()))
     }
 
+    /// Whether the listed file (or the handwriting pack) is installed.
+    pub fn present(&self, file: &str) -> bool {
+        self.rows.iter().any(|r| r.file == file && r.present)
+    }
+
     /// Download size the manifest promised, 0 when unknown.
     pub fn download_size(&self, file: &str) -> u64 {
         self.sizes.get(file).copied().unwrap_or(0)

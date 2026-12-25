@@ -6,8 +6,7 @@ pub mod view;
 
 use std::sync::Arc;
 
-use appcore::model_fetch::{HANDWRITING_TAG, ensure_pack};
-use appcore::recog::{load_cached, model_ready, model_root, rank};
+use appcore::recog::{load_cached, rank};
 use iced::Task;
 use recognizer::engine::Recognizer as RecognizerModel;
 
@@ -51,8 +50,6 @@ pub enum Msg {
     Release,
     /// The pointer is over the resize grip.
     Hot(bool),
-    Download,
-    Downloaded(Result<(), String>),
     Loaded(Option<Arc<RecognizerModel>>),
     Ranked(Ranked),
     Pick(String),
@@ -79,7 +76,6 @@ pub struct Recognizer {
     pub hot: bool,
     /// Main window size, the panel's bounds.
     pub win: (f32, f32),
-    pub ready: bool,
     model: Option<Arc<RecognizerModel>>,
     busy: bool,
 }
@@ -136,7 +132,6 @@ impl Default for Recognizer {
             candidates: Vec::new(),
             status: String::new(),
             grid: true,
-            ready: model_ready(),
             model: None,
             busy: false,
         }
@@ -229,22 +224,8 @@ impl Recognizer {
                 self.grid = on;
                 Task::none()
             }
-            Msg::Download => self.download(),
-            Msg::Downloaded(result) => {
-                self.busy = false;
-                match result {
-                    Ok(()) => {
-                        self.ready = true;
-                        self.model = None;
-                        return self.rank();
-                    }
-                    Err(e) => self.status = format!("Download failed: {e}"),
-                }
-                Task::none()
-            }
             Msg::Loaded(model) => {
                 self.busy = false;
-                self.ready = model.is_some();
                 self.model = model;
                 if self.model.is_some() {
                     self.rank()
@@ -279,10 +260,7 @@ impl Recognizer {
             return Task::none();
         }
         let Some(model) = self.model.clone() else {
-            if self.busy || !self.ready {
-                if !self.ready {
-                    self.status = "Handwriting model not downloaded.".into();
-                }
+            if self.busy {
                 return Task::none();
             }
             self.busy = true;
@@ -303,22 +281,11 @@ impl Recognizer {
         )
     }
 
-    fn download(&mut self) -> Task<Msg> {
-        if self.busy {
-            return Task::none();
-        }
-        self.busy = true;
-        self.status = "Downloading handwriting model…".into();
-        Task::perform(
-            async {
-                tokio::task::spawn_blocking(|| {
-                    ensure_pack(HANDWRITING_TAG, &model_root(), |_| {}).map(|_| ()).map_err(|e| e.to_string())
-                })
-                .await
-                .unwrap_or_else(|e| Err(e.to_string()))
-            },
-            Msg::Downloaded,
-        )
+    /// The handwriting pack was installed (by the dictionaries manager):
+    /// drop the cached model and rank again with the fresh one.
+    pub fn model_installed(&mut self) -> Task<Msg> {
+        self.model = None;
+        self.rank()
     }
 
     pub fn dragging(&self) -> bool {

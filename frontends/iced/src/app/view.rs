@@ -72,7 +72,7 @@ fn recog_overlay<'a>(state: &'a State, base: Element<'a, Msg>) -> Element<'a, Ms
     // The panel takes every pointer event over it: nothing reaches the page
     // beneath (no hover, tooltips, clicks or scrolling).
     let noop = || Msg::Update(crate::features::update::Msg::Noop);
-    let card = iced::widget::mouse_area(crate::features::recognizer::view::panel(&state.recognizer))
+    let card = iced::widget::mouse_area(crate::features::recognizer::view::panel(&state.recognizer, state.manager.present(crate::features::settings::dictionaries::HANDWRITING)))
         .interaction(iced::mouse::Interaction::Idle)
         .on_press(noop())
         .on_release(noop())

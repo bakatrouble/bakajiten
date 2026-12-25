@@ -28,6 +28,8 @@ pub enum Msg {
     Recognizer(recognizer::Msg),
     OpenUrl(String),
     OpenDialog(Dialog),
+    /// Settings, on the Dictionaries page.
+    OpenDictionaries,
     CloseDialog,
     Quit,
     Resized(iced::window::Id, iced::Size),
@@ -111,7 +113,11 @@ pub fn update(state: &mut State, msg: Msg) -> Task<Msg> {
         Msg::Update(m) => return updates::toast::update(state, m),
         Msg::Data(m) => {
             let reloaded = matches!(m, settings::dictionaries::Msg::Reloaded);
-            let task = state.manager.update(m).map(Msg::Data);
+            let installed = matches!(&m, settings::dictionaries::Msg::Done(f, Ok(())) if f == settings::dictionaries::HANDWRITING);
+            let mut task = state.manager.update(m).map(Msg::Data);
+            if installed {
+                task = Task::batch([task, state.recognizer.model_installed().map(Msg::Recognizer)]);
+            }
             if reloaded {
                 let q = state.search.query.clone();
                 state.run(&q);
@@ -133,7 +139,8 @@ pub fn update(state: &mut State, msg: Msg) -> Task<Msg> {
             state.close_dialog();
         }
         Msg::WindowClosed(id) => state.kanji_window_closed(id),
-        Msg::OpenDialog(d) => return open_dialog(state, d),
+        Msg::OpenDialog(d) => return open_dialog(state, d, false),
+        Msg::OpenDictionaries => return open_dialog(state, Dialog::Settings, true),
         Msg::CloseDialog => state.close_dialog(),
         Msg::Quit => {
             platform::window::save(&mut state.window.track);
@@ -163,12 +170,12 @@ pub fn update(state: &mut State, msg: Msg) -> Task<Msg> {
 }
 
 /// Show a dialog; Settings refreshes its draft and the dictionary list.
-fn open_dialog(state: &mut State, d: Dialog) -> Task<Msg> {
+fn open_dialog(state: &mut State, d: Dialog, dictionaries: bool) -> Task<Msg> {
     use crate::features::settings::SettingsPage;
     if d == Dialog::Settings {
         state.settings_ui.open(&state.settings);
         state.manager.refresh();
-        if state.manager.missing_required() {
+        if dictionaries || state.manager.missing_required() {
             state.settings_ui.page = SettingsPage::Dictionaries;
         }
     }
