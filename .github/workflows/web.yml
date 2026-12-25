@@ -21,6 +21,8 @@ on:
       - 'lib/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'scripts/check-rust-impact.sh'
+      - '.github/workflows/web.yml'
   workflow_dispatch:
   repository_dispatch:
     types: [data-updated]
@@ -32,7 +34,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  impact:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.impact.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - id: impact
+        env:
+          BASE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != "push" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            bash scripts/check-rust-impact.sh web "$BASE" >> "$GITHUB_OUTPUT"
+          fi
   build:
+    needs: impact
+    if: needs.impact.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out monorepo
