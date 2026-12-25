@@ -3,6 +3,18 @@ use bakajiten_iced::app::Msg;
 use crate::support::{boot, ui};
 
 #[test]
+fn display_smoothing_preserves_endpoints_and_input() {
+    use bakajiten_iced::features::recognizer::view::smoothed_points;
+
+    let stroke = [[0.0, 0.0], [1.0, 2.0], [2.0, 0.0]];
+    assert_eq!(smoothed_points(&stroke).collect::<Vec<_>>(), [[0.0, 0.0], [1.0, 1.0], [2.0, 0.0]]);
+    assert_eq!(stroke[1], [1.0, 2.0]);
+    assert_eq!(smoothed_points(&[]).count(), 0);
+    assert_eq!(smoothed_points(&stroke[..1]).collect::<Vec<_>>(), stroke[..1]);
+    assert_eq!(smoothed_points(&stroke[..2]).collect::<Vec<_>>(), stroke[..2]);
+}
+
+#[test]
 fn picking_a_handwriting_candidate_appends_it() {
     use bakajiten_iced::features::recognizer::Msg as R;
     let mut state = boot();

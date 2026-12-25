@@ -9,6 +9,19 @@ use crate::ui::button::{self, button, Size};
 use crate::app::Msg;
 use crate::features::recognizer::{Grab, Msg as R, Recognizer};
 
+/// Display-only smoothing; endpoints and the original input are preserved.
+pub fn smoothed_points(stroke: &[[f32; 2]]) -> impl Iterator<Item = [f32; 2]> + '_ {
+    stroke.iter().enumerate().map(|(i, &point)| {
+        if i == 0 || i + 1 == stroke.len() {
+            point
+        } else {
+            let prev = stroke[i - 1];
+            let next = stroke[i + 1];
+            [(prev[0] + 2.0 * point[0] + next[0]) / 4.0, (prev[1] + 2.0 * point[1] + next[1]) / 4.0]
+        }
+    })
+}
+
 struct Pad<'a> {
     recognizer: &'a Recognizer,
 }
@@ -83,10 +96,11 @@ impl canvas::Program<Msg> for Pad<'_> {
         }
         let pen = Stroke::default().with_color(p.foreground).with_width(3.0).with_line_cap(canvas::LineCap::Round);
         let draw = |frame: &mut canvas::Frame, s: &[[f32; 2]], pen: Stroke| {
-            let Some(first) = s.first() else { return };
+            let mut points = smoothed_points(s);
+            let Some(first) = points.next() else { return };
             let path = Path::new(|b| {
                 b.move_to(Point::new(first[0], first[1]));
-                for q in &s[1..] {
+                for q in points {
                     b.line_to(Point::new(q[0], q[1]));
                 }
             });
