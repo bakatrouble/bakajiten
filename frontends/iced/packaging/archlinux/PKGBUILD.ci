@@ -1,0 +1,32 @@
+# Release package built by CI (iced.yml, `arch` job) from the tagged
+# checkout; no sources are downloaded.
+#   BAKAJITEN_SRC    repository checkout (default: four dirs up)
+#   BAKAJITEN_PKGVER version without the desktop-v prefix
+pkgname=bakajiten
+pkgver=${BAKAJITEN_PKGVER:-0.0.0}
+pkgrel=1
+pkgdesc='Japanese dictionary with handwriting recognition'
+arch=('x86_64')
+url='https://github.com/bakatrouble/bakajiten'
+license=('MIT')
+depends=('wayland' 'libxkbcommon' 'libx11' 'vulkan-icd-loader' 'hicolor-icon-theme')
+makedepends=('rust')
+options=('!lto' '!debug')
+
+_src=${BAKAJITEN_SRC:-$(cd "$startdir/../../../.." && pwd)}
+
+build() {
+  # Isolated cargo home and target dir, both inside srcdir (cached by CI).
+  export CARGO_HOME="$srcdir/cargo-home"
+  export CARGO_TARGET_DIR="$srcdir/target"
+  unset SOURCE_DATE_EPOCH
+  cd "$_src"
+  cargo build --release -p bakajiten-iced
+}
+
+package() {
+  install -Dm755 "$srcdir/target/release/bakajiten-iced" "$pkgdir/usr/bin/bakajiten"
+  install -Dm644 "$startdir/bakajiten.desktop" "$pkgdir/usr/share/applications/bakajiten.desktop"
+  install -Dm644 "$startdir/bakajiten.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/bakajiten.svg"
+  install -Dm644 "$_src/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
