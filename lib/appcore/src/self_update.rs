@@ -3,7 +3,7 @@
 //! executable and start the new one.
 //!
 //! The asset is the bare executable, named
-//! `bakajiten-iced-<os>-<arch>[.exe]` (`std::env::consts` names).
+//! `bakajiten-<os>-<arch>[.exe]` (`std::env::consts` names).
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -20,7 +20,7 @@ pub struct Asset {
 
 /// The asset name for a platform.
 pub fn asset_name(os: &str, arch: &str, exe_suffix: &str) -> String {
-    format!("bakajiten-iced-{os}-{arch}{exe_suffix}")
+    format!("bakajiten-{os}-{arch}{exe_suffix}")
 }
 
 /// The asset name for the platform this build runs on.

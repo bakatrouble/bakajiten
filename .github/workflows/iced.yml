@@ -3,7 +3,7 @@
 # the tag (the in-app updater lists `desktop-v*` releases). The macOS build
 # is manual (hosted macOS runners can queue for a long time): iced-macos.yml.
 # The assets are the bare executables, named like the updater looks them up
-# (appcore::self_update::asset_name): bakajiten-iced-<os>-<arch>[.exe],
+# (appcore::self_update::asset_name): bakajiten-<os>-<arch>[.exe],
 # plus SHA256SUMS.
 name: iced CI
 
