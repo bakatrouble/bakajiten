@@ -44,6 +44,11 @@ pub fn open_main(maximized: bool) -> (window::Id, Task<Msg>) {
         min_size: Some(Size::new(MIN_WIDTH, MIN_HEIGHT)),
         exit_on_close_request: false,
         icon: icon(),
+        #[cfg(target_os = "linux")]
+        platform_specific: window::settings::PlatformSpecific {
+            application_id: "bakajiten".into(),
+            ..Default::default()
+        },
         ..Default::default()
     });
     let task = if maximized {
@@ -60,6 +65,11 @@ pub fn open_kanji() -> (window::Id, Task<Msg>) {
         size: Size::new(760.0, 680.0),
         min_size: Some(Size::new(420.0, 320.0)),
         icon: icon(),
+        #[cfg(target_os = "linux")]
+        platform_specific: window::settings::PlatformSpecific {
+            application_id: "bakajiten".into(),
+            ..Default::default()
+        },
         ..Default::default()
     });
     (id, open.discard())
