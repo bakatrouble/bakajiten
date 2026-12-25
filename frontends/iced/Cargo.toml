@@ -1,0 +1,58 @@
+[package]
+name = "bakajiten-iced"
+version = "0.4.0"
+edition.workspace = true
+license = "MIT"
+description = "bakajiten iced frontend (shadcn-iced components) over appcore."
+
+[lib]
+name = "bakajiten_iced"
+path = "src/lib.rs"
+# Vendored shadcn_iced docs reference the upstream crate.
+doctest = false
+
+[[bin]]
+name = "bakajiten-iced"
+path = "src/main.rs"
+
+[dependencies]
+appcore.workspace = true
+libdict.workspace = true
+librecognizer.workspace = true
+iced = { version = "0.14", features = ["tokio", "advanced", "canvas"] }
+tokio = { version = "1", features = ["time", "rt", "sync"] }
+# The icon font is built by build.rs (only the used Lucide glyphs plus the
+# app's own), so the bundled 1 MB Lucide font stays out.
+shadcn_iced_core = { version = "0.3.1", default-features = false, features = ["geist", "symbols"] }
+iced-cube = "0.0.28"
+skrifa = "0.50"
+unicode-script = "0.5"
+raw-window-handle = "0.6"
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+wayland-client = { version = "0.31", features = ["system"] }
+wayland-backend = { version = "0.3", features = ["client_system"] }
+wayland-protocols = { version = "0.32", features = ["client", "unstable"] }
+x11rb = "0.13"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", features = ["NSView", "NSWindow", "NSResponder"] }
+
+[build-dependencies]
+webfont-generator = "0.12"
+syn = { version = "2", features = ["full", "visit", "parsing"] }
+genco = "0.20"
+lucide-static-svg = "1"
+serde_json = "1"
+proc-macro2 = "1"
+# Rasterises src/assets/logo.svg into the window icon.
+resvg = { version = "0.45", default-features = false }
+
+[dev-dependencies]
+iced_test = "0.14"
+
+[lints]
+workspace = true

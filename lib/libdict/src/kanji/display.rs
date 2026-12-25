@@ -54,8 +54,8 @@ pub fn jis_hex(ku: u8, ten: u8) -> String {
 /// renders kuten (`ku-ten`; Qt used the hex code, tooltips keep
 /// that), and the standalone Radical row is new to the Qt dialog.
 /// Grade names stay English (no translations ship anywhere).
-pub fn kanji_details(entry: &crate::ffi::records::KanjiEntry) -> Vec<crate::ffi::records::KanjiDetailRow> {
-    use crate::ffi::records::{KanjiDetailKey as Key, KanjiDetailRow as Row};
+pub fn kanji_details(entry: &crate::kanji::entry::KanjiEntry) -> Vec<crate::kanji::entry::KanjiDetailRow> {
+    use crate::kanji::entry::{KanjiDetailKey as Key, KanjiDetailRow as Row};
     fn dash(items: &[String], sep: &str) -> String {
         if items.is_empty() {
             "-".to_string()

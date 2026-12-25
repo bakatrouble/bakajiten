@@ -52,11 +52,11 @@ cargo run --release -p utils --bin pack-data -- --kanjivg dataimports/kanjivg \
     --kokugo dataimports/kokugo/kokugo.jsonl --kokugo-out data/kokugo.bin
 ```
 
-Desktop app (Qt 6 with `qmake6` on PATH, Rust):
+Desktop app (Rust):
 
 ```sh
 git clone git@github.com:bakatrouble/bakajiten.git
-cargo run -p bakajiten-qtbridge
+cargo run -p bakajiten-iced
 ```
 
 Android (JDK 17, Android SDK/NDK, Rust, `uniffi` 0.31, and `cargo-ndk`):
@@ -100,7 +100,7 @@ lib/libdict/       dictionary storage + lookup, UniFFI boundary
 utils/             data pipeline: fetch-data (incl. kokugo import), pack-data
 frontends/android/ Android Compose app
 frontends/web/     Vue/Vite web app
-frontends/qtbridge/ Qt Quick desktop app (Rust + QML)
+frontends/iced/    iced desktop app (shadcn-iced components)
 dataimports/       bulk sources (not in git)
 data/              packed artifacts (not in git)
 ```

@@ -8,6 +8,7 @@
 
 pub mod codes;
 pub mod display;
+pub mod entry;
 pub mod file;
 pub mod record;
 pub mod version;

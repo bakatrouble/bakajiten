@@ -1,20 +1,10 @@
 //! FFI record/error types plus native-to-foreign conversion.
 mod kanji;
 
-pub use kanji::{JisKuten, KanjiDetailKey, KanjiDetailRow, KanjiEntry, KanjiPoint, KanjiStroke};
+pub use crate::kanji::entry::{JisKuten, KanjiDetailKey, KanjiDetailRow, KanjiEntry};
+pub use kanji::{KanjiPoint, KanjiStroke};
 
 use crate::gloss::record::{EntryRecord, StrRef};
-use crate::kanji::codes::{ArchivedKuten, Kuten};
-
-/// Native twin of an archived kuten (archived `u8`s are already
-/// native — see the `jis208_code` precedent above).
-pub(super) fn native_kuten(k: &ArchivedKuten) -> Kuten {
-    Kuten {
-        plane: k.plane,
-        ku: k.ku,
-        ten: k.ten,
-    }
-}
 
 /// One sense: tag indices plus its texts. `pos` holds table
 /// indices, not strings — words index the `pos` table, names the

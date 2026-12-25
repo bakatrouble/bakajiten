@@ -24,10 +24,10 @@ fn ffi_empty_ink_decodes_to_nothing() {
     // Bytes that fail `Recognizer::new` never reach decoding, so
     // empty-ink behavior is asserted at the conversion layer: no
     // samples in, no samples out.
-    let ink = ink_from_pen(vec![]);
+    let ink = recognizer::engine::ink_from_pen(&[]);
     assert!(ink.is_empty());
-    let one_empty: Vec<Vec<StrokePoint>> = vec![vec![]];
-    assert!(ink_from_pen(one_empty).is_empty());
+    let one_empty: Vec<Vec<recognizer::engine::Point>> = vec![vec![]];
+    assert!(recognizer::engine::ink_from_pen(&one_empty).is_empty());
 }
 
 #[test]

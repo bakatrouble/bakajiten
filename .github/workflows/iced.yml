@@ -1,0 +1,111 @@
+# iced desktop app (frontends/iced): runs for `desktop-v*` tags cut from
+# master. One native single-binary build per OS, published as the release of
+# the tag (the in-app updater lists `desktop-v*` releases).
+# The assets are the bare executables, named like the updater looks them up
+# (appcore::self_update::asset_name): bakajiten-iced-<os>-<arch>[.exe],
+# plus SHA256SUMS.
+name: iced CI
+
+on:
+  push:
+    tags: ['desktop-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iced-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: tag is on master
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Require a commit reachable from master.
+        run: |
+          git fetch origin master
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/master \
+            || { echo "$GITHUB_REF_NAME is not on master"; exit 1; }
+
+  build:
+    needs: guard
+    name: iced (${{ matrix.os }}-${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, os: linux, arch: x86_64, exe: '' }
+          - { runner: windows-2025, os: windows, arch: x86_64, exe: '.exe' }
+          - { runner: macos-26, os: macos, arch: aarch64, exe: '' }
+    env:
+      CARGO_PROFILE_RELEASE_LTO: 'true'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The version the app reports and compares with the release list.
+      - name: Stamp version from tag.
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#desktop-v}"
+          sed -i.bak "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/iced/Cargo.toml
+          rm -f frontends/iced/Cargo.toml.bak
+
+      - name: Rust toolchain.
+        shell: bash
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: iced-${{ matrix.os }}-${{ matrix.arch }}
+
+      - name: Linux build dependencies.
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev
+
+      - name: Release build.
+        run: cargo build --release -p bakajiten-iced
+
+      - name: Name the asset.
+        shell: bash
+        run: |
+          mkdir dist
+          cp "target/release/bakajiten-iced${{ matrix.exe }}" \
+            "dist/bakajiten-iced-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.exe }}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dist-iced-${{ matrix.os }}
+          path: dist/*
+          retention-days: 7
+
+  publish:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: dist-iced-*
+          merge-multiple: true
+          path: artifacts
+
+      - name: Checksums.
+        working-directory: artifacts
+        run: |
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
+        with:
+          files: artifacts/*
+          generate_release_notes: true

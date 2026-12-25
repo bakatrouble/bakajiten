@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["lib/libdict", "lib/librecognizer", "utils", "frontends/qtbridge"]
+members = ["lib/appcore", "lib/libdict", "lib/librecognizer", "utils", "frontends/iced"]
 
 [workspace.package]
 edition = "2024"
@@ -22,6 +22,7 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 
 librecognizer = { path = "lib/librecognizer", version = "0.1.0" }
 libdict = { path = "lib/libdict", version = "0.1.0" }
+appcore = { path = "lib/appcore", version = "0.1.0" }
 
 # See STYLE.md. Crates opt in with `[lints] workspace = true`.
 # The pedantic allows are pre-approved for when pedantic is enabled;
@@ -41,3 +42,8 @@ missing_panics_doc = "allow"
 [profile.release]
 #lto = true
 #codegen-units = 1
+
+# iced_winit 0.14.1 sends the IME cursor area unscaled by the application's
+# scale factor (the candidate popup lands off at any UI scale but 100%).
+[patch.crates-io]
+iced_winit = { path = "external/iced_winit" }

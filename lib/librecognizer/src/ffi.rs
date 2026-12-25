@@ -18,11 +18,8 @@
 
 use std::sync::Arc;
 
-use crate::convert::{ConvertedModel, ConvertError};
-use crate::decode::{beam_search, greedy, ClassBoost, NoLm};
-use crate::ink::Ink;
-use crate::nn::{BiLstm, NnError};
-use crate::vocab::{Vocab, VocabError};
+use crate::convert::{ConvertError, ConvertedModel};
+use crate::engine::{self, Point};
 
 /// One pen point in 0..255 pen coords. Timestamps are not carried:
 /// conversion synthesizes 20ms steps for the whole ink (the JNI
@@ -78,18 +75,6 @@ impl From<ConvertError> for RecognizerError {
     }
 }
 
-impl From<NnError> for RecognizerError {
-    fn from(e: NnError) -> Self {
-        Self::InvalidModel { message: e.to_string() }
-    }
-}
-
-impl From<VocabError> for RecognizerError {
-    fn from(e: VocabError) -> Self {
-        Self::InvalidModel { message: e.to_string() }
-    }
-}
-
 /// Convert download packs into the runtime bundle: the `.tflite`
 /// net plus the recospec protobuf become one `network.safetensors`.
 /// Runs once per pack update; the Qt download path calls it after
@@ -104,68 +89,42 @@ pub fn convert_model(
         .map_err(RecognizerError::from)
 }
 
-/// Whole ink from pen strokes: one inner vec per stroke, in
-/// 0..255 pen coords, timestamps synthesized (20ms steps).
-pub fn ink_from_pen(strokes: Vec<Vec<StrokePoint>>) -> Ink {
-    Ink::from_raw(
-        strokes
-            .into_iter()
-            .map(|s| s.into_iter().map(|p| (p.x, p.y, None)).collect())
-            .collect(),
-    )
+impl From<StrokePoint> for Point {
+    fn from(p: StrokePoint) -> Self {
+        Self { x: p.x, y: p.y }
+    }
+}
+
+impl From<Point> for StrokePoint {
+    fn from(p: Point) -> Self {
+        Self { x: p.x, y: p.y }
+    }
+}
+
+impl From<engine::Error> for RecognizerError {
+    fn from(e: engine::Error) -> Self {
+        match e {
+            engine::Error::InvalidModel { message } => Self::InvalidModel { message },
+            engine::Error::RecognitionFailed { message } => Self::RecognitionFailed { message },
+        }
+    }
+}
+
+fn points(strokes: Vec<Vec<StrokePoint>>) -> Vec<Vec<Point>> {
+    strokes.into_iter().map(|s| s.into_iter().map(Point::from).collect()).collect()
 }
 
 /// Fractional stroke reveal for players (arc-length + interpolated
 /// tip): constant drawing speed regardless of point density.
 #[uniffi::export]
 pub fn stroke_slice(points: Vec<StrokePoint>, fraction: f32) -> Vec<StrokePoint> {
-    if points.is_empty() || fraction <= 0.0 {
-        return Vec::new();
-    }
-    let first = points[0].clone();
-    let mut segs = Vec::with_capacity(points.len().saturating_sub(1));
-    let mut total = 0.0f64;
-    for w in points.windows(2) {
-        let len = f64::hypot((w[1].x - w[0].x) as f64, (w[1].y - w[0].y) as f64);
-        segs.push(len);
-        total += len;
-    }
-    if total <= 0.0 {
-        return vec![first];
-    }
-    let mut target = f64::min(fraction as f64, 1.0) * total;
-    let mut out = vec![first];
-    for (i, w) in points.windows(2).enumerate() {
-        let seg = segs[i];
-        if target > seg {
-            target -= seg;
-            out.push(w[1].clone());
-        } else {
-            let t = if seg > 0.0 { target / seg } else { 0.0 };
-            out.push(StrokePoint {
-                x: (w[0].x as f64 + t * (w[1].x as f64 - w[0].x as f64)) as f32,
-                y: (w[0].y as f64 + t * (w[1].y as f64 - w[0].y as f64)) as f32,
-            });
-            break;
-        }
-    }
-    out
+    let points: Vec<Point> = points.into_iter().map(Point::from).collect();
+    engine::stroke_slice(&points, fraction).into_iter().map(StrokePoint::from).collect()
 }
 
-/// Opaque recognizer: the converted Japanese bundle (safetensors
-/// net with the vocab in its header metadata).
+/// Opaque recognizer over [`engine::Recognizer`].
 #[derive(uniffi::Object)]
-pub struct Recognizer {
-    net: BiLstm,
-    vocab: Vocab,
-    boost: ClassBoost,
-}
-
-/// Beam width for interactive recognition: tegaki's GUI passes 8
-/// (recospec decoder flag `f12 = 2` is the production beam
-/// factor); the beam follows the request below, never dropping
-/// under it, so a `topK` strip always has candidates to fill.
-const INTERACTIVE_BEAM_WIDTH: usize = 8;
+pub struct Recognizer(Arc<engine::Recognizer>);
 
 #[uniffi::export]
 impl Recognizer {
@@ -174,68 +133,27 @@ impl Recognizer {
     /// the returned handle across threads and queries.
     #[uniffi::constructor]
     pub fn new(safetensors_bytes: Vec<u8>) -> Result<Arc<Self>, RecognizerError> {
-        let net = BiLstm::from_bytes(&safetensors_bytes)?;
-        let (codepoints, classes, spec) = crate::convert::read_vocab(&safetensors_bytes)?;
-        let vocab = Vocab::new(codepoints)?;
-        let classes: Vec<(String, f32)> =
-            classes.into_iter().map(|(c, w)| (c, w as f32)).collect();
-        let boost = ClassBoost::build(vocab.codepoints(), &classes, &spec);
-        Ok(Arc::new(Self { net, vocab, boost }))
+        Ok(Arc::new(Self(engine::Recognizer::new(&safetensors_bytes)?)))
     }
 
     /// Decode pen strokes: one inner vec per stroke, in 0..255 pen
     /// coords. Returns the `nbest` best hypotheses, best first.
     /// Empty ink decodes to no candidates.
-    pub fn recognize(
-        &self,
-        strokes: Vec<Vec<StrokePoint>>,
-        nbest: u32,
-    ) -> Result<Vec<Candidate>, RecognizerError> {
-        let ink = ink_from_pen(strokes);
-        if ink.is_empty() {
-            return Ok(Vec::new());
-        }
-        let (feats, _) = crate::features::extract(&ink, None, &crate::features::FeatureConfig::default());
-        if feats.is_empty() {
-            return Ok(Vec::new());
-        }
-        let logits = self.net.forward(&feats);
-        let width = (nbest.max(1) as usize).max(INTERACTIVE_BEAM_WIDTH);
-        let mut hits = beam_search(&logits, width, &self.boost, &self.vocab);
-        hits.truncate(nbest.max(1) as usize);
-        Ok(hits
-            .into_iter()
-            .map(|h| Candidate { text: h.text, score: h.score as f64 })
-            .collect())
+    pub fn recognize(&self, strokes: Vec<Vec<StrokePoint>>, nbest: u32) -> Result<Vec<Candidate>, RecognizerError> {
+        let hits = self.0.recognize(&points(strokes), nbest);
+        Ok(hits.into_iter().map(|h| Candidate { text: h.text, score: h.score }).collect())
     }
 
     /// Best-path decode, ignoring the language model entirely.
-    pub fn recognize_greedy(
-        &self,
-        strokes: Vec<Vec<StrokePoint>>,
-    ) -> Result<Candidate, RecognizerError> {
-        let ink = ink_from_pen(strokes);
-        if ink.is_empty() {
-            return Err(RecognizerError::RecognitionFailed {
-                message: String::from("empty ink"),
-            });
-        }
-        let (feats, _) = crate::features::extract(&ink, None, &crate::features::FeatureConfig::default());
-        if feats.is_empty() {
-            return Err(RecognizerError::RecognitionFailed {
-                message: String::from("empty ink"),
-            });
-        }
-        let logits = self.net.forward(&feats);
-        let (text, conf) = greedy(&logits, &self.vocab);
-        Ok(Candidate { text, score: conf as f64 })
+    pub fn recognize_greedy(&self, strokes: Vec<Vec<StrokePoint>>) -> Result<Candidate, RecognizerError> {
+        let h = self.0.recognize_greedy(&points(strokes))?;
+        Ok(Candidate { text: h.text, score: h.score })
     }
 
     /// The engine ships no word-level language model (the compact
     /// FST is a proprietary format): kept so callers can branch on
     /// it, always false.
     pub fn has_language_model(&self) -> bool {
-        let _ = NoLm;
         false
     }
 }

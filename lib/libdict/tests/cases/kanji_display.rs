@@ -24,8 +24,8 @@ fn display_traces() {        // Spot-checked against the Unicode Kangxi block na
     assert_eq!(grade_kind(7), GradeKind::Other);
 }
 
-fn sun_entry() -> dict::ffi::records::KanjiEntry {
-    use dict::ffi::records::{JisKuten, KanjiEntry};
+fn sun_entry() -> dict::kanji::entry::KanjiEntry {
+    use dict::kanji::entry::{JisKuten, KanjiEntry};
     KanjiEntry {
         character: "日".to_string(),
         on: vec!["ニチ".to_string(), "ジツ".to_string()],
@@ -59,13 +59,13 @@ fn sun_entry() -> dict::ffi::records::KanjiEntry {
     }
 }
 
-fn value_of(rows: &[dict::ffi::records::KanjiDetailRow], key: dict::ffi::records::KanjiDetailKey) -> &str {
+fn value_of(rows: &[dict::ffi::records::KanjiDetailRow], key: dict::kanji::entry::KanjiDetailKey) -> &str {
     rows.iter().find(|r| r.key == key).map(|r| r.value.as_str()).unwrap_or("<missing>")
 }
 
 #[test]
 fn details_table_matches_consumers() {
-    use dict::ffi::records::KanjiDetailKey as Key;        let rows = kanji_details(&sun_entry());
+    use dict::kanji::entry::KanjiDetailKey as Key;        let rows = kanji_details(&sun_entry());
     assert_eq!(rows.len(), 27);
     // Row order is the desktop dialog order.
     let keys: Vec<Key> = rows.iter().map(|r| r.key).collect();
@@ -98,11 +98,11 @@ fn details_miscount_and_absent() {
     e.jis208 = None;
     let rows = kanji_details(&e);
     // Empty skip list: no miscount note, plain fallback.
-    assert_eq!(value_of(&rows, dict::ffi::records::KanjiDetailKey::Skip), "-");
-    assert_eq!(value_of(&rows, dict::ffi::records::KanjiDetailKey::Grade), "-");
-    assert_eq!(value_of(&rows, dict::ffi::records::KanjiDetailKey::Radical), "-");
-    assert_eq!(value_of(&rows, dict::ffi::records::KanjiDetailKey::Jis0208), "-");
+    assert_eq!(value_of(&rows, dict::kanji::entry::KanjiDetailKey::Skip), "-");
+    assert_eq!(value_of(&rows, dict::kanji::entry::KanjiDetailKey::Grade), "-");
+    assert_eq!(value_of(&rows, dict::kanji::entry::KanjiDetailKey::Radical), "-");
+    assert_eq!(value_of(&rows, dict::kanji::entry::KanjiDetailKey::Jis0208), "-");
     e.skip = vec!["1-2-3".to_string()];
     let rows = kanji_details(&e);
-    assert_eq!(value_of(&rows, dict::ffi::records::KanjiDetailKey::Skip), "1-2-3 (miscount)");
+    assert_eq!(value_of(&rows, dict::kanji::entry::KanjiDetailKey::Skip), "1-2-3 (miscount)");
 }

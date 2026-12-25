@@ -20,8 +20,7 @@ command -v ast-grep >/dev/null 2>&1 || {
 # Workspace crates' src trees (bins included: tested functions
 # live in the lib target, so bin src stays test-free too).
 mapfile -t FILES < <(
-    find lib/libdict/src lib/librecognizer/src utils/src \
-        frontends/qtbridge/src -name '*.rs' -type f
+    find lib/appcore/src lib/libdict/src lib/librecognizer/src utils/src -name '*.rs' -type f
 )
 
 PATTERNS=(

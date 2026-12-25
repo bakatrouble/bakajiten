@@ -6,7 +6,8 @@
 #
 # Scope: every .rs/.qml tree in the repo except build output
 # (target/, build*/), node_modules, .git, and google-recog/
-# (preserved reference tree, not part of the workspace).
+# (preserved reference tree, not part of the workspace) and
+# external/iced_winit (a patched copy of the upstream crate).
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -43,10 +44,8 @@ while IFS= read -r -d '' file; do
     fi
 done < <(find . \( -name '*.rs' -o -name '*.qml' \) -type f \
     -not -path './target/*' -not -path './google-recog/*' \
+    -not -path './external/iced_winit/*' \
     -not -path './.git/*' -not -path './node_modules/*' \
-    -not -path './frontends/qtbridge/src/qml/Shadcn/*' \
-    -not -path './frontends/qtbridge/packaging/archlinux/src/*' \
-    -not -path './frontends/qtbridge/packaging/archlinux/pkg/*' \
     -not -path './build*/*' -print0)
 
 for rel in "${seen_stale[@]:-}"; do

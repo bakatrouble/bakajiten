@@ -45,6 +45,7 @@
 
 pub mod convert;
 pub mod decode;
+pub mod engine;
 pub mod features;
 pub mod ffi;
 pub mod fst;

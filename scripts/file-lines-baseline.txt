@@ -4,11 +4,24 @@
 # line only deliberately, as "<path> <max-lines>".
 # ArticlePane grew past 400 when qmlformat expanded its
 # one-liners; split it when next touched for other reasons.
-frontends/qtbridge/src/qml/ArticlePane.qml 521
 # ResultsTable grew past 400 when the resize-debounce timer
 # landed; split it when next touched for other reasons.
-frontends/qtbridge/src/qml/ResultsTable.qml 408
 # KanjiDialog restored its custom background block when the
 # Dialog Window conversion was dropped; split when next
 # touched for other reasons.
-frontends/qtbridge/src/qml/KanjiDialog.qml 407
+# Vendored shadcn_iced components (cargo shadcn-iced add); kept as upstream.
+frontends/iced/src/ui/button.rs 676
+frontends/iced/src/ui/menu.rs 770
+frontends/iced/src/ui/slider.rs 764
+frontends/iced/src/ui/select.rs 717
+frontends/iced/src/ui/sidebar.rs 839
+frontends/iced/src/ui/field.rs 520
+frontends/iced/src/ui/tabs.rs 616
+frontends/iced/src/ui/virtual_table.rs 879
+frontends/iced/src/widgets/selectable/mod.rs 1563
+frontends/iced/src/widgets/layer.rs 1887
+frontends/iced/src/widgets/anchored.rs 3059
+frontends/iced/src/widgets/scrollbars.rs 748
+frontends/iced/src/app.rs 418
+frontends/iced/src/ui/accordion.rs 443
+frontends/iced/src/widgets/disclosure.rs 704

@@ -1,6 +1,6 @@
 use super::record::{IndexRecord, StrRef};
 use super::view::decode_entry;
-use unic::normal::StrNormalForm;
+use unicode_normalization::UnicodeNormalization;
 
 const KATA_HIRA_DELTA: u32 = 'ア' as u32 - 'あ' as u32;
 const FULL_HALF_DELTA: u32 = '！' as u32 - '!' as u32;

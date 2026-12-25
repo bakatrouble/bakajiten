@@ -1,0 +1,35 @@
+# cargo-deny policy: `cargo deny check`.
+
+[graph]
+all-features = true
+
+[advisories]
+# Unmaintained-crate advisories apply to workspace dependencies only; the
+# transitive ttf-parser one (via iced/winit) is therefore not reported.
+
+[licenses]
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "NCSA",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+
+[bans]
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
