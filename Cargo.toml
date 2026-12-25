@@ -47,3 +47,5 @@ missing_panics_doc = "allow"
 # scale factor (the candidate popup lands off at any UI scale but 100%).
 [patch.crates-io]
 iced_winit = { path = "external/iced_winit" }
+# winit 0.30.13 with the xdg-toplevel-icon-v1 Wayland backport.
+winit = { path = "external/winit" }
