@@ -1,6 +1,7 @@
 # iced desktop app (frontends/iced): runs for `desktop-v*` tags cut from
 # master. One native single-binary build per OS, published as the release of
-# the tag (the in-app updater lists `desktop-v*` releases).
+# the tag (the in-app updater lists `desktop-v*` releases). The macOS build
+# is manual (hosted macOS runners can queue for a long time): iced-macos.yml.
 # The assets are the bare executables, named like the updater looks them up
 # (appcore::self_update::asset_name): bakajiten-iced-<os>-<arch>[.exe],
 # plus SHA256SUMS.
@@ -41,7 +42,6 @@ jobs:
         include:
           - { runner: ubuntu-24.04, os: linux, arch: x86_64, exe: '' }
           - { runner: windows-2025, os: windows, arch: x86_64, exe: '.exe' }
-          - { runner: macos-26, os: macos, arch: aarch64, exe: '' }
     env:
       CARGO_PROFILE_RELEASE_LTO: 'true'
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1

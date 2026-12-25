@@ -1,0 +1,60 @@
+# macOS arm64 build of the iced app, run by hand (hosted macOS runners can
+# queue for a long time, so it is not part of the tag run). Run it after
+# iced.yml has published the release for the tag:
+#   gh workflow run iced-macos.yml -f tag=desktop-v0.5.0
+name: iced macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the macOS binary to
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: iced (macos-aarch64)
+    runs-on: macos-26
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      ASSET: bakajiten-macos-aarch64
+      CARGO_PROFILE_RELEASE_LTO: 'true'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Stamp version from tag.
+        run: |
+          VER="${TAG#desktop-v}"
+          sed -i.bak "0,/^version = \".*\"/s//version = \"${VER}\"/" frontends/iced/Cargo.toml
+          rm -f frontends/iced/Cargo.toml.bak
+
+      - name: Rust toolchain.
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: iced-macos-aarch64
+
+      - name: Release build.
+        run: cargo build --release -p bakajiten-iced
+
+      # Add the binary to the tag's release and refresh SHA256SUMS
+      # (the in-app updater needs a checksum entry per asset).
+      - name: Attach to the release.
+        run: |
+          cp target/release/bakajiten-iced "$ASSET"
+          gh release download "$TAG" --pattern SHA256SUMS --dir . --clobber || : > SHA256SUMS
+          grep -v " $ASSET\$" SHA256SUMS > SHA256SUMS.new || true
+          shasum -a 256 "$ASSET" >> SHA256SUMS.new
+          mv SHA256SUMS.new SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$TAG" "$ASSET" SHA256SUMS --clobber

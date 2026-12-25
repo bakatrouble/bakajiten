@@ -123,12 +123,21 @@ fn lucide_table(file: &Path) -> Vec<(String, String, char)> {
 /// Where the `shadcn_iced_core` source lives (asked of cargo).
 fn shadcn_dir(manifest: &Path) -> PathBuf {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-    let out = std::process::Command::new(cargo)
-        .args(["metadata", "--format-version", "1", "--offline", "--manifest-path"])
-        .arg(manifest.join("Cargo.toml"))
-        .output()
-        .expect("run cargo metadata");
-    assert!(out.status.success(), "cargo metadata failed");
+    // Offline first (no network on a warm cache); a clean CI checkout has
+    // not downloaded every platform's crates yet, so retry online.
+    let run = |offline: bool| {
+        let mut cmd = std::process::Command::new(&cargo);
+        cmd.args(["metadata", "--format-version", "1"]);
+        if offline {
+            cmd.arg("--offline");
+        }
+        cmd.arg("--manifest-path").arg(manifest.join("Cargo.toml")).output().expect("run cargo metadata")
+    };
+    let mut out = run(true);
+    if !out.status.success() {
+        out = run(false);
+    }
+    assert!(out.status.success(), "cargo metadata failed: {}", String::from_utf8_lossy(&out.stderr));
     let meta: serde_json::Value = serde_json::from_slice(&out.stdout).expect("metadata json");
     let pkg = meta["packages"]
         .as_array()
