@@ -15,7 +15,7 @@
 //!     .into()
 //! # }
 //! ```
-use crate::widgets::layer::{Animation, Edge, Layer};
+use crate::widgets::vendored::layer::{Animation, Edge, Layer};
 use shadcn_iced_core::{Element, tokens};
 
 use iced::widget::{Column, Row, container, space};

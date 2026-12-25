@@ -1,7 +1,7 @@
 use appcore::self_update::Asset;
 use appcore::update_check::Found;
 use bakajiten_iced::app::{Msg, update};
-use bakajiten_iced::update::{Msg as U, Status};
+use bakajiten_iced::features::update::{Msg as U, Status};
 
 use crate::support::boot;
 

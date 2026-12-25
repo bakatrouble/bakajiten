@@ -276,7 +276,7 @@ impl<'a, T: Clone + PartialEq + 'a, Message: Clone + 'a> From<Combobox<'a, T, Me
                 .line_height(iced::Pixels(20.0))
                 .wrapping(text::Wrapping::None);
             let name: Element<'a, Message> = if preview {
-                let f = crate::cjk::family_font(label);
+                let f = crate::platform::fonts::cjk::family_font(label);
                 Row::new()
                     .push(name.font(f).width(Length::Fill))
                     .push(text("あア亜").size(style::text::SM).font(f))

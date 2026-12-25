@@ -1,12 +1,12 @@
 use iced::advanced::graphics::text::cosmic_text as ct;
 use bakajiten_iced::app::Msg;
-use bakajiten_iced::dialogs::Dialog;
+use bakajiten_iced::app::dialog::Dialog;
 
-use crate::support::boot;
+use crate::support::{apply, boot, messages, ui};
 
 #[test]
 fn settings_save_at_once_and_scale_waits_for_release() {
-    use bakajiten_iced::dialogs::settings::Msg as S;
+    use bakajiten_iced::features::settings::Msg as S;
     let mut state = boot();
     let _ = bakajiten_iced::app::update(&mut state, Msg::OpenDialog(Dialog::Settings));
     let flip = !state.settings.check_updates;
@@ -53,7 +53,7 @@ fn drawn(text: &str, family: ct::Family<'_>, weight: u16) -> String {
 
 #[test]
 fn picked_cjk_font_is_the_fallback_for_kanji() {
-    use bakajiten_iced::{cjk, fallback};
+    use bakajiten_iced::platform::fonts::{cjk, fallback};
     let Some(family) = cjk::japanese_families().into_iter().last() else { return };
     let _ = cjk::apply::<()>(&format!("system:{family}"));
     let got = drawn_with("日本語");
@@ -63,7 +63,7 @@ fn picked_cjk_font_is_the_fallback_for_kanji() {
 
 #[test]
 fn primary_font_is_the_generic_sans_serif() {
-    use bakajiten_iced::cjk;
+    use bakajiten_iced::platform::fonts::cjk;
     let families = cjk::system_families();
     let Some(family) = families.iter().find(|f| f.as_str() != "Geist" && f.contains("Sans")) else { return };
     cjk::apply_latin(family);
@@ -74,7 +74,7 @@ fn primary_font_is_the_generic_sans_serif() {
 
 #[test]
 fn picked_family_answers_every_weight() {
-    use bakajiten_iced::cjk;
+    use bakajiten_iced::platform::fonts::cjk;
     let Some(family) = cjk::system_families().into_iter().find(|f| f == "DejaVu Serif") else { return };
     cjk::apply_latin(&family);
     let medium = drawn_with_weight("File", &family, 500);
@@ -84,7 +84,7 @@ fn picked_family_answers_every_weight() {
 
 #[test]
 fn opening_the_dictionaries_page_checks_for_updates() {
-    use bakajiten_iced::dialogs::{SettingsPage, settings::Msg as S};
+    use bakajiten_iced::features::settings::{Msg as S, SettingsPage};
     let mut state = boot();
     let _ = bakajiten_iced::app::update(&mut state, Msg::OpenDialog(Dialog::Settings));
     state.manager.checking = false;
@@ -93,4 +93,49 @@ fn opening_the_dictionaries_page_checks_for_updates() {
     assert!(!state.manager.checking, "other pages do not check");
     let _ = bakajiten_iced::app::update(&mut state, Msg::Settings(S::Page(SettingsPage::Dictionaries)));
     assert!(state.manager.checking, "the page starts a check");
+}
+
+#[test]
+fn dictionaries_dialog_lists_files() {
+    let mut state = boot();
+    state.dialog = Dialog::Settings;
+    let mut sim = ui(&state);
+    sim.click("Dictionaries").expect("sidebar item");
+    let out = messages(sim);
+    apply(&mut state, out);
+    let mut sim = ui(&state);
+    assert!(sim.find("Download required").is_ok());
+    assert!(sim.find("Handwriting model").is_ok());
+}
+
+#[test]
+fn fonts_page_shows_both_pickers_and_downloads() {
+    use bakajiten_iced::features::settings::SettingsPage;
+    let mut state = boot();
+    let _ = bakajiten_iced::app::update(&mut state, Msg::OpenDialog(Dialog::Settings));
+    let _ = bakajiten_iced::app::update(&mut state, Msg::Settings(bakajiten_iced::features::settings::Msg::Page(SettingsPage::Fonts)));
+    {
+        let mut sim = ui(&state);
+        assert!(sim.find("Primary font").is_ok());
+        assert!(sim.find("CJK font").is_ok());
+        assert!(sim.find("Download CJK fonts").is_ok());
+    }
+    let _ = bakajiten_iced::app::update(&mut state, Msg::Settings(bakajiten_iced::features::settings::Msg::LatinPick("Foo".into())));
+    assert_eq!(state.settings_ui.draft.latin_font, "Foo");
+    let _ = bakajiten_iced::app::update(&mut state, Msg::Settings(bakajiten_iced::features::settings::Msg::FontQuery(1, "no".into())));
+    assert_eq!(state.settings_ui.fonts.query[1], "no");
+}
+
+#[test]
+fn missing_required_data_is_detected_from_the_rows() {
+    let mut state = boot();
+    state.manager.rows = vec![bakajiten_iced::features::settings::dictionaries::Row {
+        file: "jmdict.bin".into(),
+        label: "JMdict".into(),
+        present: false,
+        optional: false,
+        version: String::new(),
+        update: String::new(),
+    }];
+    assert!(state.manager.missing_required());
 }

@@ -1,6 +1,6 @@
 use bakajiten_iced::app::{Msg, update};
-use bakajiten_iced::dialogs::Dialog;
-use bakajiten_iced::dialogs::settings::dictionaries::Row;
+use bakajiten_iced::app::dialog::Dialog;
+use bakajiten_iced::features::settings::dictionaries::Row;
 
 use crate::support::boot;
 
@@ -28,7 +28,7 @@ fn settings_cannot_be_closed_while_required_data_is_missing() {
 
 #[test]
 fn a_check_does_not_claim_up_to_date_with_missing_data() {
-    use bakajiten_iced::dialogs::settings::dictionaries::{Msg as D, Status};
+    use bakajiten_iced::features::settings::dictionaries::{Msg as D, Status};
     let mut state = boot();
     state.manager.refresh();
     let missing = state.manager.missing_required();

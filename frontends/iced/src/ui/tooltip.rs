@@ -15,9 +15,9 @@
 //! tooltip(button("Hover").variant(Variant::Outline), "Add to library").into()
 //! # }
 //! ```
-use crate::widgets::anchored::AnchorTracker;
-pub use crate::widgets::anchored::{Align, Side};
-use crate::widgets::anchored::Anchored;
+use crate::widgets::vendored::anchored::AnchorTracker;
+pub use crate::widgets::vendored::anchored::{Align, Side};
+use crate::widgets::vendored::anchored::Anchored;
 use shadcn_iced_core::{Element, style, tokens};
 
 use iced::time::Duration;

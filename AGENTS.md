@@ -34,6 +34,8 @@
 
 ## Code conventions
 
+- Rust style: `STYLE.md` (adapted bakasync-style, Rust only);
+  workspace clippy lints + `clippy.toml` are the enforced core.
 - PascalCase file names, lowercase directories; ~200-line soft cap per
   TU, one responsibility per file.
 - No `bakajiten` prefix on helper/API names. No `#[path]` attributes
@@ -66,8 +68,8 @@
 - `lib/libdict/` — dictionary storage + lookup (UniFFI).
 - `utils/` — data pipeline (`pack-data`, `fetch-data` incl. kokugo
   import, `src/parsers`).
-- `frontends/qt/` — Qt Widgets desktop app (`bakajiten-qt` submodule;
-  its own repo owns Qt CI + releases, tags are cut there).
+- `frontends/qtbridge/` — Qt Quick desktop app (Rust + QML); the
+  monorepo `qt.yml` builds it on `qt-v*` tags and cuts releases.
 - `frontends/web/` — Vue 3 SPA over the same backend (WASM;
   `bakajiten-web` submodule, deploys itself to project pages).
 - `dataimports/` — bulk sources (gitignored); `data/` — packed
@@ -191,3 +193,13 @@ states union class claims; final exact lookup needs
 - Pitch accent: research only, nothing packed. Verdicts: NHK no
   (commercial), Kanjium maybe (license unverified), UniDic usable
   (morpheme-level, sandhi open), Kaikki/Wadoku/OJAD no.
+
+## iced frontend testing
+
+- Headless: `frontends/iced/tests/` drives the real `view`/`update`
+  through `iced_test` (`cargo test -p bakajiten-iced`; no display, no
+  xdotool). Type one key per fresh view (click field, key, apply
+  messages): one simulator applies every key to the same stale view.
+  Selection keys need `ModifiersChanged` events. Data-backed tests
+  skip when `data/` lacks the packs. Xvfb is only for GPU/canvas
+  checks.

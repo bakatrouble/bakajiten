@@ -19,7 +19,7 @@
 use shadcn_iced_core::icon::lucide;
 use shadcn_iced_core::primitive::roving::Keys;
 use shadcn_iced_core::primitive::{Pressable, pointer, roving};
-use crate::widgets::disclosure::Disclosure;
+use crate::widgets::vendored::disclosure::Disclosure;
 use shadcn_iced_core::theme::alpha;
 use shadcn_iced_core::{Element, font, style, tokens};
 

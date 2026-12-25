@@ -1,6 +1,11 @@
-mod flows;
-mod settings;
-mod probe;
+mod app;
+mod article;
 mod focus;
-mod update;
+mod kanji;
 mod locked;
+mod probe;
+mod recognizer;
+mod results;
+mod search;
+mod settings;
+mod update;

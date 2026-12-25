@@ -24,7 +24,7 @@ use super::button::{Size, Variant, icon_button};
 
 use shadcn_iced_core::icon::lucide;
 use shadcn_iced_core::primitive::Breakpoint;
-use crate::widgets::layer::Layer;
+use crate::widgets::vendored::layer::Layer;
 use shadcn_iced_core::theme::alpha;
 use shadcn_iced_core::{Element, font, style, tokens};
 

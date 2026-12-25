@@ -5,7 +5,7 @@
 //! [`Scrollbars`](shadcn_iced_core::primitive::Scrollbars), inset in their
 //! track like Base UI's.
 use shadcn_iced_core::primitive::scroll_keys;
-use crate::widgets::scrollbars::scrollbars;
+use crate::widgets::vendored::scrollbars::scrollbars;
 use shadcn_iced_core::{Element, tokens};
 
 use iced::widget::Scrollable;

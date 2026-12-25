@@ -10,8 +10,8 @@
 //! # }
 //! ```
 use shadcn_iced_core::Element;
-use crate::widgets::anchored::TouchOpen;
-use crate::widgets::anchored::{Anchored, Side};
+use crate::widgets::vendored::anchored::TouchOpen;
+use crate::widgets::vendored::anchored::{Anchored, Side};
 
 use iced::Length;
 use iced::time::Duration;

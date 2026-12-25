@@ -24,7 +24,7 @@
 use super::menu::{self, menu_tokens};
 
 use shadcn_iced_core::icon::lucide;
-use crate::widgets::anchored::{Align, Anchored, Side};
+use crate::widgets::vendored::anchored::{Align, Anchored, Side};
 use shadcn_iced_core::primitive::{Pressable, focus, listbox};
 use shadcn_iced_core::theme::alpha;
 use shadcn_iced_core::{Element, style, tokens};
@@ -352,7 +352,7 @@ impl<'a, T: Clone + PartialEq + 'a, Message: Clone + 'a> From<Select<'a, T, Mess
                     }
 
                     let text_value = label.clone();
-                    let family = select.preview_fonts.then(|| crate::cjk::family_font(&label));
+                    let family = select.preview_fonts.then(|| crate::platform::fonts::cjk::family_font(&label));
                     let label = text(label)
                         .size(style::text::SM)
                         .line_height(iced::Pixels(20.0))

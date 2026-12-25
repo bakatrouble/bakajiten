@@ -18,10 +18,9 @@ frontends/iced/src/ui/sidebar.rs 839
 frontends/iced/src/ui/field.rs 520
 frontends/iced/src/ui/tabs.rs 616
 frontends/iced/src/ui/virtual_table.rs 879
-frontends/iced/src/widgets/selectable/mod.rs 1563
-frontends/iced/src/widgets/layer.rs 1887
-frontends/iced/src/widgets/anchored.rs 3059
-frontends/iced/src/widgets/scrollbars.rs 748
-frontends/iced/src/app.rs 418
+frontends/iced/src/widgets/vendored/selectable/mod.rs 1563
+frontends/iced/src/widgets/vendored/layer.rs 1887
+frontends/iced/src/widgets/vendored/anchored.rs 3059
+frontends/iced/src/widgets/vendored/scrollbars.rs 748
 frontends/iced/src/ui/accordion.rs 443
-frontends/iced/src/widgets/disclosure.rs 704
+frontends/iced/src/widgets/vendored/disclosure.rs 704
