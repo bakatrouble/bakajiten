@@ -9,6 +9,7 @@ pub enum Dialog {
     None,
     About,
     Settings,
+    Kana,
 }
 
 /// The About text of the Qt dialog: plain runs and links.

@@ -2,6 +2,7 @@
 
 pub mod article;
 pub mod kanji;
+pub mod kana;
 pub mod recognizer;
 pub mod results;
 pub mod search;

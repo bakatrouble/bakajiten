@@ -15,6 +15,7 @@ fn dialogs<'a>(state: &'a State, base: Element<'a, Msg>) -> Element<'a, Msg> {
     let (title, width, content, close): (String, f32, Element<'a, Msg>, Msg) = match state.dialog {
         Dialog::About => ("About bakajiten".into(), 440.0, crate::app::dialog::about(&state.theme), Msg::CloseDialog),
         Dialog::Settings => ("Settings".into(), crate::features::settings::MAX_WIDTH, crate::features::settings::settings(&state.settings_ui, &state.manager, state.window.height), Msg::CloseDialog),
+        Dialog::Kana => ("Kana tables".into(), 1400.0, crate::features::kana::view(&state.kana, state.window.height), Msg::CloseDialog),
         Dialog::None if state.update.visible() => (
             crate::features::update::title(&state.update).into(),
             440.0,

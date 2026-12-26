@@ -2,6 +2,7 @@ mod app;
 mod article;
 mod focus;
 mod kanji;
+mod kana;
 mod locked;
 mod probe;
 mod recognizer;

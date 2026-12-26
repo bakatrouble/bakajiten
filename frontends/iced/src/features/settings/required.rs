@@ -15,6 +15,9 @@ impl State {
     /// Closes the dialog, unless it is locked.
     pub fn close_dialog(&mut self) {
         if !self.locked() {
+            if self.dialog == Dialog::Kana && let Some(player) = &mut self.kana.player {
+                player.playing = false;
+            }
             self.dialog = Dialog::None;
         }
     }

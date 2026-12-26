@@ -11,7 +11,7 @@ use appcore::settings::Settings;
 use iced::Task;
 
 use crate::app::dialog::Dialog;
-use crate::features::{article, kanji, recognizer, results, search, settings, update as updates};
+use crate::features::{article, kana, kanji, recognizer, results, search, settings, update as updates};
 use crate::features::recognizer::caret;
 use crate::features::{article::Pane, kanji::Kanji, results::Results, search::Search};
 use crate::platform;
@@ -22,6 +22,7 @@ pub enum Msg {
     Results(results::Msg),
     Article(article::Msg),
     Kanji(kanji::Msg),
+    Kana(kana::Msg),
     Settings(settings::Msg),
     Data(settings::dictionaries::Msg),
     Update(updates::Msg),
@@ -48,6 +49,7 @@ pub struct State {
     pub results: Results,
     pub pane: Pane,
     pub kanji: Kanji,
+    pub kana: kana::State,
     pub window: platform::window::Main,
     pub theme: iced::Theme,
     pub settings: Settings,
@@ -69,6 +71,7 @@ impl State {
             results: Results::default(),
             pane: Pane::default(),
             kanji: Kanji::default(),
+            kana: kana::State::default(),
             window: platform::window::Main::remembered(),
             theme: shadcn_iced_core::theme::dark().build(),
             settings: Settings::load(),
@@ -109,6 +112,7 @@ pub fn update(state: &mut State, msg: Msg) -> Task<Msg> {
         Msg::Results(m) => return results::update(state, m),
         Msg::Article(m) => return article::update(state, m),
         Msg::Kanji(m) => return kanji::update(state, m),
+        Msg::Kana(m) => return kana::update(state, m),
         Msg::Settings(m) => return state.settings_msg(m),
         Msg::Update(m) => return updates::toast::update(state, m),
         Msg::Data(m) => {
@@ -178,6 +182,9 @@ fn open_dialog(state: &mut State, d: Dialog, dictionaries: bool) -> Task<Msg> {
         if dictionaries || state.manager.missing_required() {
             state.settings_ui.page = SettingsPage::Dictionaries;
         }
+    }
+    if d == Dialog::Kana {
+        state.recognizer.open = false;
     }
     state.dialog = d;
     if d == Dialog::Settings && state.settings_ui.page == SettingsPage::Dictionaries {

@@ -13,7 +13,7 @@ pub mod theme;
 pub mod ui;
 pub mod widgets;
 
-use features::{article, kanji, recognizer, update};
+use features::{article, kana, kanji, recognizer, update};
 use shadcn_iced_core::ApplicationExt;
 
 /// Run the application.
@@ -43,6 +43,11 @@ pub fn run() -> iced::Result {
             } else {
                 iced::Subscription::none()
             };
+            let kana_playing = if s.dialog == app::dialog::Dialog::Kana && s.kana.player.as_ref().is_some_and(|p| p.playing) {
+                iced::window::frames().map(|t| app::Msg::Kana(kana::Msg::Player(kanji::PlayerMsg::Tick(t))))
+            } else {
+                iced::Subscription::none()
+            };
             let slide = if s.sliding() {
                 iced::window::frames().map(|t| app::Msg::Article(article::Msg::Tick(t)))
             } else {
@@ -54,7 +59,7 @@ pub fn run() -> iced::Result {
             } else {
                 iced::Subscription::none()
             };
-            iced::Subscription::batch([platform::window::events(), drag, drawer, slide, playing, updates])
+            iced::Subscription::batch([platform::window::events(), drag, drawer, slide, playing, kana_playing, updates])
         })
         .scale_factor(|s: &app::State, _| s.settings.scale as f32 / 100.0)
         .font(widgets::icons::BYTES)

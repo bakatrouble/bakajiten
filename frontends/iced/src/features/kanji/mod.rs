@@ -11,7 +11,7 @@ mod card;
 mod diagram;
 mod update;
 pub use card::{card, ghost, glyphs, glyphs_line, hover};
-pub use diagram::{Player, PlayerMsg};
+pub use diagram::{Diagram, Player, PlayerMsg, controls};
 pub use update::update;
 use crate::widgets::strip::strip;
 
@@ -126,7 +126,7 @@ pub fn dialog<'a>(k: &'a KanjiState, open: [bool; 2], theme: &'a iced::Theme) ->
         ]
             .spacing(14)
             .height(Fill),
-        diagram::controls(&k.player),
+        diagram::controls(&k.player).map(|m| App::Kanji(Msg::Player(m))),
         crate::ui::accordion::accordion()
             .bordered(true)
             .controlled(open.to_vec(), |i, o| App::Kanji(Msg::Strip(i, o)))

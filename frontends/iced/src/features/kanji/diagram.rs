@@ -8,7 +8,6 @@ use iced::widget::canvas::{self, Path, Stroke, Text};
 use iced::widget::{row, text};
 use iced::{Color, Element, Fill, Point, Rectangle, Renderer, Size, Theme, mouse};
 use shadcn_iced_core::icon::lucide;
-use crate::app::Msg as App;
 use crate::ui::button;
 use crate::ui::slider::slider;
 
@@ -303,31 +302,31 @@ impl<Message> canvas::Program<Message> for Diagram<'_> {
 }
 
 /// Restart / play / pause / stop / previous / next and the speed slider.
-pub fn controls(pl: &Player) -> Element<'_, App> {
+pub fn controls(pl: &Player) -> Element<'_, PlayerMsg> {
     row![
         button::icon_button(lucide::ROTATE_CCW)
             .variant(button::Variant::Outline)
-            .on_press(App::Kanji(super::Msg::Player(PlayerMsg::Restart)))
+            .on_press(PlayerMsg::Restart)
             .tooltip("Restart"),
         button::icon_button(if pl.playing { lucide::PAUSE } else { lucide::PLAY })
             .variant(button::Variant::Outline)
-            .on_press(App::Kanji(super::Msg::Player(if pl.playing { PlayerMsg::Pause } else { PlayerMsg::Play })))
+            .on_press(if pl.playing { PlayerMsg::Pause } else { PlayerMsg::Play })
             .tooltip(if pl.playing { "Pause" } else { "Play" }),
         button::icon_button(lucide::SQUARE)
             .variant(button::Variant::Outline)
-            .on_press(App::Kanji(super::Msg::Player(PlayerMsg::Stop)))
+            .on_press(PlayerMsg::Stop)
             .tooltip("Stop"),
         button::icon_button(lucide::SKIP_BACK)
             .variant(button::Variant::Outline)
-            .on_press(App::Kanji(super::Msg::Player(PlayerMsg::Prev)))
+            .on_press(PlayerMsg::Prev)
             .tooltip("Previous stroke"),
         text(format!("{:02}", pl.pos.floor() as u32)).size(12),
         button::icon_button(lucide::SKIP_FORWARD)
             .variant(button::Variant::Outline)
-            .on_press(App::Kanji(super::Msg::Player(PlayerMsg::Next)))
+            .on_press(PlayerMsg::Next)
             .tooltip("Next stroke"),
         text("Speed:").size(12),
-        slider(1.0..=10.0, pl.speed as f32, |v| App::Kanji(super::Msg::Player(PlayerMsg::Speed(v.round() as u32)))).step(1.0).width(Fill),
+        slider(1.0..=10.0, pl.speed as f32, |v| PlayerMsg::Speed(v.round() as u32)).step(1.0).width(Fill),
     ]
         .spacing(4)
         .align_y(iced::Center)

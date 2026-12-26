@@ -21,6 +21,7 @@ fn noisy(msg: &Msg) -> bool {
             | Msg::Search(SearchMsg::Caret(_))
             | Msg::Results(ResultsMsg::Scrolled(_))
             | Msg::Kanji(KanjiMsg::Scrolled(_) | KanjiMsg::Player(_))
+            | Msg::Kana(crate::features::kana::Msg::Player(_))
             | Msg::Recognizer(_)
             | Msg::Resized(..)
     )
