@@ -163,3 +163,64 @@ fn caret_follows_typing_and_the_pick_lands_there() {
     let _ = bakajiten_iced::app::update(&mut state, bakajiten_iced::app::Msg::Recognizer(bakajiten_iced::features::recognizer::Msg::Pick("日".into())));
     assert_eq!((state.search.text.as_str(), state.search.caret), ("かき日", 3));
 }
+
+#[test]
+fn recognizer_pick_replaces_the_actual_field_selection() {
+    use iced::keyboard::{Event as K, Key, Location, Modifiers, key::Named};
+    use iced_test::core::renderer::Headless;
+    use bakajiten_iced::features::recognizer::Msg as R;
+    use bakajiten_iced::app::{Msg, update};
+
+    let mut state = boot();
+    let mut renderer = iced_test::futures::futures::executor::block_on(
+        <iced_test::renderer::Renderer as Headless>::new(iced::Font::DEFAULT, iced::Pixels(16.0), None)
+    ).expect("renderer");
+    let mut cache = iced_test::runtime::user_interface::Cache::default();
+    frame(&mut state, &mut cache, &mut renderer, vec![]);
+    let at = iced::Point::new(500.0, 58.0);
+    frame(&mut state, &mut cache, &mut renderer, vec![
+        iced::Event::Mouse(iced::mouse::Event::CursorMoved { position: at }),
+        iced::Event::Mouse(iced::mouse::Event::ButtonPressed(iced::mouse::Button::Left)),
+        iced::Event::Mouse(iced::mouse::Event::ButtonReleased(iced::mouse::Button::Left)),
+    ]);
+    for ch in ["k", "a", "k", "i"] {
+        let key = K::KeyPressed {
+            key: Key::Character(ch.into()), modified_key: Key::Character(ch.into()),
+            physical_key: iced::keyboard::key::Physical::Unidentified(iced::keyboard::key::NativeCode::Unidentified),
+            location: Location::Standard, modifiers: Modifiers::empty(), text: Some(ch.into()), repeat: false,
+        };
+        frame(&mut state, &mut cache, &mut renderer, vec![iced::Event::Keyboard(key)]);
+        frame(&mut state, &mut cache, &mut renderer, vec![]);
+    }
+    let key = K::KeyPressed {
+        key: Key::Named(Named::ArrowLeft), modified_key: Key::Named(Named::ArrowLeft),
+        physical_key: iced::keyboard::key::Physical::Unidentified(iced::keyboard::key::NativeCode::Unidentified),
+        location: Location::Standard, modifiers: Modifiers::SHIFT, text: None, repeat: false,
+    };
+    frame(&mut state, &mut cache, &mut renderer, vec![
+        iced::Event::Keyboard(K::ModifiersChanged(Modifiers::SHIFT)),
+        iced::Event::Keyboard(key),
+        iced::Event::Keyboard(K::ModifiersChanged(Modifiers::empty())),
+    ]);
+    assert_eq!(state.search.selection, Some((1, 2)));
+    assert_eq!(state.search.caret, 1);
+    let _ = update(&mut state, Msg::Recognizer(R::Pick("日".into())));
+    assert_eq!(state.search.text, "か日");
+    assert_eq!(state.search.caret, 2);
+    assert_eq!(state.search.selection, None);
+}
+
+#[test]
+fn recognizer_pick_replaces_unicode_selection_and_clears_it() {
+    use bakajiten_iced::app::{Msg, update};
+    use bakajiten_iced::features::{recognizer::Msg as R, search::Msg as S};
+    let mut state = boot();
+    let _ = update(&mut state, Msg::Search(S::Edited("あ𠮷いう".into())));
+    let _ = update(&mut state, Msg::Search(S::Selection(3, Some((1, 3)))));
+    let _ = update(&mut state, Msg::Recognizer(R::Pick("日本".into())));
+    assert_eq!(state.search.text, "あ日本う");
+    assert_eq!(state.search.caret, 3);
+    assert_eq!(state.search.selection, None);
+    let _ = update(&mut state, Msg::Recognizer(R::Pick("語".into())));
+    assert_eq!(state.search.text, "あ日本語う");
+}

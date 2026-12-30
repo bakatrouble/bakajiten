@@ -87,14 +87,14 @@ fn search_field<'a>(state: &'a State) -> Element<'a, Msg> {
     let field: Element<'a, Msg> = if state.search.japanese {
         let field = KanaField::new(raw, &state.search.text, |t, c| Msg::Search(S::Kana(t, c)))
             .keep_focus(keep)
-            .on_caret(state.search.caret, |c| Msg::Search(S::Caret(c)))
+            .on_caret(state.search.caret, state.search.selection, |c, s| Msg::Search(S::Selection(c, s)))
             .on_space(Msg::Recognizer(crate::features::recognizer::Msg::Toggle));
         FocusWithin::new(composition(field), |theme, status| ring(theme, status, false)).into()
     } else {
         composition(KanaField::new(raw, &state.search.text, |t, c| Msg::Search(S::Kana(t, c)))
             .plain()
             .keep_focus(keep)
-            .on_caret(state.search.caret, |c| Msg::Search(S::Caret(c)))).into()
+            .on_caret(state.search.caret, state.search.selection, |c, s| Msg::Search(S::Selection(c, s)))).into()
     };
     // Always a stack, so the field keeps its state (focus) when the clear
     // button appears with the first character.

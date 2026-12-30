@@ -17,6 +17,8 @@ pub struct Search {
     pub japanese: bool,
     /// Caret of the search field, in characters.
     pub caret: usize,
+    /// Selected character range, if any.
+    pub selection: Option<(usize, usize)>,
     pub scope: Scope,
     pub prefix: bool,
     pub suffix: bool,
@@ -32,6 +34,7 @@ impl Default for Search {
             live: LiveSearch::default(),
             japanese: true,
             caret: 0,
+            selection: None,
             scope: Scope::English,
             prefix: true,
             suffix: false,
@@ -56,6 +59,8 @@ pub enum Msg {
     Suffix(bool),
     /// The search field's caret moved.
     Caret(usize),
+    /// Active caret and selected range reported by the search field.
+    Selection(usize, Option<(usize, usize)>),
     /// A link of an article: search its target.
     Link(String),
 }

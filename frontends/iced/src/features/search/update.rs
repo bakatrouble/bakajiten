@@ -41,9 +41,17 @@ pub fn update(state: &mut State, msg: Msg) -> Task<App> {
             state.search.suffix = on;
             state.submit();
         }
-        Msg::Caret(at) => state.search.caret = at,
+        Msg::Caret(at) => {
+            state.search.caret = at;
+            state.search.selection = None;
+        }
+        Msg::Selection(at, selection) => {
+            state.search.caret = at;
+            state.search.selection = selection;
+        }
         Msg::Link(href) => {
             state.search.text = href.clone();
+            state.search.selection = None;
             state.search.live.set(&href);
             state.submit();
         }
@@ -54,6 +62,7 @@ pub fn update(state: &mut State, msg: Msg) -> Task<App> {
 /// The field changed: store the text and start the debounce.
 fn edited(state: &mut State, text: String, cursor: Option<usize>) -> Task<App> {
     state.search.text = text;
+    state.search.selection = None;
     let cursor = cursor.unwrap_or_else(|| state.search.text.encode_utf16().count());
     let generation = state.search.live.edit(&state.search.text, cursor);
     Task::perform(
@@ -92,6 +101,8 @@ impl State {
     /// Empty the field and the results (mode and scope switches).
     fn clear_search(&mut self) {
         self.search.text.clear();
+        self.search.caret = 0;
+        self.search.selection = None;
         self.search.live.set("");
         self.run("");
     }

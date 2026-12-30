@@ -22,7 +22,7 @@ pub struct KanaField<'a, Message> {
     keep_focus: bool,
     convert: bool,
     on_space: Option<Message>,
-    on_caret: Option<(usize, Box<dyn Fn(usize) -> Message + 'a>)>,
+    on_caret: Option<(usize, Option<(usize, usize)>, Box<dyn Fn(usize, Option<(usize, usize)>) -> Message + 'a>)>,
 }
 
 impl<'a, Message: Clone + 'a> KanaField<'a, Message> {
@@ -42,9 +42,9 @@ impl<'a, Message: Clone + 'a> KanaField<'a, Message> {
         self
     }
 
-    /// `f` gets the caret (in characters) whenever it differs from `known`.
-    pub fn on_caret(mut self, known: usize, f: impl Fn(usize) -> Message + 'a) -> Self {
-        self.on_caret = Some((known, Box::new(f)));
+    /// Report the active caret and selection whenever either changes.
+    pub fn on_caret(mut self, known: usize, selection: Option<(usize, usize)>, f: impl Fn(usize, Option<(usize, usize)>) -> Message + 'a) -> Self {
+        self.on_caret = Some((known, selection, Box::new(f)));
         self
     }
 
@@ -164,15 +164,16 @@ impl<Message: Clone> Widget<Message, iced::Theme, iced::Renderer> for KanaField<
 impl<Message: Clone> KanaField<'_, Message> {
     /// Tells the application where the caret is, when it moved.
     fn report_caret(&self, tree: &Tree, shell: &mut Shell<'_, Message>) {
-        let Some((known, f)) = &self.on_caret else { return };
+        let Some((known, known_selection, f)) = &self.on_caret else { return };
         let st = tree.state.downcast_ref::<text_input::State<Paragraph>>();
         let value = text_input::Value::new(&self.value);
-        let at = match st.cursor().state(&value) {
-            cursor::State::Index(i) => i,
-            cursor::State::Selection { end, .. } => end,
+        let chars = |i| value.until(i).to_string().chars().count();
+        let (at, selection) = match st.cursor().state(&value) {
+            cursor::State::Index(i) => (chars(i), None),
+            cursor::State::Selection { start, end } => (chars(end), Some((chars(start.min(end)), chars(start.max(end))))),
         };
-        if at != *known {
-            shell.publish(f(at));
+        if at != *known || selection != *known_selection {
+            shell.publish(f(at, selection));
         }
     }
 

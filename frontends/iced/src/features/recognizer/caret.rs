@@ -46,20 +46,30 @@ pub fn utf16(text: &str, caret: usize) -> usize {
 fn edit_text(state: &mut State, text: String, at: usize, search: bool) -> Task<Msg> {
     state.search.text = text;
     state.search.caret = at;
+    state.search.selection = None;
     let cursor = utf16(&state.search.text, at);
     let t = state.search.text.clone();
     state.search.live.edit(&t, cursor);
     if search {
         state.submit();
     }
-    iced::widget::operation::move_cursor_to(crate::features::search::toolbar::SEARCH_ID, at)
+    let prefix = &state.search.text[..byte_at(&state.search.text, at)];
+    let graphemes = iced::widget::text_input::Value::new(prefix).len();
+    iced::widget::operation::move_cursor_to(crate::features::search::toolbar::SEARCH_ID, graphemes)
 }
 
 /// A candidate pick or a cursor button.
 pub fn update(state: &mut State, msg: R) -> Task<Msg> {
     match msg {
         R::Pick(c) => {
-            let (text, at) = insert(&state.search.text, state.search.caret, &c);
+            let (text, at) = if let Some((start, end)) = state.search.selection {
+                let from = byte_at(&state.search.text, start.min(end));
+                let to = byte_at(&state.search.text, start.max(end));
+                (format!("{}{}{}", &state.search.text[..from], c, &state.search.text[to..]),
+                    start.min(end).min(state.search.text.chars().count()) + c.chars().count())
+            } else {
+                insert(&state.search.text, state.search.caret, &c)
+            };
             edit_text(state, text, at, true)
         }
         R::Caret(key) => {

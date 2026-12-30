@@ -18,7 +18,7 @@ fn noisy(msg: &Msg) -> bool {
     matches!(
         msg,
         Msg::Article(ArticleMsg::Tick(_) | ArticleMsg::DrawerMoved(_) | ArticleMsg::DrawerHot(_))
-            | Msg::Search(SearchMsg::Caret(_))
+            | Msg::Search(SearchMsg::Caret(_) | SearchMsg::Selection(..))
             | Msg::Results(ResultsMsg::Scrolled(_))
             | Msg::Kanji(KanjiMsg::Scrolled(_) | KanjiMsg::Player(_))
             | Msg::Kana(crate::features::kana::Msg::Player(_))
